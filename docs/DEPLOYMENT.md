@@ -37,7 +37,7 @@ Obtain the server host-key fingerprint through its trusted console (for example 
 
 ## Server prerequisites
 
-The script targets a conventional Linux server with Bash and GNU tools; Ubuntu 24.04 is a suitable baseline. Install Node 24+, pnpm **10.32.1**, PM2, PostgreSQL/connectivity, curl, tar, coreutils and util-linux (`flock`). Install Node/PM2/pnpm for the same deployment account, accessible to noninteractive SSH sessions. Existing nvm installations are supported when Node 24 and its global tools are installed for that account.
+The script targets a conventional Linux server with Bash and GNU tools; Ubuntu 24.04 is a suitable baseline. Install Node 24+, pnpm **10.32.1**, PM2, PostgreSQL/connectivity, curl, tar, coreutils and util-linux (`flock`). Install Node/PM2/pnpm for the same deployment account, accessible to noninteractive SSH sessions. An existing compatible runtime (including Node 26) is retained. If noninteractive SSH has no compatible Node on PATH, the script loads the user's configured nvm default. It never installs tools or forces Node 24 specifically.
 
 Your Nginx/domain/certificate setup stays under your control. Prepare this layout, replacing `deploy` with your actual account:
 

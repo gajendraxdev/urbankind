@@ -13,11 +13,12 @@ checksum="$3"
 [[ "$release_id" =~ ^[0-9a-f]{40}-[0-9]+-[0-9]+$ ]] || fail 'Invalid release ID.'
 [[ "$checksum" =~ ^[0-9a-f]{64}$ ]] || fail 'Invalid archive checksum.'
 
-# SSH noninteractive sessions may not load nvm. Reuse an installed Node 24.
-if [[ -s "$HOME/.nvm/nvm.sh" ]]; then
+# Keep an existing compatible runtime. When SSH has not loaded one, load the
+# user's configured nvm default; never install tools or force a major version.
+if ! { command -v node >/dev/null && node -e 'if (Number(process.versions.node.split(".")[0]) < 24) process.exit(1)'; } \
+  && [[ -s "$HOME/.nvm/nvm.sh" ]]; then
   set +u
   source "$HOME/.nvm/nvm.sh"
-  nvm use 24 >/dev/null
   set -u
 fi
 for tool in node pnpm pm2 curl tar sha256sum flock realpath; do
