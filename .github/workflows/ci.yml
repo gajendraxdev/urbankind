@@ -66,7 +66,7 @@ jobs:
 
       - name: Install local provider simulation CLI
         run: |
-          npm install --global postman-cli@1.94.0
+          npm install --global postman-cli@1.83.0
           postman --version
 
       - name: Generate fresh Next.js route types
