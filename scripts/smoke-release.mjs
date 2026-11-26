@@ -1,0 +1,133 @@
+// Exercise the sealed artifact outside the checkout so missing dependencies
+// cannot accidentally resolve from the development workspace.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const artifact = path.resolve(process.argv[2] || path.join(root, ".release/artifact"));
+const database = new URL(process.env.ARTIFACT_TEST_DATABASE_URL || "");
+assert.match(database.hostname, /^(localhost|127\.0\.0\.1|\[::1\])$/);
+assert.match(
+  database.pathname,
+  /^\/uk_artifact_[a-z0-9_]+$/,
+  "Artifact smoke tests require an explicitly named local uk_artifact_* test database.",
+);
+const directory = await mkdtemp(path.join(os.tmpdir(), "uk-artifact-"));
+const children = [];
+const environment = {
+  ...process.env,
+  NODE_PATH: "",
+  NODE_ENV: "production",
+  DEV_AUTH: "false",
+  DATABASE_URL: database.toString(),
+  WEB_ORIGIN: "https://artifact.example.test",
+  API_URL: "http://127.0.0.1:4000",
+  API_HOST: "127.0.0.1",
+  HOSTNAME: "127.0.0.1",
+  UPLOAD_ROOT: path.join(directory, "uploads"),
+  STORAGE_PROVIDER: "local",
+  NEXT_TELEMETRY_DISABLED: "1",
+  OPENAI_API_KEY: "",
+  SMTP_HOST: "",
+  EMAIL_FROM: "",
+  RESEND_API_KEY: "",
+  GOOGLE_CLIENT_ID: "",
+  GOOGLE_CLIENT_SECRET: "",
+  GOOGLE_MAPS_BROWSER_KEY: "",
+  GOOGLE_GEOCODING_API_KEY: "",
+  R2_ACCESS_KEY_ID: "",
+  R2_SECRET_ACCESS_KEY: "",
+};
+
+function start(command, args, cwd, extra = {}) {
+  const child = spawn(command, args, { cwd, env: { ...environment, ...extra }, stdio: "inherit" });
+  children.push(child);
+  return child;
+}
+function complete(child) {
+  return new Promise((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", (code) =>
+      code === 0 ? resolve() : reject(new Error(`Artifact process exited ${code}.`)),
+    );
+  });
+}
+async function healthy(url, child) {
+  const until = Date.now() + 45_000;
+  while (Date.now() < until) {
+    if (child.exitCode !== null)
+      throw new Error(`Artifact server exited before ${url} became healthy.`);
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+      if (response.ok) return response;
+    } catch {
+      /* Wait for startup. */
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  throw new Error(`Artifact did not become healthy: ${url}`);
+}
+try {
+  const expectedHash = (await readFile(path.join(artifact, "release.tar.gz.sha256"), "utf8")).split(
+    /\s/,
+  )[0];
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(path.join(artifact, "release.tar.gz")))
+    hash.update(chunk);
+  assert.equal(hash.digest("hex"), expectedHash);
+  await complete(
+    start("tar", ["-xzf", path.join(artifact, "release.tar.gz"), "-C", directory], root),
+  );
+  const api = path.join(directory, "api");
+  const web = path.join(directory, "web/apps/web");
+  const manifest = JSON.parse(await readFile(path.join(directory, "release.json"), "utf8"));
+  assert.equal(manifest.nodeMajor, Number(process.versions.node.split(".")[0]));
+  await complete(start(process.execPath, ["dist/migrate.js"], api));
+  await complete(start(process.execPath, ["dist/migrate.js"], api)); // Ledger idempotency.
+  const apiProcess = start(process.execPath, ["dist/index.js"], api, { PORT: "4000" });
+  await healthy("http://127.0.0.1:4000/cities", apiProcess);
+  const worker = start(process.execPath, ["dist/worker.js"], api);
+  const webProcess = start(process.execPath, ["server.js"], web, { PORT: "3000" });
+  const page = await healthy("http://127.0.0.1:3000/", webProcess);
+  const html = await page.text();
+  assert.match(html, /UrbanKind/);
+  assert.equal((await fetch("http://127.0.0.1:3000/backend/health")).status, 200);
+  assert.equal((await fetch("http://127.0.0.1:3000/backend/cities")).status, 200);
+  assert.equal((await fetch("http://127.0.0.1:3000/logo.svg")).status, 200);
+  const script = html.match(/src="([^"\s]*\/_next\/static\/[^"\s]+\.js[^"\s]*)"/);
+  assert.ok(script, "Standalone HTML must reference a built client asset.");
+  assert.equal(
+    (await fetch(new URL(script[1].replaceAll("&amp;", "&"), "http://127.0.0.1:3000"))).status,
+    200,
+  );
+  assert.equal(worker.exitCode, null, "Compiled worker must remain running.");
+  console.log(
+    "Sealed runtime artifact passed: migrations, API, worker, web, proxy and static assets.",
+  );
+} finally {
+  for (const child of children) if (child.exitCode === null) child.kill("SIGTERM");
+  await Promise.all(
+    children
+      .filter((child) => child.exitCode === null)
+      .map(
+        (child) =>
+          new Promise((resolve) => {
+            child.once("close", resolve);
+            const timer = setTimeout(() => {
+              child.kill("SIGKILL");
+              resolve();
+            }, 5000);
+            timer.unref();
+          }),
+      ),
+  );
+  if (!directory.startsWith(path.join(os.tmpdir(), "uk-artifact-")))
+    throw new Error("Unexpected artifact test directory.");
+  await rm(directory, { recursive: true, force: true });
+}

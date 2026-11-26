@@ -1,6 +1,6 @@
 # Local validation without hosted CI minutes
 
-UrbanKind uses a local check command and an optional pre-push hook. These checks run on your own computer and consume no hosted CI minutes. A separate, manually triggered [GitHub Actions deployment](DEPLOYMENT.md) is now prepared for the Linux server; that deployment uses Actions minutes when started. Local checks provide validation, not centrally enforced CI: a developer can bypass a hook and each contributor must enable it themselves. No Postman workspace publication is configured.
+UrbanKind uses a local check command and an optional pre-push hook. These checks run on your own computer and consume no hosted CI minutes. The [GitHub Actions CI workflow](DEPLOYMENT.md) also runs build/test/package checks on pushes and PRs. Deployment is separate and manual-only, consuming an already tested runtime artifact; neither CI nor a push can activate the VM. Local checks provide validation, not centrally enforced CI: a developer can bypass a hook and each contributor must enable it themselves. No Postman workspace publication is configured.
 
 ## Commands
 

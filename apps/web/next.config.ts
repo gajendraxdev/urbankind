@@ -6,6 +6,10 @@ const workspaceEnv = path.resolve(process.cwd(), "../../.env");
 if (existsSync(workspaceEnv)) process.loadEnvFile(workspaceEnv);
 
 const nextConfig: NextConfig = {
+  // Linux CI produces the standalone release. Normal local builds also work
+  // on Windows machines where creating native symlinks requires extra rights.
+  output: process.env.NEXT_STANDALONE === "true" ? "standalone" : undefined,
+  outputFileTracingRoot: path.resolve(process.cwd(), "../.."),
   distDir: process.env.NEXT_BUILD_DIR ?? ".next",
   transpilePackages: ["@urbankind/shared", "@urbankind/db"],
   async rewrites() {

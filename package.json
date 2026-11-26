@@ -10,7 +10,11 @@
     "check": "node scripts/check.mjs",
     "check:quick": "node scripts/check.mjs --quick",
     "format": "prettier --write \"apps/**/*.{ts,tsx,css}\" \"packages/*/src/**/*.ts\" \"docs/**/*.md\" \"scripts/**/*.mjs\" \"deploy/**/*.cjs\" \".github/workflows/*.yml\" README.md package.json",
-    "format:check": "prettier --check \"apps/**/*.{ts,tsx,css}\" \"packages/*/src/**/*.ts\" \"docs/**/*.md\" \"scripts/**/*.mjs\" \"deploy/**/*.cjs\" \".github/workflows/*.yml\" README.md package.json"
+    "format:check": "prettier --check \"apps/**/*.{ts,tsx,css}\" \"packages/*/src/**/*.ts\" \"docs/**/*.md\" \"scripts/**/*.mjs\" \"deploy/**/*.cjs\" \".github/workflows/*.yml\" README.md package.json",
+    "build:runtime": "turbo run build --filter=@urbankind/api",
+    "release:pack": "node scripts/package-release.mjs",
+    "release:smoke": "node scripts/smoke-release.mjs",
+    "test:deployment": "node --test scripts/test/*.test.mjs"
   },
   "devDependencies": {
     "prettier": "^3.10.1",

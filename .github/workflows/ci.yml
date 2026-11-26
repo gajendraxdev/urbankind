@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    # x64 defaults to Ubuntu 22.04 for a conservative glibc baseline. Set the
+    # DEPLOY_ARCH repository variable to arm64 for an ARM64 VM (Ubuntu 24.04+).
+    runs-on: ${{ vars.DEPLOY_ARCH == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-22.04' }}
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: urbankind_ci
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: uk_artifact_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U urbankind_ci -d uk_artifact_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      CI: "true"
+      DATABASE_URL: postgres://urbankind_ci:ci-only-password@127.0.0.1:5432/uk_artifact_ci
+      ARTIFACT_TEST_DATABASE_URL: postgres://urbankind_ci:ci-only-password@127.0.0.1:5432/uk_artifact_ci
+      API_URL: http://127.0.0.1:4000
+      NEXT_BUILD_DIR: .next-build
+      NEXT_STANDALONE: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      TARGET_ARCH: ${{ vars.DEPLOY_ARCH || 'x64' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pinned pnpm
+        uses: pnpm/action-setup@9bbca1e9dc2902adb87e8780fe5c98796985a62d # v6.1.1
+        with:
+          version: 10.32.1
+          run_install: false
+
+      - name: Set up Node and dependency cache
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.1
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Verify build architecture
+        run: node -e 'if (!["x64", "arm64"].includes(process.env.TARGET_ARCH) || process.arch !== process.env.TARGET_ARCH) process.exit(1)'
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install local provider simulation CLI
+        run: |
+          npm install --global postman-cli@1.94.0
+          postman --version
+
+      - name: Generate fresh Next.js route types
+        run: pnpm --filter @urbankind/web exec next typegen
+
+      - name: Verify deployment contracts
+        run: pnpm test:deployment
+
+      - name: Formatting, types, database and provider tests, production web build
+        run: pnpm check
+
+      - name: Compile API, worker and workspace libraries
+        run: pnpm build:runtime
+
+      - name: Package the production runtime and dependencies
+        run: pnpm release:pack
+
+      - name: Boot-test the packaged artifact outside the checkout
+        run: pnpm release:smoke
+
+      - name: Preserve test diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-diagnostics
+          path: .checks/
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # Only an entirely successful build/test/package/smoke sequence produces
+      # the deployable artifact. This workflow has no SSH or production secrets.
+      - name: Upload tested release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: urbankind-runtime
+          path: .release/artifact/
+          retention-days: 14
+          if-no-files-found: error
+          compression-level: 0

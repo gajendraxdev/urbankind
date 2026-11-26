@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "rewriteRelativeImportExtensions": true,
+    "paths": {
+      "@urbankind/db": ["../../packages/db/dist/index.d.ts"],
+      "@urbankind/shared": ["../../packages/shared/dist/index.d.ts"]
+    }
+  },
+  "include": ["src"],
+  "exclude": ["src/seed.ts"]
+}

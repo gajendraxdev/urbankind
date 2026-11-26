@@ -1,12 +1,17 @@
 name: Deploy UrbanKind
 
-# Manual for the first deployment: no runs on every edit/push while the server
-# is being prepared. Add a main-branch push trigger when automatic deploys are wanted.
+# Deliberately manual. A CI run or a push can never start deployment.
 on:
   workflow_dispatch:
+    inputs:
+      ci_run_id:
+        description: Successful CI run ID from main whose tested artifact should be deployed
+        required: true
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: urbankind-production
@@ -16,15 +21,61 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 10
     environment: production
     steps:
-      - name: Check out the selected main commit
+      - name: Checkout the trusted activation script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Transfer source and deploy on the server
+      - name: Require successful CI from this repository and main
+        id: provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_RUN_ID: ${{ inputs.ci_run_id }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ "$CI_RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CI_RUN_ID" > "$RUNNER_TEMP/ci-run.json"
+          node -e '
+            const fs = require("node:fs");
+            const run = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/ci-run.json", "utf8"));
+            if (run.status !== "completed" || run.conclusion !== "success" ||
+                run.head_branch !== "main" || run.path !== ".github/workflows/ci.yml" ||
+                run.head_repository?.full_name !== process.env.GITHUB_REPOSITORY ||
+                !["push", "workflow_dispatch"].includes(run.event) ||
+                !/^[a-f0-9]{40}$/.test(run.head_sha)) {
+              throw new Error("Select a successful trusted main-branch CI run.");
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `commit=${run.head_sha}\n`);
+          '
+
+      - name: Download that exact CI run's immutable runtime artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: urbankind-runtime
+          path: artifact
+          run-id: ${{ inputs.ci_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ github.token }}
+
+      - name: Verify artifact checksum and tested commit
+        env:
+          EXPECTED_COMMIT: ${{ steps.provenance.outputs.commit }}
+        run: |
+          set -Eeuo pipefail
+          cd artifact
+          sha256sum --check release.tar.gz.sha256
+          node -e '
+            const manifest = require("./release.json");
+            if (manifest.format !== 1 || manifest.commit !== process.env.EXPECTED_COMMIT) {
+              throw new Error("Artifact does not match the successful CI commit.");
+            }
+          '
+
+      - name: Transfer the built artifact and activate it on the VM
         shell: bash
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
@@ -33,6 +84,7 @@ jobs:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          EXPECTED_COMMIT: ${{ steps.provenance.outputs.commit }}
         run: |
           set -Eeuo pipefail
           : "${DEPLOY_HOST:?Add DEPLOY_HOST}"
@@ -47,28 +99,23 @@ jobs:
           (( 10#$DEPLOY_PORT >= 1 && 10#$DEPLOY_PORT <= 65535 ))
           [[ "$DEPLOY_PATH" =~ ^/(var/www|srv|home)/[a-zA-Z0-9_./-]+$ ]]
           [[ "$DEPLOY_PATH/" != *'/../'* && "$DEPLOY_PATH/" != *'/./'* ]]
-          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
-
+          [[ "$EXPECTED_COMMIT" =~ ^[0-9a-f]{40}$ ]]
           key_dir="$(mktemp -d)"
           trap 'rm -rf -- "$key_dir"' EXIT
-          chmod 700 "$key_dir"
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$key_dir/key"
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$key_dir/known_hosts"
           chmod 600 "$key_dir/key" "$key_dir/known_hosts"
           ssh_options=(-i "$key_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes
             -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$key_dir/known_hosts"
             -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
-
-          release="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          archive="$RUNNER_TEMP/urbankind-$release.tar.gz"
-          git archive --format=tar.gz --output="$archive" "$GITHUB_SHA"
-          checksum="$(sha256sum "$archive" | cut -d ' ' -f 1)"
           target="$DEPLOY_USER@$DEPLOY_HOST"
-          ssh "${ssh_options[@]}" -p "$DEPLOY_PORT" "$target" \
+          release="${EXPECTED_COMMIT}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          checksum="$(cut -d ' ' -f 1 artifact/release.tar.gz.sha256)"
+          timeout 30s ssh "${ssh_options[@]}" -p "$DEPLOY_PORT" "$target" \
             "mkdir -p '$DEPLOY_PATH/incoming' && chmod 700 '$DEPLOY_PATH/incoming'"
-          scp "${ssh_options[@]}" -P "$DEPLOY_PORT" "$archive" \
+          timeout 180s scp "${ssh_options[@]}" -P "$DEPLOY_PORT" artifact/release.tar.gz \
             "$target:$DEPLOY_PATH/incoming/$release.tar.gz"
+          # Remote timeout bounds work even if the Actions/SSH client disappears.
           ssh "${ssh_options[@]}" -p "$DEPLOY_PORT" "$target" \
-            "bash -s -- '$DEPLOY_PATH' '$release' '$checksum'" < scripts/deploy.sh
-
-          printf 'Deployed commit `%s` to the production server.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+            "timeout --signal=TERM --kill-after=15s 300s bash -s -- '$DEPLOY_PATH' '$release' '$checksum'" < scripts/deploy.sh
+          printf 'Activated tested CI commit `%s`.\n' "$EXPECTED_COMMIT" >> "$GITHUB_STEP_SUMMARY"

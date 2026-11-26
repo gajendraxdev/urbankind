@@ -3,7 +3,8 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".next/**", "dist/**"]
+      "outputs": [".next/**", ".next-build/**", "dist/**"],
+      "env": ["NEXT_BUILD_DIR", "NEXT_STANDALONE", "API_URL", "NEXT_TELEMETRY_DISABLED"]
     },
     "dev": {
       "cache": false,

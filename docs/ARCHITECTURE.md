@@ -69,3 +69,7 @@ The public site explains the purpose through typography, photographs and a clear
 ## Operational limits
 
 Campaigns are simulations, not payment processing. Organisation review is manual. Geography falls back to approximate map areas when Google is unavailable; no administrative-boundary accuracy is claimed. Rate limiting is per API process; a multi-instance deployment should add a shared gateway or datastore limiter. Maps fall back to OpenStreetMap when Google is not configured or fails to load. No government integrations or automatic physical-world verification are claimed.
+
+## Release delivery
+
+GitHub Actions CI compiles the API/worker/shared libraries, builds Next.js standalone output, runs source tests and boot-tests a sealed runtime artifact against an ephemeral PostgreSQL service. A separate manual-only deployment consumes an exact successful trusted-main CI artifact. The VM receives compiled JavaScript, standalone output, production dependencies, SQL migrations and small PM2/validation helpers; it performs no dependency installation, compilation or tests. Private production settings remain in the server shared environment. See [DEPLOYMENT.md](DEPLOYMENT.md) for provenance, native-platform checks, bounded activation and application-only rollback.
