@@ -1,0 +1,48 @@
+purpose:
+  stands_in_for: OpenAI Responses image analysis and private R2 S3 object access.
+  unblocks: Verify photo upload, validation, reporting, AI jobs and signed download without live provider credentials.
+assumptions:
+  - id: adapter-serializes-inline-image
+    status: supported
+    claim: Historical Gemini adapter serialized the documented inline image structure and parsed a structured JSON candidate before it was retired.
+    reason: Historical evidence is retained from the previous adapter. Gemini is no longer used by the application or active simulation.
+    verification: On 2026-11-26 all three provider scenarios passed. Simulation request events showed success 200, provider-unavailable 503 and invalid-output 200; invalid output was rejected by the application.
+    source: apps/api/test/providers.test.ts; apps/api/src/services/vision.ts; postman/mocks/gemini/default.js
+    updated_at: "2026-11-26"
+  - id: live-provider-access
+    status: unknown
+    claim: Historical live Gemini model availability was not established before the adapter was retired.
+    reason: No live provider key or account access was supplied. Fixtures establish adapter behavior, not model quality or live availability.
+    verification: Official image-input and model documentation reviewed on 2026-11-26; no live image request made.
+    source: https://aistudio.google.com/docs/image-understanding
+    updated_at: "2026-11-26"
+  - id: openai-responses-contract
+    status: supported
+    claim: The Responses adapter sends processed image data, strict JSON Schema and store:false; it accepts valid output and rejects 503, 429, refusals, incomplete and invalid responses under the local simulation.
+    reason: Actual adapter requests traversed the Postman HTTP mock and all six scenarios passed; recorded request events show each case.
+    verification: On 2026-11-26 provider tests passed over real loopback HTTP using dummy credentials and synthetic images. This does not establish live model access or analysis quality. Repeated on 2026-11-27 through scripts/check.mjs; all 26 tests passed with no skips and 7 OpenAI request events.
+    source: apps/api/test/providers.test.ts; apps/api/src/services/vision.ts; postman/mocks/openai/default.js; https://developers.openai.com/api/docs/guides/structured-outputs
+    updated_at: "2026-11-27"
+  - id: r2-private-object-workflow
+    status: supported
+    claim: Under the local S3 subset, signed temporary uploads are validated before use and signed downloads expose the immutable processed object rather than the replayable staging key.
+    reason: The mock verifies SigV4 against dummy credentials. Actual S3 SDK HEAD/GET/PUT/DELETE and presigned client requests ran through the simulation, including altered signed headers and a full report/worker path.
+    verification: The final 26-test run passed, with no skips. Simulation logs showed 27 routed requests. R2 tests covered ownership, finalization, metadata stripping, idempotency, forged images, signed type/length and download tampering, expiry, ticket limits, cleanup and staging replay. Live R2 credentials and browser CORS are not established by these checks. Repeated on 2026-11-27 through scripts/check.mjs, recording 20 R2 request events; the runner used an automatically selected local port and stopped its own simulation afterwards.
+    source: apps/api/test/integrations.test.ts; apps/api/src/modules/media.ts; postman/mocks/r2/default.js; https://developers.cloudflare.com/r2/api/s3/presigned-urls/
+    updated_at: "2026-11-27"
+  - id: live-new-provider-access
+    status: unknown
+    claim: A deployed instance has valid OpenAI, SMTP and Cloudflare R2 credentials and works with its real frontend origin.
+    reason: Live credentials were not supplied or used. Browser admin controls were verified against an isolated preview; file-chooser automation did not complete.
+    verification: Pending deployment acceptance of provider authentication, SMTP TLS/delivery, R2 CORS and model behaviour.
+    source: docs/INTEGRATIONS.md; docs/TESTING.md
+    updated_at: "2026-11-26"
+fingerprints:
+  - id: local-implementation
+    date: "2026-11-26"
+    commit: null
+    cli: "1.83.1"
+  - id: local-validation-pipeline
+    date: "2026-11-27"
+    commit: null
+    cli: "1.83.1"

@@ -1,0 +1,13 @@
+simulation: urbankind-vision
+routing: path
+mocks:
+  - name: openai
+    routeKey: openai
+    origin:
+      - api.openai.com
+    path: postman/mocks/openai
+  - name: r2
+    routeKey: r2
+    origin:
+      - simulation.r2.cloudflarestorage.com
+    path: postman/mocks/r2

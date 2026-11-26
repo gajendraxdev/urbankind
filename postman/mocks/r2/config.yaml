@@ -1,0 +1,10 @@
+version: 1
+name: r2
+slug: r2
+protocol: http
+interceptRequests: false
+port: 9085
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

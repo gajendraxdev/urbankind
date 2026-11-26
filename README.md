@@ -1,0 +1,77 @@
+# UrbanKind
+
+**Better cities, built together.** A multi-city civic impact network connecting citizens, volunteers, NGOs, trusts and local organisations.
+
+This is the local TypeScript project. The published `citypulse.hatchable.site` site is a separate deployment. The adjacent `ukc` and `ukl` folders are design references and are not part of this workspace.
+
+## Start locally
+
+Use Node 24+ and pnpm 10.32.1. PostgreSQL must be available; `docker compose up -d` is optional if you already have it installed.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+# Set DATABASE_URL to your existing PostgreSQL credentials. Do not overwrite an existing .env.
+pnpm install
+pnpm --filter @urbankind/db db:migrate
+# Optional legacy demonstration fixtures (excluded from normal discovery).
+pnpm --filter @urbankind/api seed
+pnpm dev
+```
+
+Open [the local app](http://localhost:3000) and [API health](http://localhost:4000/health). `pnpm dev` runs the Next.js frontend, Fastify API and separate PostgreSQL-backed image worker. The worker idles until OpenAI is configured (temporary upload cleanup still runs).
+
+Local signup works with explicitly labelled development codes when `DEV_AUTH=true`. Production ignores development auth and requires a configured email provider or Google credentials. Set your existing account email in `ADMIN_EMAILS` to manage reviews and additional cities. Provider setup is documented in [INTEGRATIONS.md](docs/INTEGRATIONS.md).
+
+## What is implemented
+
+- Optional location onboarding, custom place picker, Google reverse geocoding and map-pin fallback.
+- Contribute anywhere: reports and missions use their own coordinates, with local/everywhere discovery and derived report hotspots.
+- Eight starting communities plus automatically registered locations and admin city creation.
+- Email-code accounts, Google OAuth integration, onboarding and personal profiles.
+- Photo reporting, nearby reports, community confirmations and city insights.
+- Decoded/resized/metadata-stripped images with local or private R2/S3-compatible storage, with validated direct R2 uploads and signed downloads.
+- Admin integration controls for approved models, AI enablement, email transport and signed-URL expiry.
+- Durable AI image jobs, retry/recovery worker and validated OpenAI suggestions.
+- Organisation registration, profiles, ownership, teams and manual identity review.
+- Issue adoption, mission creation, capacity-limited volunteering, completion evidence and independent community verification.
+- Public organisation updates, notifications, personal activity, material/skill pledges and budgeted simulated fundraising.
+- Redesigned public site, citizen application, organisation workspace and admin screens, including mobile/tablet navigation and loading/error/empty states.
+
+External service adapters are implemented but live Google, SMTP/email, OpenAI and R2 accounts require your credentials and provider-side setup. Contributions are simulations: no real payment collection or settlement. Organisation reviews and community checks are manual, not official government certification. Demo content is labelled and excluded from real activity totals.
+
+## Project structure
+
+```text
+apps/web       Next.js routes, shared components and feature modules
+apps/api       Fastify routes, access control, domain modules and provider services
+apps/worker    Independently runnable image-analysis worker
+packages/db    Drizzle/PostgreSQL schema and additive migrations
+packages/shared Shared civic types, categories, statuses and city definitions
+postman        OpenAI/R2 contract subsets and credential-free HTTP simulation
+docs           Architecture, API, integration setup and verification
+```
+
+## Checks
+
+Run the full local pipeline with `pnpm check`, or formatting/types only with `pnpm check:quick`. These use your own computer and consume no hosted CI runner minutes. See [local checks and the optional pre-push hook](docs/LOCAL_CHECKS.md). Individual checks remain available:
+
+```powershell
+pnpm typecheck
+pnpm test
+pnpm format:check
+pnpm build
+```
+
+The lifecycle suite uses a temporary isolated PostgreSQL schema and removes its own fixtures. The live database user needs schema-creation permission. See [TESTING.md](docs/TESTING.md) for provider simulation and browser checks.
+
+## Further context
+
+- [Architecture and product boundaries](docs/ARCHITECTURE.md)
+- [API operations and permissions](docs/API.md)
+- [Provider configuration](docs/INTEGRATIONS.md)
+- [Verification](docs/TESTING.md)
+- [Local validation and optional Git hook](docs/LOCAL_CHECKS.md)
+- [Planned community communication and profile expansion](docs/COMMUNITY_AND_PROFILES_PLAN.md)
+- [GitHub Actions, PM2 and server deployment](docs/DEPLOYMENT.md)
+
+The upgrade replaces plaintext session tokens with hashed tokens; existing browser sessions need to sign in again. Always apply migrations before starting the upgraded API. Store `.env` files and uploads outside source control.

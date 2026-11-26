@@ -1,0 +1,9 @@
+node_modules
+.next
+.next-build
+.turbo
+uploads
+pnpm-lock.yaml
+packages/db/drizzle/meta
+*.tsbuildinfo
+.checks

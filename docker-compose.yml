@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: urbankind
+      POSTGRES_PASSWORD: urbankind
+      POSTGRES_DB: urbankind
+    ports:
+      - "5432:5432"
+    volumes:
+      - urbankind-pg:/var/lib/postgresql/data
+
+volumes:
+  urbankind-pg:

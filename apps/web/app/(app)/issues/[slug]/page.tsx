@@ -1,0 +1,104 @@
+import { Compare } from "@/components/compare";
+import { IssueCard } from "@/components/ui";
+import { IssueWorkflow } from "@/features/issues/workflow";
+import { when } from "@/lib/format";
+import { api } from "@/lib/server-api";
+import type { Issue, Mission } from "@/lib/types";
+import Link from "next/link";
+
+export default async function IssuePage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const data = await api<{
+    issue: Issue;
+    viewer: { owns: boolean };
+    events: { label: string; detail: string | null; at: string | null }[];
+    missions: Mission[];
+    nearby: Issue[];
+  }>(`/issues/${slug}`);
+  const i = data.issue;
+  return (
+    <>
+      <div className="detail-header">
+        <Link className="text-link" href="/explore">
+          All community reports
+        </Link>
+        <p className="kicker">
+          {i.categoryLabel} · {i.neighbourhood}
+        </p>
+        <h1>{i.title}</h1>
+        <div className="pills">
+          <span className="pill" data-status={i.status}>
+            {i.statusLabel}
+          </span>
+          <span className="pill" data-severity={i.severity}>
+            {i.severity} priority
+          </span>
+          {i.demo ? <span className="demo-label">Demo report · Illustrative evidence</span> : null}
+          <span className="fine">{i.confirms} community confirmations</span>
+        </div>
+        <p className="lede">{i.summary}</p>
+      </div>
+      <div className="detail-columns">
+        <div className="detail">
+          {i.photo ? (
+            <img className="detail-photo" src={i.photo} alt={`Report evidence: ${i.title}`} />
+          ) : null}
+          <p className="fine">
+            {i.demo
+              ? "Sample scene, not original evidence from this location."
+              : `Shared by ${i.reporter} · ${when(i.createdAt)}`}
+          </p>
+          {i.riskNote ? <p className="note">{i.riskNote}</p> : null}
+          {i.afterPhoto && i.photo ? (
+            <section className="panel">
+              <h2>The difference, side by side.</h2>
+              <p className="section-subtitle">
+                {i.demo ? "Illustrative demo comparison." : i.completionNote}
+              </p>
+              <Compare before={i.photo} after={i.afterPhoto} label={i.title} />
+            </section>
+          ) : null}
+          <section className="panel">
+            <h2>Every step stays visible.</h2>
+            <ol className="timeline">
+              {data.events.map((e, n) => (
+                <li key={`${e.at}-${n}`}>
+                  <strong>{e.label}</strong>
+                  <small>{when(e.at)}</small>
+                  <p>{e.detail}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+          {i.org ? (
+            <div className="panel">
+              <p className="kicker">COMMUNITY PARTNER</p>
+              <h2>{i.org.name}</h2>
+              <Link className="text-link" href={`/organisations/${i.org.slug}`}>
+                Meet the organisation
+              </Link>
+              {data.missions.map((m) => (
+                <p key={m.slug}>
+                  <Link className="text-link" href={`/missions/${m.slug}`}>
+                    {m.title}
+                  </Link>
+                </p>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <IssueWorkflow issue={i} owns={data.viewer.owns} />
+      </div>
+      {data.nearby.length ? (
+        <>
+          <div className="section-head">
+            <h2>Nearby, and worth a look.</h2>
+          </div>
+          {data.nearby.map((n) => (
+            <IssueCard key={n.slug} issue={n} />
+          ))}
+        </>
+      ) : null}
+    </>
+  );
+}

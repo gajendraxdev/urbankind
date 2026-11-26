@@ -1,0 +1,4 @@
+#!/bin/sh
+# Opt-in, local-only validation. This does not trigger a hosted runner.
+root=$(git rev-parse --show-toplevel) || exit 1
+exec node "$root/scripts/check.mjs"

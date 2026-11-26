@@ -1,0 +1,28 @@
+import { PlatformProvider } from "@/components/provider";
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: { default: "UrbanKind — Better cities, together.", template: "%s · UrbanKind" },
+  description:
+    "Report local issues, connect with community organisations, and turn shared care into visible change. Your city starts with you.",
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const city = (await cookies()).get("uk_city")?.value ?? "pune";
+  return (
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body>
+        <PlatformProvider initialCity={city}>{children}</PlatformProvider>
+      </body>
+    </html>
+  );
+}

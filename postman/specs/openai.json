@@ -1,0 +1,89 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "UrbanKind OpenAI Responses dependency subset",
+    "version": "1.0.0",
+    "description": "Contract subset based on official OpenAI Responses image-input and structured-output documentation. Local simulation also models errors, refusals and incomplete results."
+  },
+  "servers": [
+    {
+      "url": "https://api.openai.com/v1"
+    }
+  ],
+  "paths": {
+    "/responses": {
+      "post": {
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "model",
+                  "input",
+                  "text",
+                  "store",
+                  "max_output_tokens"
+                ],
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "instructions": {
+                    "type": "string"
+                  },
+                  "input": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "text": {
+                    "type": "object",
+                    "description": "format.type=json_schema, strict=true and additionalProperties=false"
+                  },
+                  "store": {
+                    "type": "boolean",
+                    "enum": [
+                      false
+                    ]
+                  },
+                  "max_output_tokens": {
+                    "type": "integer",
+                    "minimum": 400,
+                    "maximum": 3000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Completed output messages; refusal and incomplete status still require caller handling."
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Provider unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

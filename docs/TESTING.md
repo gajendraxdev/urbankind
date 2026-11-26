@@ -1,0 +1,76 @@
+# Verification
+
+Run from the repository root on Node 24 or newer:
+
+```powershell
+pnpm typecheck
+pnpm --filter @urbankind/api test
+pnpm format:check
+pnpm build
+```
+
+The lifecycle test creates a uniquely named PostgreSQL schema and a private test upload directory, applies the real migrations there, exercises the actual Fastify routes and database writes, and removes only those test artifacts. The configured database user therefore needs schema-creation permission. Production data is not used as fixtures.
+
+Coverage includes account creation/onboarding/sign-out, code cooldown, safe return paths, area isolation, reporting outside the browsing area, deterministic new areas, invalid world coordinates, home-location preservation, Google address-component parsing/provider failure, demo exclusion and derived hotspots, organisation ownership/review, issue adoption, mission capacity, image decoding/ownership, independent resolution verification, concurrent duplicate contributions, resource over-pledging, CSRF-origin checks, admin denial and unavailable AI.
+
+## Provider simulation
+
+Run the local stand-in in one terminal:
+
+```powershell
+postman simulation run postman/simulations/vision.sim.yaml --port 9083 --no-history --output ndjson
+```
+
+In another:
+
+```powershell
+$env:SIMULATION_URL='http://127.0.0.1:9083'
+pnpm --filter @urbankind/api test
+```
+
+The OpenAI and direct-R2 test groups are explicitly skipped without `SIMULATION_URL`. With the simulation running, they send real HTTP requests through the adapters and S3 SDK. OpenAI fixtures check inline image input, strict schema and `store:false`; success, 503, 429, refusal, incomplete output and invalid output are exercised. R2 fixtures verify SigV4 with dummy credentials and synthetic bytes, including type/length signature binding, upload completion, ownership, image decoding, idempotency, immutable final keys, signed download tampering, ticket expiry/limits and cleanup. No data goes to live OpenAI or Cloudflare services.
+
+The active OpenAI and R2 mocks are hand-written contract subsets based on official provider documentation; their reusable OpenAPI summaries are in `postman/specs`. The old Gemini adapter/fixtures were retired. Published-owner mock search was skipped because the CLI was signed out; Orbit DNS was unavailable, so official OpenAI, Cloudflare and Nodemailer documentation supplied the contracts. The SMTP fixture uses a local TCP SMTP server to exercise actual Nodemailer delivery and rejection without sending external email.
+
+## Browser checks
+
+Check desktop, 850px tablet and 390px mobile widths. Verify the custom picker search, map/coordinate fallback, permission-denial message, Escape/focus return, persistent location, optional onboarding and Everywhere discovery; confirm headers/content share inner edges at 1920px and grids have no staggered panel margin; navigation remains available; signup returns through onboarding; report steps remain in reading order; organisation forms surface API permission errors; and empty/unavailable states are understandable. Real Google consent, email delivery, Google Maps billing/key restrictions and S3 connectivity require configured accounts and remain separate live acceptance checks.
+
+## Location and layout verification — 26 November 2026
+
+- Isolated API/database tests cover reports outside the browsing area, new coordinate areas, invalid coordinates, unchanged profile home, cross-base adoption/mission creation, Everywhere discovery, demo exclusion and derived hotspots. Google response-component extraction and provider failure use a synthetic fetch fixture; no live Google call is claimed.
+- Browser checks completed at 1920px, 1280px, 850px and 390px: equal header/content edges; custom community search and coordinate lookup; focus entering search and returning on Escape; persistent choice after reload; email signup through location onboarding; Chennai home preference retained while browsing Mumbai; reporting layout; role-aware navigation; mobile access to all public sections; and clean support/settings screens. The disposable browser-check account was removed after sign-out.
+- Type checks, source/documentation formatting and an isolated Next production build passed. `.next-build` was used so the existing development server was not interrupted.
+- Live browser device-location permission and Google's billed Places/Geocoding services still need acceptance on the configured deployment. Permission denial and timeout offer the search/map fallback in code; live device permission was not granted during automated checks. Maps and geocoding keys were not supplied.
+
+## OpenAI, SMTP and R2 integration verification
+
+The isolated integration suite checks admin denial, strict secret-free settings, model/TTL bounds, stale-save conflicts, audit records, immediate AI pause, actual SMTP protocol delivery and failed-delivery code cleanup. With `SIMULATION_URL` it also submits a processed R2 image into a real report and runs the real database-backed worker through the OpenAI stand-in, then checks stored analysis provenance.
+
+An opt-in browser fixture is available at `apps/api/test/preview.ts`. It creates only a random `uk_test_*` schema, uses dummy provider credentials with the localhost simulation, and exposes a temporary API on 4101. It requires `PREVIEW_INTEGRATIONS=true`; stopping it drops only its schema and synthetic photo. A built frontend can use API_URL=http://127.0.0.1:4101 on a separate port. The preview's test-only stop endpoint is not part of production routes.
+
+Browser QA verified admin login, integration controls on desktop/mobile and saving a changed output budget using the isolated preview. The browser file-chooser automation stalled before attaching the synthetic image, so a complete browser file-upload run is not claimed. The full HTTP upload/finalization/report/worker/download path passed against stand-ins. Live R2 CORS, SMTP TLS/provider delivery, OpenAI account/model access and real image-analysis quality remain deployment acceptance checks.
+
+Final integration run: all 26 tests passed with SIMULATION_URL set, with no skipped tests. The local simulation recorded 27 routed OpenAI/R2 requests, including signed-header failures and signed download tampering. The isolated preview API/frontend and simulation were stopped; its temporary schema and synthetic photo were removed. The original local API remained healthy.
+
+Admin route guard verification (27 November 2026): unauthenticated and forged-session requests to the running `/admin` route returned HTTP 307 to `/login?next=%2Fadmin` with private/no-store caching. Guest `/admin` and `/admin/integrations` API requests returned 401. The route no longer renders the app shell as its guest access-denied screen.
+
+Admin onboarding regression verification (27 November 2026): isolated OTP sign-in returned `/admin` for a verified allowlisted first-time admin while leaving `onboarded=false`; a submitted client admin flag did not grant privileges. A separate built preview confirmed HTTP 307 from admin `/onboarding` to `/admin`, HTTP 200 for admin `/admin`, HTTP 200 for explicitly selected `/onboarding?mode=community`, and citizen onboarding plus HTTP 403 on `/admin`. Both Google and OTP use the shared destination policy. Preview fixtures were removed after checking.
+
+## Custom dropdowns and scrollbars — 27 November 2026
+
+All 15 application selects use a shared accessible combobox/listbox component; a clipped native backing field preserves form names, required validation and disabled fieldsets. Menus render outside panels, stay within viewport edges and scroll internally without moving the page. Page, navigation, dialog and dropdown scrollbars share the green theme; forced-colour preferences retain system colours.
+
+Browser verification covered mouse selection, arrow/End navigation, type-to-search, Enter, Escape, Tab and outside-click dismissal. At 1280px and 390px, report and admin menus fit the viewport without horizontal overflow. An isolated admin fixture saved and reloaded model/image-detail choices; a community form submitted and retained the volunteer role. No live provider settings were changed. The disposable schema and upload fixture were removed after verification. Web/API/shared/database type checks, formatting, the 11 lifecycle checks and an isolated production build passed.
+
+## Local validation pipeline — 27 November 2026
+
+`pnpm check` (also `node scripts/check.mjs`) now runs formatting, all four configured TypeScript projects, the local Postman simulation, every API test and an isolated Next.js production build. The first full local run passed all eight gates in approximately 59 seconds: 26 tests passed, none skipped, and the simulation recorded 7 OpenAI plus 20 R2 requests. Synthetic schemas/uploads were cleaned by the suites; the owned simulation stopped before the build. Unknown arguments and an overlapping check returned nonzero without disturbing the active run. A temporary malformed formatting fixture returned exit 1 and stopped before any type/database/build gates; the fixture was removed. Hook line endings were checked as LF and Git for Windows accepted its shell syntax. The documented `pnpm check:quick` entry point passed as well. No hosted workflow, Git repository, remote or hook activation was created.
+
+See [LOCAL_CHECKS.md](LOCAL_CHECKS.md) for prerequisites, reports, the optional pre-push hook and the distinction between local checks and centrally enforced CI. The proposed community/profile/government features remain planned in [COMMUNITY_AND_PROFILES_PLAN.md](COMMUNITY_AND_PROFILES_PLAN.md).
+
+## Deployment preparation — 27 November 2026
+
+The full local pipeline passed 27 tests with no skips, all configured TypeScript projects, formatting and the production build after adding loopback-only trusted-proxy handling. The new regression covers IPv4/IPv6 loopback forwarding, rejection of forwarding from untrusted peers and forged address chains. The deployment Bash script and Actions shell block passed Ubuntu Bash syntax checks; workflow structure checks confirmed manual/main-only execution, read-only contents permission, serial deployment and strict SSH host verification. PM2 configuration was evaluated against a synthetic environment and verified to define three processes with production defaults and the expected ports/build directory. Staged files excluded real environment files, uploads, installed dependencies and build artifacts; configured credential values were checked without printing them.
+
+The workflow and server release script have not yet been run against the real server. Live SSH, migrations, PM2 activation/rollback, Nginx/TLS, provider credentials and public-domain acceptance require the prepared server and Actions secrets. The workflow was prepared as described in [DEPLOYMENT.md](DEPLOYMENT.md); no automated deployment is triggered by pushing it.

@@ -1,0 +1,172 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "UrbanKind R2 S3 dependency subset",
+    "version": "1.0.0",
+    "description": "Based on Cloudflare R2 S3/presigned URL docs. Mock verifies SigV4 with dummy credentials and stores synthetic bytes in memory; it does not establish live R2 CORS or credential readiness."
+  },
+  "paths": {
+    "/{bucket}/{folder}/{file}": {
+      "put": {
+        "parameters": [
+          {
+            "name": "bucket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "AWS SigV4 signed request or query signature, scoped to the exact method, key, expiry and signed headers. PUT signs content length and type.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "403": {
+            "description": "Invalid signature or expiry"
+          },
+          "404": {
+            "description": "Object missing"
+          }
+        }
+      },
+      "head": {
+        "parameters": [
+          {
+            "name": "bucket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "AWS SigV4 signed request or query signature, scoped to the exact method, key, expiry and signed headers. PUT signs content length and type.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "403": {
+            "description": "Invalid signature or expiry"
+          },
+          "404": {
+            "description": "Object missing"
+          }
+        }
+      },
+      "get": {
+        "parameters": [
+          {
+            "name": "bucket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "AWS SigV4 signed request or query signature, scoped to the exact method, key, expiry and signed headers. PUT signs content length and type.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "403": {
+            "description": "Invalid signature or expiry"
+          },
+          "404": {
+            "description": "Object missing"
+          }
+        }
+      },
+      "delete": {
+        "parameters": [
+          {
+            "name": "bucket",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "AWS SigV4 signed request or query signature, scoped to the exact method, key, expiry and signed headers. PUT signs content length and type.",
+        "responses": {
+          "204": {
+            "description": "Success"
+          },
+          "403": {
+            "description": "Invalid signature or expiry"
+          },
+          "404": {
+            "description": "Object missing"
+          }
+        }
+      }
+    }
+  }
+}

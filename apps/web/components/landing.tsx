@@ -1,0 +1,259 @@
+import type { HomePayload } from "@/lib/types";
+import Link from "next/link";
+import { Icon } from "./icons";
+import { SiteHeader } from "./site-header";
+import { Brand, MissionCard } from "./ui";
+export function Landing({ home }: { home: HomePayload | null; campaign?: unknown }) {
+  return (
+    <>
+      <SiteHeader />
+      <main className="marketing">
+        <section className="landing-hero marketing-wrap">
+          <div className="landing-hero-copy">
+            <div className="eyebrow">
+              <span className="eyebrow-mark">✳</span> THE FUTURE IS LOCAL
+            </div>
+            <h1>
+              A better city.
+              <br />
+              Starts with <em>us.</em>
+            </h1>
+            <p>
+              The street you walk. The park you love. The neighbourhood you call home. Turn the
+              things you care about into change you can see.
+            </p>
+            <div className="actions">
+              <Link href="/city" className="btn">
+                Find your community
+              </Link>
+              <Link href="/report" className="text-link">
+                Report an issue
+              </Link>
+            </div>
+            <div className="hero-people">
+              <div className="avatar-stack">
+                <span>♡</span>
+                <span>✳</span>
+                <span>◎</span>
+              </div>
+              <span>
+                Citizens. Volunteers. Organisations.
+                <br />
+                <strong>One shared purpose.</strong>
+              </span>
+            </div>
+          </div>
+          <div className="hero-art">
+            <div className="hero-photo-main">
+              <img src="/media/cleanup.jpg" alt="Illustrative community clean-up" />
+              <div className="photo-caption">Good things happen when we show up.</div>
+            </div>
+            <div className="hero-photo-small">
+              <img src="/media/park.jpg" alt="A green community park" />
+            </div>
+            <div className="art-sticker">
+              <Icon name="heart" />
+              <span>
+                A little care.
+                <br />
+                <strong>A lasting change.</strong>
+              </span>
+            </div>
+            <span className="art-flower" aria-hidden="true">
+              ✳
+            </span>
+            <span className="photo-disclosure">Illustrative community photography</span>
+          </div>
+        </section>
+        <section className="belief-band">
+          <p>More than reporting problems.</p>
+          <strong>A place to build possibilities.</strong>
+          <span>Notice it. Share it. Change it. Together.</span>
+        </section>
+        <section className="marketing-wrap marketing-section" id="how">
+          <div className="section-intro">
+            <div>
+              <p className="kicker">SMALL STEPS. REAL POSSIBILITY.</p>
+              <h2>
+                From “someone should”
+                <br />
+                to <em>“let’s do this.”</em>
+              </h2>
+            </div>
+            <p>
+              You don’t have to change the whole city.
+              <br />
+              Start with your corner of it.
+            </p>
+          </div>
+          <div className="how-grid">
+            {[
+              [
+                "pin",
+                "Notice something?",
+                "A broken footpath, an overflowing bin, a park that needs care. A photo and a pin give it a place to be heard.",
+              ],
+              [
+                "community",
+                "Find your people.",
+                "Connect with neighbours and local organisations who care about the same places you do.",
+              ],
+              [
+                "flag",
+                "Make change happen.",
+                "Join a mission, share your skills, or bring what’s needed. Community action starts with showing up.",
+              ],
+              [
+                "check",
+                "See the difference.",
+                "Follow progress, review before-and-after evidence, and help independently verify what changed.",
+              ],
+            ].map(([icon, title, body]) => (
+              <article className="how-item" key={title}>
+                <span className={`feature-icon feature-${icon}`}>
+                  <Icon name={icon} />
+                </span>
+                <h3>{title}</h3>
+                <p>{body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+        <section className="marketing-wrap marketing-section">
+          <div className="discovery-story">
+            <div className="discovery-photo">
+              <img
+                src="/media/park-litter.jpg"
+                alt="Illustrative photo of litter near a public park"
+              />
+              <span className="image-chip">A place worth caring for</span>
+            </div>
+            <div>
+              <p className="kicker">YOUR NEIGHBOURHOOD, IN FOCUS</p>
+              <h2>
+                See what’s happening.
+                <br />
+                <em>Be part of what’s next.</em>
+              </h2>
+              <p>
+                Explore local issues on the map, follow the work, and discover opportunities to
+                help. Every report is a starting point for a conversation with your community.
+              </p>
+              <ul className="check-list">
+                <li>
+                  <Icon name="check" />
+                  Photo reports with precise location
+                </li>
+                <li>
+                  <Icon name="check" />
+                  Nearby reports, so every voice adds up
+                </li>
+                <li>
+                  <Icon name="check" />
+                  Visible progress and community verification
+                </li>
+              </ul>
+              <Link className="btn" href="/explore">
+                Explore your city
+              </Link>
+            </div>
+          </div>
+        </section>
+        <section className="organisation-band" id="organisations">
+          <div className="marketing-wrap organisation-story">
+            <div>
+              <p className="kicker">FOR THE PEOPLE MAKING A DIFFERENCE</p>
+              <h2>
+                Your work deserves
+                <br />
+                <em>a wider circle.</em>
+              </h2>
+              <p>
+                NGOs, trusts and community groups: tell your story, find volunteers, organise
+                missions and show the impact of your work. We’ll help your community find you.
+              </p>
+              <div className="actions">
+                <Link className="btn" href="/organisations/new">
+                  Register your organisation
+                </Link>
+                <Link className="text-link" href="/organisations">
+                  Meet local organisations
+                </Link>
+              </div>
+            </div>
+            <div className="org-feature-visual">
+              <img src="/media/footpath.jpg" alt="Illustrative neighbourhood footpath" />
+              <div className="org-feature-note">
+                <span className="feature-icon">
+                  <Icon name="community" />
+                </span>
+                <strong>
+                  Good work.
+                  <br />
+                  Better connected.
+                </strong>
+                <p>
+                  People, purpose and progress.
+                  <br />
+                  All in one place.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+        {home?.missions.length ? (
+          <section className="marketing-wrap marketing-section">
+            <div className="section-intro">
+              <div>
+                <p className="kicker">GIVE A LITTLE OF YOUR TIME</p>
+                <h2>Your next good thing.</h2>
+              </div>
+              <Link className="text-link" href="/missions">
+                Discover missions
+              </Link>
+            </div>
+            <div className="grid-2">
+              {home.missions.slice(0, 2).map((m) => (
+                <MissionCard key={m.slug} mission={m} />
+              ))}
+            </div>
+          </section>
+        ) : null}
+        <section className="marketing-wrap marketing-section">
+          <div className="landing-cta">
+            <span aria-hidden="true">✳</span>
+            <p className="kicker">THIS IS YOUR CITY, TOO.</p>
+            <h2>
+              Care is a good start.
+              <br />
+              Let’s take it <em>somewhere.</em>
+            </h2>
+            <p>Start where you are. Find your people. Make your first small move.</p>
+            <Link className="btn-mint" href="/signup">
+              Be part of UrbanKind
+            </Link>
+          </div>
+        </section>
+      </main>
+      <footer className="marketing-wrap foot">
+        <div>
+          <Brand />
+          <p>Better cities. Built together.</p>
+        </div>
+        <div>
+          <Link href="/explore">Explore</Link>
+          <Link href="/missions">Volunteer</Link>
+          <Link href="/organisations">Organisations</Link>
+          <Link href="/signup">Join the community</Link>
+        </div>
+        <p className="footer-note">
+          An independent civic impact network. Community reports are not official municipal
+          complaints. Give your time, share your skills and help communities move forward.
+        </p>
+        <small>
+          © {new Date().getFullYear()} UrbanKind. A little more kind, a little more urban.
+        </small>
+      </footer>
+    </>
+  );
+}

@@ -1,0 +1,74 @@
+name: Deploy UrbanKind
+
+# Manual for the first deployment: no runs on every edit/push while the server
+# is being prepared. Add a main-branch push trigger when automatic deploys are wanted.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: urbankind-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Check out the selected main commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Transfer source and deploy on the server
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -Eeuo pipefail
+          : "${DEPLOY_HOST:?Add DEPLOY_HOST}"
+          : "${DEPLOY_USER:?Add DEPLOY_USER}"
+          : "${DEPLOY_PATH:?Add DEPLOY_PATH}"
+          : "${DEPLOY_SSH_KEY:?Add DEPLOY_SSH_KEY}"
+          : "${DEPLOY_KNOWN_HOSTS:?Add DEPLOY_KNOWN_HOSTS}"
+          DEPLOY_PORT="${DEPLOY_PORT:-22}"
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$DEPLOY_PORT" =~ ^[0-9]{1,5}$ ]]
+          (( 10#$DEPLOY_PORT >= 1 && 10#$DEPLOY_PORT <= 65535 ))
+          [[ "$DEPLOY_PATH" =~ ^/(var/www|srv|home)/[a-zA-Z0-9_./-]+$ ]]
+          [[ "$DEPLOY_PATH/" != *'/../'* && "$DEPLOY_PATH/" != *'/./'* ]]
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          key_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$key_dir"' EXIT
+          chmod 700 "$key_dir"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$key_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$key_dir/known_hosts"
+          chmod 600 "$key_dir/key" "$key_dir/known_hosts"
+          ssh_options=(-i "$key_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$key_dir/known_hosts"
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+
+          release="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          archive="$RUNNER_TEMP/urbankind-$release.tar.gz"
+          git archive --format=tar.gz --output="$archive" "$GITHUB_SHA"
+          checksum="$(sha256sum "$archive" | cut -d ' ' -f 1)"
+          target="$DEPLOY_USER@$DEPLOY_HOST"
+          ssh "${ssh_options[@]}" -p "$DEPLOY_PORT" "$target" \
+            "mkdir -p '$DEPLOY_PATH/incoming' && chmod 700 '$DEPLOY_PATH/incoming'"
+          scp "${ssh_options[@]}" -P "$DEPLOY_PORT" "$archive" \
+            "$target:$DEPLOY_PATH/incoming/$release.tar.gz"
+          ssh "${ssh_options[@]}" -p "$DEPLOY_PORT" "$target" \
+            "bash -s -- '$DEPLOY_PATH' '$release' '$checksum'" < scripts/deploy.sh
+
+          printf 'Deployed commit `%s` to the production server.\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

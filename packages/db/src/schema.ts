@@ -1,0 +1,340 @@
+import {
+  bigint,
+  boolean,
+  doublePrecision,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+
+function createdAt() {
+  return timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow();
+}
+
+export const organisations = pgTable("organisations", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  slug: text("slug").notNull().unique(),
+  name: text("name").notNull(),
+  kind: text("kind").notNull(),
+  summary: text("summary").notNull(),
+  about: text("about").notNull(),
+  focus: text("focus").notNull(),
+  neighbourhood: text("neighbourhood").notNull(),
+  city: text("city").notNull().default("Pune"),
+  verified: boolean("verified").notNull().default(false),
+  coverUrl: text("cover_url").notNull(),
+  website: text("website"),
+  citySlug: text("city_slug").notNull().default("pune"),
+  ownerId: text("owner_id").references(() => profiles.userId),
+  verificationStatus: text("verification_status").notNull().default("unverified"),
+  registrationNumber: text("registration_number"),
+  verificationNote: text("verification_note"),
+  demo: boolean("demo").notNull().default(false),
+  createdAt: createdAt(),
+});
+
+export const issues = pgTable(
+  "issues",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    category: text("category").notNull(),
+    severity: text("severity").notNull(),
+    status: text("status").notNull(),
+    neighbourhood: text("neighbourhood").notNull(),
+    address: text("address").notNull(),
+    lat: doublePrecision("lat").notNull(),
+    lng: doublePrecision("lng").notNull(),
+    photoUrl: text("photo_url").notNull(),
+    afterPhotoUrl: text("after_photo_url"),
+    reporterName: text("reporter_name").notNull(),
+    reporterId: text("reporter_id"),
+    orgId: bigint("org_id", { mode: "number" }).references(() => organisations.id),
+    baseConfirms: integer("base_confirms").notNull().default(0),
+    riskNote: text("risk_note"),
+    citySlug: text("city_slug").notNull().default("pune"),
+    demo: boolean("demo").notNull().default(false),
+    analysisStatus: text("analysis_status").notNull().default("not_requested"),
+    analysis: jsonb("analysis"),
+    completionNote: text("completion_note"),
+    completedBy: text("completed_by"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("issues_city_created_idx").on(t.citySlug, t.createdAt)],
+);
+
+export const issueEvents = pgTable("issue_events", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  issueId: bigint("issue_id", { mode: "number" })
+    .notNull()
+    .references(() => issues.id),
+  label: text("label").notNull(),
+  detail: text("detail"),
+  happenedAt: timestamp("happened_at", { withTimezone: true, mode: "date" }).notNull(),
+});
+
+export const confirmations = pgTable(
+  "confirmations",
+  {
+    issueId: bigint("issue_id", { mode: "number" })
+      .notNull()
+      .references(() => issues.id),
+    userId: text("user_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.issueId] })],
+);
+
+export const missions = pgTable(
+  "missions",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    slug: text("slug").notNull().unique(),
+    issueId: bigint("issue_id", { mode: "number" }).references(() => issues.id),
+    orgId: bigint("org_id", { mode: "number" })
+      .notNull()
+      .references(() => organisations.id),
+    title: text("title").notNull(),
+    summary: text("summary").notNull(),
+    neighbourhood: text("neighbourhood").notNull(),
+    address: text("address").notNull(),
+    lat: doublePrecision("lat").notNull(),
+    lng: doublePrecision("lng").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true, mode: "date" }).notNull(),
+    volunteerGoal: integer("volunteer_goal").notNull(),
+    baseVolunteers: integer("base_volunteers").notNull().default(0),
+    photoUrl: text("photo_url").notNull(),
+    safety: text("safety").notNull(),
+    bring: text("bring").notNull(),
+    citySlug: text("city_slug").notNull().default("pune"),
+    status: text("status").notNull().default("open"),
+    demo: boolean("demo").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index("missions_city_starts_idx").on(t.citySlug, t.startsAt)],
+);
+
+export const missionSignups = pgTable(
+  "mission_signups",
+  {
+    missionId: bigint("mission_id", { mode: "number" })
+      .notNull()
+      .references(() => missions.id),
+    userId: text("user_id").notNull(),
+    displayName: text("display_name").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.missionId, table.userId] })],
+);
+
+export const campaigns = pgTable("campaigns", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  slug: text("slug").notNull().unique(),
+  missionId: bigint("mission_id", { mode: "number" })
+    .notNull()
+    .references(() => missions.id),
+  orgId: bigint("org_id", { mode: "number" })
+    .notNull()
+    .references(() => organisations.id),
+  title: text("title").notNull(),
+  summary: text("summary").notNull(),
+  targetInr: integer("target_inr").notNull(),
+  simulated: boolean("simulated").notNull().default(true),
+  createdAt: createdAt(),
+});
+
+export const campaignItems = pgTable("campaign_items", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  campaignId: bigint("campaign_id", { mode: "number" })
+    .notNull()
+    .references(() => campaigns.id),
+  label: text("label").notNull(),
+  estimateInr: integer("estimate_inr").notNull(),
+  sortOrder: integer("sort_order").notNull(),
+});
+
+export const contributions = pgTable(
+  "contributions",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    campaignId: bigint("campaign_id", { mode: "number" })
+      .notNull()
+      .references(() => campaigns.id),
+    userId: text("user_id"),
+    displayName: text("display_name").notNull(),
+    amountInr: integer("amount_inr").notNull(),
+    kind: text("kind").notNull().default("money"),
+    simulated: boolean("simulated").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (table) => [uniqueIndex("contributions_user_campaign_unique").on(table.userId, table.campaignId)],
+);
+
+export const sessions = pgTable("sessions", {
+  token: text("token").primaryKey(),
+  userId: text("user_id").notNull(),
+  email: text("email").notNull(),
+  name: text("name").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+});
+
+export const loginCodes = pgTable("login_codes", {
+  email: text("email").primaryKey(),
+  code: text("code").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }).notNull(),
+  attempts: integer("attempts").notNull().default(0),
+});
+
+export const profiles = pgTable("profiles", {
+  userId: text("user_id").primaryKey(),
+  displayName: text("display_name").notNull(),
+  neighbourhood: text("neighbourhood"),
+  citySlug: text("city_slug").notNull().default("pune"),
+  role: text("role").notNull().default("citizen"),
+  interests: text("interests").notNull().default(""),
+  onboarded: boolean("onboarded").notNull().default(false),
+  createdAt: createdAt(),
+});
+
+export const cities = pgTable("cities", {
+  slug: text("slug").primaryKey(),
+  name: text("name").notNull(),
+  region: text("region").notNull(),
+  country: text("country").notNull().default("IN"),
+  lat: doublePrecision("lat").notNull(),
+  lng: doublePrecision("lng").notNull(),
+  timezone: text("timezone").notNull().default("Asia/Kolkata"),
+});
+export const organisationMembers = pgTable(
+  "organisation_members",
+  {
+    orgId: bigint("org_id", { mode: "number" })
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    role: text("role").notNull().default("member"),
+  },
+  (t) => [primaryKey({ columns: [t.orgId, t.userId] })],
+);
+export const media = pgTable("media", {
+  key: text("key").primaryKey(),
+  ownerId: text("owner_id").notNull(),
+  mime: text("mime").notNull(),
+  size: integer("size").notNull(),
+  provider: text("provider").notNull(),
+  createdAt: createdAt(),
+});
+export const platformSettings = pgTable("platform_settings", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  revision: integer("revision").notNull().default(1),
+  updatedBy: text("updated_by").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const mediaUploads = pgTable(
+  "media_uploads",
+  {
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id").notNull(),
+    stagingKey: text("staging_key").notNull(),
+    mime: text("mime").notNull(),
+    size: integer("size").notNull(),
+    status: text("status").notNull().default("pending"),
+    mediaKey: text("media_key"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("media_uploads_owner_idx").on(t.ownerId, t.status, t.expiresAt)],
+);
+export const imageJobs = pgTable(
+  "image_jobs",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    issueId: bigint("issue_id", { mode: "number" })
+      .notNull()
+      .references(() => issues.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("queued"),
+    attempts: integer("attempts").notNull().default(0),
+    availableAt: timestamp("available_at", { mode: "date", withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lockedAt: timestamp("locked_at", { mode: "date", withTimezone: true }),
+    error: text("error"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("image_jobs_claim_idx").on(t.status, t.availableAt)],
+);
+export const resolutionVerifications = pgTable(
+  "resolution_verifications",
+  {
+    issueId: bigint("issue_id", { mode: "number" })
+      .notNull()
+      .references(() => issues.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    note: text("note").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.issueId, t.userId] })],
+);
+export const posts = pgTable("posts", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  orgId: bigint("org_id", { mode: "number" })
+    .notNull()
+    .references(() => organisations.id, { onDelete: "cascade" }),
+  authorId: text("author_id").notNull(),
+  body: text("body").notNull(),
+  photoUrl: text("photo_url"),
+  citySlug: text("city_slug").notNull(),
+  createdAt: createdAt(),
+});
+export const notifications = pgTable("notifications", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  userId: text("user_id").notNull(),
+  title: text("title").notNull(),
+  href: text("href").notNull(),
+  read: boolean("read").notNull().default(false),
+  createdAt: createdAt(),
+});
+export const auditLogs = pgTable("audit_logs", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  actorId: text("actor_id").notNull(),
+  action: text("action").notNull(),
+  target: text("target").notNull(),
+  detail: text("detail"),
+  createdAt: createdAt(),
+});
+
+export const resourceRequests = pgTable("resource_requests", {
+  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+  orgId: bigint("org_id", { mode: "number" })
+    .notNull()
+    .references(() => organisations.id),
+  missionId: bigint("mission_id", { mode: "number" }).references(() => missions.id),
+  citySlug: text("city_slug").notNull(),
+  kind: text("kind").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  quantity: integer("quantity").notNull(),
+  unit: text("unit").notNull(),
+  createdAt: createdAt(),
+});
+export const resourcePledges = pgTable(
+  "resource_pledges",
+  {
+    requestId: bigint("request_id", { mode: "number" })
+      .notNull()
+      .references(() => resourceRequests.id),
+    userId: text("user_id").notNull(),
+    quantity: integer("quantity").notNull(),
+    note: text("note").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.requestId, t.userId] })],
+);

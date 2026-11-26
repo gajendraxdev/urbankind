@@ -1,0 +1,13 @@
+{
+  "name": "@urbankind/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch ../api/src/worker.ts",
+    "start": "node ../api/src/worker.ts"
+  },
+  "dependencies": {
+    "@urbankind/api": "workspace:*"
+  }
+}

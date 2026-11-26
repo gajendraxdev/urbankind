@@ -1,0 +1,71 @@
+# UrbanKind architecture
+
+UrbanKind is a multi-city civic impact network. Citizens report and confirm local issues; organisations organise suitable community action; independent neighbours verify the resulting change. It is independent of municipal authorities. Hazardous infrastructure work is routed away from volunteer adoption.
+
+## Workspace
+
+| Location                     | Responsibility                                                                    |
+| ---------------------------- | --------------------------------------------------------------------------------- |
+| `apps/web/app`               | Next.js routes, server data loading, loading/error boundaries                     |
+| `apps/web/components`        | Shared visual primitives, forms, maps, navigation, providers                      |
+| `apps/web/features`          | Account, community, organisation, issue and admin experiences                     |
+| `apps/web/lib/server-api.ts` | Forwards the session and selected city during server rendering                    |
+| `apps/api/src/modules`       | Authentication, access rules, cities/activity, insights, and domain workflows     |
+| `apps/api/src/services`      | Media ownership, private R2/S3 storage, OpenAI/SMTP adapters, durable image queue |
+| `apps/worker`                | Separately runnable image-processing worker; included in `pnpm dev`               |
+| `packages/shared`            | Shared categories, statuses, types and starting-city definitions                  |
+| `packages/db`                | Drizzle schema, client and ordered additive migrations                            |
+| `postman`                    | Provider contract subset, local mock and reproducible simulation                  |
+
+## Location context
+
+Browsing starts with an optional location, chosen through an accessible custom dialog: permission-based device detection, Google Places search when configured, searchable community suggestions, or any map pin/manual coordinates. The chosen point stays in browser local storage; only its area slug is used in the `uk_city` cookie and `x-city` request header for server-rendered discovery. Profile home location is a separate preference. Users can skip location setup and explore first; permission is never requested automatically.
+
+`POST /locations/resolve` validates world coordinates. A server-only Google Geocoding adapter extracts locality (with postal-town/district fallbacks), region, country and neighbourhood from address components. It reuses or registers the resulting community. Without provider configuration or during an outage, it uses a known community within 35 km as an explicitly approximate label; elsewhere a deterministic half-degree map area is created. Exact report coordinates remain authoritative. Approximate labels are not municipal boundaries. New Indian communities use Asia/Kolkata; other new areas currently use UTC for aggregate charts. Existing administrator-supplied city timezones are preserved.
+
+Reports and missions resolve their own geography on the server from their coordinates, regardless of the browsing cookie or profile home. No city-distance reporting restriction or organisation-base adoption restriction applies. Suitable work, ownership, capacity and independent-verification rules still apply everywhere. Issues, missions, organisations, support and community screens offer local/everywhere discovery; lists remain capped at 60 recent records (organisation directory is uncapped). Details are globally linkable. Seeded demonstrations stay out of normal discovery, nearby suggestions, hotspots and impact totals, while existing demo detail links retain disclosures.
+
+`GET /hotspots` derives areas with at least two open non-demo reports using 0.005-degree map cells. These are approximate report-density groups, not official risk levels, deduplicated incident counts or city boundaries. Counts cover stored reports rather than just the latest discovery page.
+
+## Identity and permissions
+
+Email signup and login share an OTP flow. Codes are hashed, expire after ten minutes, have five verification attempts, and cannot be reissued for one minute. Tokens are random; only their hashes are stored. Cookies use HttpOnly, SameSite=Lax and Secure in production. Production never displays codes. Google sign-in uses authorization code + PKCE, state, nonce and local ID-token signature/issuer/audience/expiry validation.
+
+Community onboarding records name, city, neighbourhood, interests and participation preference. Verified allowlisted administrators skip required community onboarding on both email and Google sign-in, defaulting to `/admin`. Explicit safe return paths are preserved. Their community profile remains optional (`/onboarding?mode=community`); skipping the form does not mark it completed or change administrative permissions. Preferences do not grant permissions. Organisation ownership and management live in `organisation_members`. Administrative access comes only from the server's `ADMIN_EMAILS` allowlist. Middleware checks the real API session before `/admin` can stream the app shell: guests/expired sessions redirect to `/login?next=/admin`, signed-in non-admins receive 403, and an unavailable authentication service fails closed with 503. The server page also checks identity before rendering, while every admin API retains its independent authorization check. Requests check ownership on the server. New organisations are unverified; an administrator records identity review decisions with an audit entry.
+
+## Civic workflow
+
+1. A citizen submits a report with an image and location.
+2. Other citizens confirm observations; two confirmations can mark a reported issue community-verified.
+3. An organisation manager adopts a suitable issue wherever the organisation can safely carry out the work.
+4. The manager creates a future mission. Joining is atomic and capacity-limited.
+5. Organisations publish community updates and resource/skill requests. Verified organisations can publish budgeted demonstration campaigns.
+6. An authorised manager submits an owned after-photo and completion note.
+7. A citizen outside the reporting and organising parties independently verifies the resolution. This MVP uses one independent verifier; it is a community check, not official certification.
+8. The issue, missions, history, activity and city stats reflect the outcome.
+
+Mission signup, contribution uniqueness and resource quantities are checked at the database boundary. Foreign keys protect civic records. Demo records are visibly labelled and excluded from real activity totals and charts.
+
+## Images and background work
+
+Images are limited to 5 MB, decoded with Sharp, bounded to 40 megapixels, auto-oriented, resized to 1800px and re-encoded as JPEG without original metadata. Local uploads remain available. Cloudflare R2 uses the official S3 SDK and presigner against a private bucket; generic S3 remains supported for existing records.
+
+Direct R2 uploads use an authenticated, rate-limited upload ticket with random `incoming/` keys and a signed PUT bound to content type and content length. A user can have at most five active tickets. Completion claims the ticket once, checks object size and ETag, reads a bounded body, verifies the actual image type, decodes/processes it and writes a new immutable final key. The transaction records ownership and completion. Retries return the same completed key. Expired/foreign tickets and forged images are rejected; finalisation failure does not produce usable media. Replaying the temporary PUT cannot alter a processed final object. The worker cleans expired tickets/objects; a one-day R2 lifecycle on `incoming/` also catches late PUT replays or cleanup outages.
+
+Image routes look up ownership or a published civic reference before returning a short-lived signed GET redirect for object storage. Signed redirects are not cached. Published reports and organisation images are deliberately public evidence, even though their bucket is private. New unattached media is owner-only through the media API. Legacy local `/uploads` paths remain public for compatibility and are not suitable for confidential documents.
+
+With OpenAI enabled and configured, report creation atomically enqueues an image job. Workers claim jobs using `FOR UPDATE SKIP LOCKED`, maintain a lease, recover stale claims and retry up to three times. The OpenAI Responses adapter sends inline processed image data, requests strict JSON Schema output with `store:false`, and rejects provider failures, refusals, incomplete responses and invalid data. Output is parsed against a strict schema and stored as suggestions, never used to silently replace citizen input or certify a resolution. A missing provider is shown as unavailable rather than simulated. Reports remain usable if AI fails. Identifiable-content flags are assistive; automatic face/plate redaction and comprehensive content moderation are not implemented.
+
+## Integration administration
+
+`platform_settings` stores validated non-secret behaviour and an integer revision. `GET/PUT /admin/integrations` enforce the server administrator allowlist; updates require the expected revision and create an audit record. AI enablement, approved model selection, image detail/output budget, SMTP/Resend/disabled transport, direct-upload enablement and bounded signed-URL lifetimes are configurable. Environment variables hold secrets, provider endpoints, sender identity, approved model list and storage deployment selection. API and worker read current database settings on the next request/job, without relying on a process-local settings cache. Disabling AI pauses claiming jobs; it does not cancel an already running provider request. Successful analysis records provider/model/settings revision alongside suggestions.
+
+Nodemailer is a transport library, not a delivery service: it connects to the configured SMTP provider. Production/non-loopback SMTP requires TLS; timeouts bound connection and delivery. Rejected/failed email removes the matching unused code and never silently falls back to development delivery. Explicit local auth codes are returned only when no configured email transport is available and local development auth is enabled. Resend remains an optional adapter.
+
+## Design
+
+The public site explains the purpose through typography, photographs and a clear participation journey. The citizen app emphasises local discovery and short tasks. The organisation workspace supports operational forms. Admin screens focus on evidence and decisions. All share forest green, lime accents, accessible focus states, consistent spacing and responsive navigation. Mobile uses bottom navigation through the entire tablet breakpoint; desktop uses a persistent rail.
+
+## Operational limits
+
+Campaigns are simulations, not payment processing. Organisation review is manual. Geography falls back to approximate map areas when Google is unavailable; no administrative-boundary accuracy is claimed. Rate limiting is per API process; a multi-instance deployment should add a shared gateway or datastore limiter. Maps fall back to OpenStreetMap when Google is not configured or fails to load. No government integrations or automatic physical-world verification are claimed.

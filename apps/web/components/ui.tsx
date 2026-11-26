@@ -1,0 +1,137 @@
+import { when } from "@/lib/format";
+import type { Issue, Mission, Org } from "@/lib/types";
+import Link from "next/link";
+import { Icon } from "./icons";
+
+export function Brand() {
+  return (
+    <Link className="brand" href="/" aria-label="UrbanKind home">
+      <img src="/logo.svg" alt="" width={34} height={34} />
+      <strong>UrbanKind</strong>
+    </Link>
+  );
+}
+
+export function Pill({ status, children }: { status?: string; children: React.ReactNode }) {
+  return (
+    <span className="pill" data-status={status}>
+      {children}
+    </span>
+  );
+}
+
+export function IssueCard({ issue }: { issue: Issue }) {
+  return (
+    <Link className="card" href={`/issues/${issue.slug}`}>
+      {issue.photo ? <img src={issue.photo} alt="" /> : <span />}
+      <span>
+        <p className="meta">
+          {issue.categoryLabel} · {issue.neighbourhood}
+          {issue.meters != null ? ` · ${issue.meters} m` : ""}
+        </p>
+        <h3>{issue.title}</h3>
+        <span className="pills">
+          {issue.demo ? <span className="demo-label">Demo report</span> : null}
+          <Pill status={issue.status}>{issue.statusLabel}</Pill>
+          <span className="pill" data-severity={issue.severity}>
+            {issue.severity[0]?.toUpperCase()}
+            {issue.severity.slice(1)}
+          </span>
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+export function MissionCard({ mission }: { mission: Mission }) {
+  return (
+    <Link className="tile" href={`/missions/${mission.slug}`}>
+      {mission.photo ? <img src={mission.photo} alt="" /> : null}
+      <span className="pad">
+        <p className="kicker">
+          {mission.neighbourhood}
+          {mission.demo ? " · Demo mission" : ""}
+        </p>
+        <h3>{mission.title}</h3>
+        <p className="muted">{mission.org.name}</p>
+        <div className="tile-meta">
+          <Icon name="flag" />
+          {when(mission.startsAt)}
+        </div>
+        <div className="meter">
+          <span style={{ width: `${Math.min(100, (mission.volunteers / mission.goal) * 100)}%` }} />
+        </div>
+        <div className="progress-row">
+          <span>{mission.volunteers} volunteers joined</span>
+          <strong>{Math.max(0, mission.goal - mission.volunteers)} spots left</strong>
+        </div>
+      </span>
+    </Link>
+  );
+}
+
+export function OrgCard({ org }: { org: Org }) {
+  return (
+    <Link className="tile" href={`/organisations/${org.slug}`}>
+      {org.cover ? <img src={org.cover} alt="" /> : null}
+      <span className="pad">
+        <p className="kicker">
+          {org.kindLabel}
+          {org.verified ? " · Verified organisation" : ""}
+          {org.demo ? " · Demo profile" : ""}
+        </p>
+        <h3>{org.name}</h3>
+        <p className="muted">{org.summary}</p>
+      </span>
+    </Link>
+  );
+}
+
+export function PageHeading({
+  eyebrow,
+  title,
+  description,
+  action,
+}: {
+  eyebrow: string;
+  title: string;
+  description?: string;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="page-heading">
+      <div>
+        <p className="kicker">{eyebrow}</p>
+        <h1>{title}</h1>
+        {description ? <p className="lede">{description}</p> : null}
+      </div>
+      {action}
+    </div>
+  );
+}
+export function EmptyState({
+  title,
+  description,
+  href,
+  label,
+  icon = "spark",
+}: {
+  title: string;
+  description: string;
+  href?: string;
+  label?: string;
+  icon?: string;
+}) {
+  return (
+    <div className="empty-state">
+      <Icon name={icon} />
+      <h2>{title}</h2>
+      <p>{description}</p>
+      {href ? (
+        <Link className="btn" href={href}>
+          {label ?? "Get started"}
+        </Link>
+      ) : null}
+    </div>
+  );
+}
