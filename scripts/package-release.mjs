@@ -12,6 +12,8 @@ import {
   realpath,
   rename,
   rm,
+  symlink,
+  unlink,
   writeFile,
 } from "node:fs/promises";
 import path from "node:path";
@@ -39,12 +41,34 @@ function run(command, args) {
     );
   });
 }
-const copy = (source, destination) =>
-  cp(source, destination, {
+async function copy(source, destination) {
+  await cp(source, destination, {
     recursive: true,
     verbatimSymlinks: true,
     filter: (file) => !/^\.env(?:\.|$)/.test(path.basename(file)),
   });
+  // Next.js traces can contain absolute links into the standalone tree. Rebase
+  // those links onto the copied tree so the archive survives leaving CI.
+  async function rebase(directory) {
+    for (const name of await readdir(directory)) {
+      const file = path.join(directory, name);
+      const info = await lstat(file);
+      if (info.isSymbolicLink()) {
+        const target = await readlink(file);
+        if (!path.isAbsolute(target)) continue;
+        const relative = path.relative(source, target);
+        if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative))
+          throw new Error(
+            `Copied dependency points outside its source tree: ${path.relative(destination, file)}`,
+          );
+        const relocated = path.relative(path.dirname(file), path.join(destination, relative));
+        await unlink(file);
+        await symlink(relocated, file);
+      } else if (info.isDirectory()) await rebase(file);
+    }
+  }
+  await rebase(destination);
+}
 
 async function checkTree(directory) {
   for (const name of await readdir(directory)) {
@@ -56,7 +80,9 @@ async function checkTree(directory) {
       const target = await readlink(file);
       const resolved = await realpath(file);
       if (path.isAbsolute(target) || !resolved.startsWith(stage + path.sep))
-        throw new Error("Release dependency symlink escapes the artifact.");
+        throw new Error(
+          `Release dependency symlink escapes the artifact: ${path.relative(stage, file)} -> ${target}`,
+        );
     } else if (info.isDirectory()) await checkTree(file);
   }
 }
