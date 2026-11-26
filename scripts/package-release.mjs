@@ -98,6 +98,15 @@ try {
     "--legacy",
     path.join(stage, "api"),
   ]);
+  // Legacy deploy retains a hoisted self-reference to the source workspace.
+  // Point that package identity at the compiled release instead.
+  const selfLink = path.join(stage, "api/node_modules/.pnpm/node_modules/@urbankind/api");
+  if ((await lstat(selfLink).catch(() => null))?.isSymbolicLink()) {
+    if ((await realpath(selfLink)) !== (await realpath(path.join(root, "apps/api"))))
+      throw new Error("Unexpected API workspace self-reference.");
+    await unlink(selfLink);
+    await symlink(path.relative(path.dirname(selfLink), path.join(stage, "api")), selfLink);
+  }
   const apiMetadataFile = path.join(stage, "api/package.json");
   const apiMetadata = JSON.parse(await readFile(apiMetadataFile, "utf8"));
   apiMetadata.scripts = {
