@@ -5,6 +5,8 @@ import { api } from "@/lib/api";
 import { when } from "@/lib/format";
 import { usePlatform } from "@/components/provider";
 import { ActionForm, TextArea } from "@/components/forms";
+import { Compare } from "@/components/compare";
+import { EvidencePhoto } from "@/components/evidence-photo";
 type Update = {
   id: number;
   kind: string;
@@ -22,7 +24,13 @@ type Handling = {
   canVerify: boolean;
   canReopen: boolean;
 };
-export function AuthorityHandling({ slug }: { slug: string }) {
+export function AuthorityHandling({
+  slug,
+  beforePhoto,
+}: {
+  slug: string;
+  beforePhoto?: string | null;
+}) {
   const { user } = usePlatform(),
     [data, setData] = useState<Handling | null>(null),
     [error, setError] = useState(""),
@@ -85,11 +93,15 @@ export function AuthorityHandling({ slug }: { slug: string }) {
             <small>{when(u.created_at)}</small>
             <p className="comment-body">{u.body}</p>
             {u.photo_key ? (
-              <img
-                className="detail-photo"
-                src={`/media/${u.photo_key}`}
-                alt="Authority completion evidence"
-              />
+              beforePhoto ? (
+                <Compare
+                  before={beforePhoto}
+                  after={`/media/${u.photo_key}`}
+                  label="Authority completion evidence"
+                />
+              ) : (
+                <EvidencePhoto src={`/media/${u.photo_key}`} alt="Authority completion evidence" />
+              )
             ) : null}
           </li>
         ))}

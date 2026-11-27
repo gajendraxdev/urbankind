@@ -17,7 +17,7 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
   const { slug } = await params;
   const data = await api<{
     issue: Issue;
-    viewer: { owns: boolean };
+    viewer: { owns: boolean; confirmed: boolean; canVerify: boolean };
     events: { label: string; detail: string | null; at: string | null }[];
     missions: Mission[];
     nearby: Issue[];
@@ -34,6 +34,11 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
           {i.categoryLabel} · {i.neighbourhood}
         </p>
         <h1>{i.title}</h1>
+        {i.publicationStatus === "published" ? (
+          <Link className="btn report-action-link" href="#take-action">
+            Take action
+          </Link>
+        ) : null}
         <div className="pills">
           <span className="pill" data-status={i.status}>
             {i.publicationStatus === "published" ? i.statusLabel : "Private submission"}
@@ -119,14 +124,20 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
             </div>
           ) : null}
           {i.publicationStatus === "published" && !i.demo ? (
-            <AuthorityHandling slug={i.slug} />
+            <AuthorityHandling slug={i.slug} beforePhoto={i.photo} />
           ) : null}
           {i.publicationStatus === "published" && !i.demo ? (
             <Discussion kind="issue" targetRef={i.slug} />
           ) : null}
           {i.demo ? <DemoDiscussion kind="issue" targetRef={i.slug} /> : null}
         </div>
-        <IssueWorkflow issue={i} owns={data.viewer.owns} />
+        <IssueWorkflow
+          issue={i}
+          owns={data.viewer.owns}
+          confirmed={data.viewer.confirmed}
+          canVerify={data.viewer.canVerify}
+          missions={data.missions}
+        />
       </div>
       {data.nearby.length ? (
         <>

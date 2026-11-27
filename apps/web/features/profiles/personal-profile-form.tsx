@@ -135,8 +135,8 @@ function PersonalProfileEditor({
             defaultValue={profile.visibility}
             aria-label="Profile visibility"
           >
-            <option value="private">Private — only I can view my profile</option>
-            <option value="public">Public — anyone with the link can view it</option>
+            <option value="private">Private: only I can view my profile</option>
+            <option value="public">Public: anyone with the link can view it</option>
           </Select>
         </label>
         <label className="checkbox-label">

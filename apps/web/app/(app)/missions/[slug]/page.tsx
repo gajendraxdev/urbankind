@@ -8,6 +8,7 @@ import Link from "next/link";
 import { PlaceMap } from "@/components/place-map";
 import { missionAvailability } from "@/lib/discovery-content";
 import { EvidencePhoto } from "@/components/evidence-photo";
+import { MissionManagement } from "@/features/missions/management";
 
 export default async function MissionPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -35,6 +36,18 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
           {m.photo ? (
             <EvidencePhoto src={m.photo} alt={m.demo ? "Illustrative mission scene" : m.title} />
           ) : null}
+          {m.outcomeNote ? (
+            <section className="panel form-stack">
+              <h2>
+                {m.status === "cancelled" ? "Cancellation update" : "Organiser completion update"}
+              </h2>
+              <p>{m.outcomeNote}</p>
+              {m.completionPhoto ? (
+                <EvidencePhoto src={m.completionPhoto} alt="Mission completion evidence" />
+              ) : null}
+            </section>
+          ) : null}
+          <MissionManagement key={`${m.slug}-${m.revision}`} mission={m} />
           <div className="panel form-stack">
             <h2>Event details</h2>
             <div className="settings-row">
@@ -83,7 +96,18 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
               Demo event · This fictional mission does not accept registrations.
             </p>
           ) : viewer.joined ? (
-            <p className="banner">You’re on the list. Thank you for showing up.</p>
+            <>
+              <p className="banner">
+                {m.status === "cancelled"
+                  ? "This mission was cancelled."
+                  : "You’re on the list. Thank you for showing up."}
+              </p>
+              {m.status === "open" && !!m.startsAt && Date.parse(m.startsAt) > Date.now() ? (
+                <MutationButton className="btn-quiet" path={`/missions/${m.slug}/withdraw`}>
+                  Withdraw my registration
+                </MutationButton>
+              ) : null}
+            </>
           ) : open ? (
             <MutationButton path="/missions/join" body={{ slug: m.slug }}>
               Count me in

@@ -2,6 +2,8 @@
 import { Select } from "@/components/select";
 import { AuthorityWorkspace } from "./authority";
 import { OrganisationProfileForm } from "./profile-form";
+import { TeamManagement } from "./team";
+import { ResourceOverview } from "./resource-overview";
 import { SectionNavigation } from "@/components/section-navigation";
 import { Icon } from "@/components/icons";
 import { RetainedSections } from "@/components/retained-sections";
@@ -127,7 +129,7 @@ export function OrganisationWorkspace() {
   selectedRef.current = selected;
 
   useEffect(() => {
-    if (user?.organisations.length && !selected) {
+    if (user?.organisations.length && !user.organisations.some((o) => o.slug === selected)) {
       const requested = new URLSearchParams(window.location.search).get("organisation");
       setSelected(
         user.organisations.find((o) => o.slug === requested)?.slug ?? user.organisations[0].slug,
@@ -240,8 +242,8 @@ export function OrganisationWorkspace() {
         options={
           user.organisations.find((o) => o.slug === selected)?.role === "member"
             ? org?.kind === "government"
-              ? ["Authority"]
-              : ["Overview"]
+              ? ["Authority", "Team"]
+              : ["Overview", "Team"]
             : org?.kind === "government"
               ? ["Authority", ...tabs.filter((t) => !["Overview", "Verification"].includes(t))]
               : tabs
@@ -576,7 +578,7 @@ export function OrganisationWorkspace() {
                           <Select aria-label="Team member role" name="role">
                             <option value="member">Member</option>
                             <option value="admin">
-                              Manager — manage missions and organisation content
+                              Manager: manage missions and organisation content
                             </option>
                           </Select>
                         </label>
@@ -586,7 +588,7 @@ export function OrganisationWorkspace() {
                         Only the organisation owner can add or change team members.
                       </p>
                     )}
-                    <TeamList slug={selected} />
+                    <TeamManagement slug={selected} />
                   </>
                 ) : null}
 
@@ -644,86 +646,4 @@ export function OrganisationWorkspace() {
       ) : null}
     </>
   );
-}
-
-function TeamList({ slug }: { slug: string }) {
-  const [data, setData] = useState<{
-    members: { display_name: string; role: string }[];
-    volunteers: { display_name: string; title: string }[];
-  } | null>(null);
-  useEffect(() => {
-    api<{
-      members: { display_name: string; role: string }[];
-      volunteers: { display_name: string; title: string }[];
-    }>(`/workspace/${slug}/team`)
-      .then(setData)
-      .catch(() => {});
-  }, [slug]);
-  return data ? (
-    <div className="grid-2">
-      <div className="panel">
-        <h2>Your team</h2>
-        {data.members.map((m, i) => (
-          <div className="settings-row" key={i}>
-            <strong>{m.display_name}</strong>
-            <span className="pill">{m.role}</span>
-          </div>
-        ))}
-      </div>
-      <div className="panel">
-        <h2>Volunteer registrations</h2>
-        {data.volunteers.length ? (
-          data.volunteers.map((m, i) => (
-            <div className="settings-row" key={i}>
-              <div>
-                <strong>{m.display_name}</strong>
-                <p>{m.title}</p>
-              </div>
-            </div>
-          ))
-        ) : (
-          <p className="muted">Volunteer registrations will appear here.</p>
-        )}
-      </div>
-    </div>
-  ) : null;
-}
-
-function ResourceOverview({ slug }: { slug: string }) {
-  const [data, setData] = useState<{
-    requests: { id: number; title: string; quantity: number; unit: string }[];
-    pledges: { request_id: number; quantity: number; note: string; display_name: string }[];
-  } | null>(null);
-  useEffect(() => {
-    api<{
-      requests: { id: number; title: string; quantity: number; unit: string }[];
-      pledges: { request_id: number; quantity: number; note: string; display_name: string }[];
-    }>(`/workspace/${slug}/resources`)
-      .then(setData)
-      .catch(() => {});
-  }, [slug]);
-  return data?.requests.length ? (
-    <div className="detail">
-      {data.requests.map((r) => (
-        <div className="panel" key={r.id}>
-          <h2>{r.title}</h2>
-          <p className="fine">
-            Requested: {r.quantity} {r.unit}. Pledges are commitments, not confirmation of delivery.
-          </p>
-          {data.pledges
-            .filter((p) => p.request_id === r.id)
-            .map((p, i) => (
-              <div className="settings-row" key={i}>
-                <div>
-                  <strong>
-                    {p.display_name} · {p.quantity} {r.unit}
-                  </strong>
-                  <p>{p.note}</p>
-                </div>
-              </div>
-            ))}
-        </div>
-      ))}
-    </div>
-  ) : null;
 }

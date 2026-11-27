@@ -377,9 +377,9 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
         <label className="field">
           I’m here as a
           <Select aria-label="Participation role" name="role" defaultValue={user.role}>
-            <option value="citizen">Citizen — report and follow local issues</option>
-            <option value="volunteer">Volunteer — give my time and skills</option>
-            <option value="organisation">Organisation — bring people together</option>
+            <option value="citizen">Citizen: report and follow local issues</option>
+            <option value="volunteer">Volunteer: give my time and skills</option>
+            <option value="organisation">Organisation: bring people together</option>
           </Select>
         </label>
         <CausePicker key={user.id} defaultValue={user.interests} />

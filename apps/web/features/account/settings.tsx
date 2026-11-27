@@ -9,8 +9,9 @@ import { PageHeading } from "@/components/ui";
 import { SectionNavigation } from "@/components/section-navigation";
 import { usePlatform } from "@/components/provider";
 import { Icon } from "@/components/icons";
+import { PrivacyRequests } from "./privacy-requests";
 
-const sections = ["Profile", "Public profile", "Notifications", "About"] as const;
+const sections = ["Profile", "Public profile", "Notifications", "Privacy", "About"] as const;
 export function SettingsExperience() {
   const { user, loading } = usePlatform();
   const params = useSearchParams();
@@ -59,6 +60,9 @@ export function SettingsExperience() {
         </div>
         <div hidden={section !== "Notifications"}>
           <DiscussionNotificationPreferences />
+        </div>
+        <div hidden={section !== "Privacy"}>
+          <PrivacyRequests />
         </div>
         <div hidden={section !== "About"}>
           <section className="panel settings-legal" aria-labelledby="settings-legal-title">

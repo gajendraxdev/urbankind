@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     shortcut: "/favicon.ico",
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
-  title: { default: "UrbanKind — Better cities, together.", template: "%s · UrbanKind" },
+  title: { default: "UrbanKind: Better cities, together.", template: "%s · UrbanKind" },
   description:
     "Report local issues, connect with community organisations, and turn shared care into visible change. Your city starts with you.",
 };
@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const selectedCity = (await cookies()).get("uk_city")?.value;
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link

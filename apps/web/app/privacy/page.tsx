@@ -178,9 +178,10 @@ const sections: LegalSection[] = [
         </p>
         <p>
           For access, correction, deletion, withdrawal or concerns beyond the available controls,
-          use the contact details below once published. Requests may need identity checks and may be
-          limited where records must be retained. We cannot promise to erase public evidence or
-          copies held by other services automatically.
+          submit a private request in Settings, Privacy, or use the contact details below when
+          available. Requests may need identity checks and may be limited where records must be
+          retained. We cannot promise to erase public evidence or copies held by other services
+          automatically.
         </p>
       </>
     ),

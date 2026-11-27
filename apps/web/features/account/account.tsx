@@ -1,17 +1,21 @@
 "use client";
 import { Icon } from "@/components/icons";
 import { usePlatform } from "@/components/provider";
-import { EmptyState, IssueCard, MissionCard, PageHeading } from "@/components/ui";
+import { EmptyState, PageHeading } from "@/components/ui";
 import { api } from "@/lib/api";
-import { rupee, when } from "@/lib/format";
+import { when } from "@/lib/format";
 import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ReportActivity, MissionActivity, GiftActivity, type Gift } from "./activity-list";
 type Activity = {
   reports: Issue[];
   missions: Mission[];
-  contributions: { title: string; slug: string; amount: number }[];
+  contributions: Gift[];
   organisations: Org[];
+  totals: Record<string, number>;
+  cursors: Record<string, number | null>;
+  resolved: number;
 };
 export function Account() {
   const { user, cities, loading } = usePlatform(),
@@ -79,28 +83,28 @@ export function Account() {
                 Reports shared
                 <Icon name="pin" />
               </span>
-              <strong>{data.reports.length}</strong>
+              <strong>{data.totals.reports}</strong>
             </div>
             <div>
               <span className="stat-top">
                 Missions joined
                 <Icon name="flag" />
               </span>
-              <strong>{data.missions.length}</strong>
+              <strong>{data.totals.missions}</strong>
             </div>
             <div>
               <span className="stat-top">
                 Issues resolved
                 <Icon name="check" />
               </span>
-              <strong>{data.reports.filter((i) => i.status === "verified_resolved").length}</strong>
+              <strong>{data.resolved}</strong>
             </div>
             <div>
               <span className="stat-top">
                 Causes supported
                 <Icon name="heart" />
               </span>
-              <strong>{data.contributions.length}</strong>
+              <strong>{data.totals.contributions}</strong>
               <small>Simulated contributions</small>
             </div>
           </div>
@@ -109,7 +113,13 @@ export function Account() {
             <Link href="/report">Share something new</Link>
           </div>
           {data.reports.length ? (
-            data.reports.map((i) => <IssueCard key={i.slug} issue={i} />)
+            <ReportActivity
+              initial={{
+                items: data.reports,
+                total: data.totals.reports,
+                nextCursor: data.cursors.reports,
+              }}
+            />
           ) : (
             <EmptyState
               title="Your first small move."
@@ -119,27 +129,30 @@ export function Account() {
             />
           )}
           <div className="section-head">
-            <h2>Your upcoming missions</h2>
+            <h2>Your missions</h2>
             <Link href="/missions">Find more opportunities</Link>
           </div>
           {data.missions.length ? (
-            <div className="grid-2">
-              {data.missions.map((m) => (
-                <MissionCard key={m.slug} mission={m} />
-              ))}
-            </div>
+            <MissionActivity
+              initial={{
+                items: data.missions,
+                total: data.totals.missions,
+                nextCursor: data.cursors.missions,
+              }}
+            />
           ) : (
             <p className="muted">The next good thing could be a few hours of your time.</p>
           )}
           {data.contributions.length ? (
             <div className="panel" style={{ marginTop: 25 }}>
               <h2>Causes you supported</h2>
-              {data.contributions.map((c, i) => (
-                <div className="settings-row" key={i}>
-                  <Link href={`/give/${c.slug}`}>{c.title}</Link>
-                  <span className="pill">{rupee(c.amount)} · Simulated</span>
-                </div>
-              ))}
+              <GiftActivity
+                initial={{
+                  items: data.contributions,
+                  total: data.totals.contributions,
+                  nextCursor: data.cursors.contributions,
+                }}
+              />
             </div>
           ) : null}
         </>

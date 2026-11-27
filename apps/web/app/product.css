@@ -326,6 +326,7 @@
   width: 16px;
 }
 .photo-viewer {
+  margin: auto;
   width: min(1100px, 94vw);
   max-height: 94vh;
   padding: 16px;
@@ -333,6 +334,25 @@
   border-radius: 16px;
   background: #fff;
   color: var(--ink);
+}
+.take-action {
+  scroll-margin-top: 88px;
+}
+.take-action .panel {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.action-responsibility {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--paper, #f4f7f4);
+}
+.report-action-link {
+  margin: 12px 0;
 }
 .photo-viewer::backdrop {
   background: #0c2019d9;

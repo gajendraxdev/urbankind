@@ -43,7 +43,9 @@ export function ReportReview({ issue }: { issue: Issue }) {
             ? "Visible to your community."
             : irrelevant
               ? "The photo and description may not show a matching civic issue. Your submission remains private for admin review."
-              : "Saved privately. Awaiting admin review before publication."}
+              : issue.publicationStatus === "rejected"
+                ? "An administrator did not approve this submission. It remains private. Create a corrected report with matching evidence."
+                : "Saved privately. Awaiting admin review before publication."}
       </p>
       {pending ? (
         <div className="review-progress" aria-hidden="true">

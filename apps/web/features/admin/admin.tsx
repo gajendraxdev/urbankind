@@ -1,8 +1,7 @@
 "use client";
-import { Select } from "@/components/select";
-import { ActionForm, TextArea, TextField } from "@/components/forms";
+import { ActionForm, TextField } from "@/components/forms";
 import { usePlatform } from "@/components/provider";
-import { EmptyState, IssueCard, PageHeading } from "@/components/ui";
+import { EmptyState, PageHeading } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Issue } from "@/lib/types";
 import { useEffect, useState } from "react";
@@ -13,6 +12,8 @@ import Link from "next/link";
 import { SectionNavigation } from "@/components/section-navigation";
 import { RetainedSections } from "@/components/retained-sections";
 import { OrganisationReviews } from "./organisation-reviews";
+import { ReportReviews } from "./report-reviews";
+import { PrivacyRequests } from "@/features/account/privacy-requests";
 type Data = {
   issues: Issue[];
   jobs: { id: number; status: string; attempts: number; error: string }[];
@@ -69,6 +70,7 @@ export function Admin() {
           "Cities",
           "Integrations",
           "Image jobs",
+          "Privacy requests",
           "Audit log",
         ]}
       />
@@ -90,28 +92,8 @@ export function Admin() {
               {section === "Community" ? <CommunityModeration /> : null}
               {section === "Integrations" ? <IntegrationPanel /> : null}
               {section === "Verification" ? <OrganisationReviews /> : null}
-              {section === "Moderation"
-                ? data.issues.map((i) => (
-                    <div key={i.slug}>
-                      <IssueCard issue={i} />
-                      <ActionForm
-                        path={`/admin/issues/${i.slug}/moderate`}
-                        button="Record moderation decision"
-                        onSaved={reload}
-                      >
-                        <label className="field">
-                          Action
-                          <Select aria-label="Moderation action" name="status">
-                            <option value="rejected">Reject inappropriate report</option>
-                            <option value="published">Approve and publish after review</option>
-                            <option value="reopened">Reopen for community review</option>
-                          </Select>
-                        </label>
-                        <TextArea label="Reason for this decision" name="note" minLength={10} />
-                      </ActionForm>
-                    </div>
-                  ))
-                : null}
+              {section === "Moderation" ? <ReportReviews /> : null}
+              {section === "Privacy requests" ? <PrivacyRequests admin /> : null}
               {section === "Cities" ? (
                 <ActionForm
                   title="Welcome another city."

@@ -23,9 +23,10 @@ export function LegalContact() {
         </p>
       ) : (
         <p>
-          UrbanKind has not yet published a public contact email. Contact details will be added here
-          when available. There is currently no in-app process for account deletion or privacy
-          complaints.
+          Submit a private request through{" "}
+          <Link href="/settings?section=Privacy">Settings, Privacy</Link> for account access, a data
+          copy, deletion or a privacy concern. Platform administrators can respond there. A public
+          contact email has not yet been published.
         </p>
       )}
     </>
