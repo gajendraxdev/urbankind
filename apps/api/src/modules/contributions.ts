@@ -34,6 +34,7 @@ export async function contributionsWorkflows(app: FastifyInstance) {
     });
   });
   app.post("/resource-requests", async (request, reply) => {
+    requireViewer(request);
     const b = z
         .object({
           organisation: slug,
@@ -87,6 +88,7 @@ export async function contributionsWorkflows(app: FastifyInstance) {
     return reply.data({ saved: true }, 201);
   });
   app.post("/campaigns", async (request, reply) => {
+    requireViewer(request);
     const b = z
       .object({
         organisation: slug,

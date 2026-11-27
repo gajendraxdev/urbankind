@@ -1,9 +1,9 @@
 "use client";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import type { Me } from "@/lib/types";
 import { starterCities, type City } from "@urbankind/shared";
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { LocationChoice } from "@/lib/location";
 type Context = {
   city: City;
@@ -27,18 +27,37 @@ export function PlatformProvider({
     [user, setUser] = useState<Me["user"]>(null),
     [loading, setLoading] = useState(true);
   const [location, setLocation] = useState<LocationChoice | null>(null);
+  const [authError, setAuthError] = useState("");
+  const requestVersion = useRef(0);
   const router = useRouter(),
     pathname = usePathname();
   const refresh = useCallback(async () => {
+    const version = ++requestVersion.current;
     try {
       const me = await api<Me>("/me");
-      setUser(me.user);
-    } catch {
-      setUser(null);
+      if (version === requestVersion.current) {
+        setUser(me.user);
+        setAuthError("");
+      }
+    } catch (error) {
+      if (version !== requestVersion.current) return;
+      if (error instanceof ApiError && error.status === 401) {
+        setUser(null);
+        setAuthError("");
+      } else
+        setAuthError(
+          "We couldn’t check your account connection. You may still be signed in; please retry.",
+        );
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
   }, []);
+  useEffect(
+    () => () => {
+      requestVersion.current++;
+    },
+    [],
+  );
   useEffect(() => {
     try {
       const saved = JSON.parse(
@@ -78,6 +97,14 @@ export function PlatformProvider({
       value={{ city, cities, user, loading, selectLocation, location, refresh }}
     >
       {children}
+      {authError ? (
+        <div className="auth-status-notice banner bad" role="alert">
+          <p>{authError}</p>
+          <button className="text-link" type="button" onClick={() => void refresh()}>
+            Retry account connection
+          </button>
+        </div>
+      ) : null}
     </PlatformContext.Provider>
   );
 }

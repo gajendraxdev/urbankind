@@ -84,6 +84,7 @@ function validateLayout(directory) {
     "web/apps/web/server.js",
     "web/apps/web/public/logo.svg",
     "deploy/ecosystem.config.cjs",
+    "deploy/prune-releases.cjs",
   ])
     if (!fs.statSync(path.join(directory, file), { throwIfNoEntry: false })?.isFile())
       throw new Error(`Incomplete runtime artifact: ${file}`);

@@ -1,7 +1,6 @@
 import cookie from "@fastify/cookie";
 import cors from "@fastify/cors";
 import multipart from "@fastify/multipart";
-import fastifyStatic from "@fastify/static";
 import { createDb, databaseUrl, sessions, type Database } from "@urbankind/db";
 import { and, eq, gt } from "drizzle-orm";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
@@ -12,6 +11,7 @@ import { AppError, zodDetails } from "./errors.ts";
 import { hashCode } from "./modules/auth.ts";
 import { uploadRoot } from "./paths.ts";
 import { registerRoutes } from "./routes.ts";
+import { enforceInputBudget } from "./services/input-budget.ts";
 
 export type Viewer = { id: string; email: string; name: string };
 
@@ -107,7 +107,9 @@ async function wire(app: ReturnType<typeof Fastify>) {
   });
   await app.register(cookie);
   await app.register(multipart, { limits: { fileSize: 5_000_000, files: 1 } });
-  await app.register(fastifyStatic, { root: uploadRoot, prefix: "/uploads/" });
+  app.addHook("preValidation", async (request: FastifyRequest) => {
+    if (!request.isMultipart()) enforceInputBudget(request.body);
+  });
 
   const windows = new Map<string, { count: number; until: number }>();
   app.addHook("onRequest", async (request: FastifyRequest, reply: FastifyReply) => {

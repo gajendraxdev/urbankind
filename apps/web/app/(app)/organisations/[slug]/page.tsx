@@ -2,6 +2,7 @@ import { EmptyState, IssueCard, MissionCard } from "@/components/ui";
 import { api } from "@/lib/server-api";
 import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
+import { ExternalLinks } from "@/features/profiles/external-links";
 
 export default async function OrganisationPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -27,6 +28,9 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
             {o.kindLabel} · {o.neighbourhood}, {o.city}
           </p>
           <h1>{o.name}</h1>
+          {o.logo ? (
+            <img className="organisation-logo" src={o.logo} alt={`${o.name} logo`} />
+          ) : null}
           <div className="pills">
             {o.demo ? (
               <span className="demo-label">Demo organisation</span>
@@ -53,6 +57,63 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
           </a>
         ) : null}
       </div>
+      {o.serviceAreas.length ||
+      o.contactEmail ||
+      o.contactPhone ||
+      o.publicAddress ||
+      o.languages.length ||
+      o.foundingYear ? (
+        <div className="panel organisation-details">
+          <h2>Close to the community.</h2>
+          <dl>
+            {o.serviceAreas.length ? (
+              <div>
+                <dt>Service areas</dt>
+                <dd>{o.serviceAreas.join(", ")}</dd>
+              </div>
+            ) : null}
+            {o.languages.length ? (
+              <div>
+                <dt>Languages</dt>
+                <dd>{o.languages.join(", ")}</dd>
+              </div>
+            ) : null}
+            {o.foundingYear ? (
+              <div>
+                <dt>Founded</dt>
+                <dd>{o.foundingYear}</dd>
+              </div>
+            ) : null}
+            {o.contactEmail ? (
+              <div>
+                <dt>Contact email</dt>
+                <dd>
+                  <a href={`mailto:${o.contactEmail}`}>{o.contactEmail}</a>
+                </dd>
+              </div>
+            ) : null}
+            {o.contactPhone ? (
+              <div>
+                <dt>Contact phone</dt>
+                <dd>
+                  <a href={`tel:${o.contactPhone.replace(/[^+\d]/g, "")}`}>{o.contactPhone}</a>
+                </dd>
+              </div>
+            ) : null}
+            {o.publicAddress ? (
+              <div>
+                <dt>Office / contact address</dt>
+                <dd>{o.publicAddress}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </div>
+      ) : null}
+      {o.links.length ? (
+        <div className="panel">
+          <ExternalLinks links={o.links} />
+        </div>
+      ) : null}
       <div className="section-head">
         <h2>Turning care into action.</h2>
       </div>

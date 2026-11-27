@@ -12,15 +12,22 @@ export async function moderationWorkflows(app: FastifyInstance) {
   app.post("/admin/organisations/:slug/review", async (request, reply) => {
     const user = requireAdmin(request),
       b = z
-        .object({ decision: z.enum(["verified", "rejected"]), note: z.string().min(10).max(2000) })
+        .object({
+          decision: z.enum(["verified", "rejected"]),
+          note: z.string().min(10).max(2000),
+          expectedRevision: z.number().int().nonnegative(),
+        })
         .parse(request.body);
     const orgSlug = (request.params as { slug: string }).slug;
     await app.db.transaction(async (tx) => {
       const updated = await query(
         tx,
-        sql`UPDATE organisations SET verified=${b.decision === "verified"},verification_status=${b.decision},verification_note=${b.note} WHERE slug=${orgSlug} AND verification_status='pending' RETURNING owner_id`,
+        sql`UPDATE organisations SET verified=${b.decision === "verified"},verification_status=${b.decision},verification_note=${b.note},review_revision=review_revision+1 WHERE slug=${orgSlug} AND verification_status='pending' AND review_revision=${b.expectedRevision} RETURNING owner_id`,
       );
-      if (!updated.length) throw conflict("No pending verification request was found.");
+      if (!updated.length)
+        throw conflict(
+          "This review request changed or was already decided. Reload the review queue before approving it.",
+        );
       await tx.execute(
         sql`INSERT INTO audit_logs(actor_id,action,target,detail) VALUES(${user.id},'organisation.review',${orgSlug},${b.note})`,
       );
@@ -39,7 +46,7 @@ export async function moderationWorkflows(app: FastifyInstance) {
     await app.db.transaction(async (tx) => {
       const [issue] = await query<{ id: number }>(
         tx,
-        sql`UPDATE issues SET status=${b.status} WHERE slug=${issueSlug} RETURNING id`,
+        sql`UPDATE issues SET resolution_round=CASE WHEN ${b.status}='reopened' AND status<>'reopened' THEN resolution_round+1 ELSE resolution_round END,status=${b.status} WHERE slug=${issueSlug} RETURNING id`,
       );
       if (!issue) throw notFound("Report not found.");
       await tx.execute(

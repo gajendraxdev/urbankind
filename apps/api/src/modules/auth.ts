@@ -15,7 +15,6 @@ import { query } from "../domain.ts";
 import { AppError, badRequest, unauthorized } from "../errors.ts";
 import { sendSignInCode } from "../services/email.ts";
 import { integrationSettings, emailReady } from "../services/integration-settings.ts";
-import { requireViewer } from "./access.ts";
 
 const emailSchema = z
   .string()
@@ -127,47 +126,6 @@ export async function authRoutes(app: FastifyInstance) {
       );
     reply.clearCookie("uk_session", cookieOptions());
     return reply.data({ signedOut: true });
-  });
-  app.get("/me", async (request, reply) => {
-    if (!request.viewer) return reply.data({ user: null });
-    const [p] = await query(app.db, sql`SELECT * FROM profiles WHERE user_id=${request.viewer.id}`);
-    const orgs = await query(
-      app.db,
-      sql`SELECT o.slug,o.name,m.role FROM organisation_members m JOIN organisations o ON o.id=m.org_id WHERE m.user_id=${request.viewer.id}`,
-    );
-    return reply.data({
-      user: {
-        id: request.viewer.id,
-        email: request.viewer.email,
-        name: p?.display_name ?? request.viewer.name,
-        neighbourhood: p?.neighbourhood,
-        city: p?.city_slug ?? "pune",
-        role: p?.role ?? "citizen",
-        interests: p?.interests ?? "",
-        onboarded: p?.onboarded ?? false,
-        admin: config.admins.includes(request.viewer.email),
-        organisations: orgs,
-      },
-    });
-  });
-  app.patch("/me", async (request, reply) => {
-    const user = requireViewer(request);
-    const body = z
-      .object({
-        name: z.string().trim().min(2).max(80),
-        city: z.string().min(2).max(80),
-        neighbourhood: z.string().trim().max(80).default(""),
-        interests: z.string().max(200).default(""),
-        role: z.enum(["citizen", "volunteer", "organisation"]).default("citizen"),
-      })
-      .parse(request.body);
-    const [city] = await query(app.db, sql`SELECT slug FROM cities WHERE slug=${body.city}`);
-    if (!city) throw badRequest("Choose a location for your profile.");
-    await app.db.execute(
-      sql`UPDATE profiles SET display_name=${body.name},city_slug=${body.city},neighbourhood=${body.neighbourhood},interests=${body.interests},role=${body.role},onboarded=true WHERE user_id=${user.id}`,
-    );
-    await app.db.execute(sql`UPDATE sessions SET name=${body.name} WHERE user_id=${user.id}`);
-    return reply.data({ saved: true });
   });
   app.get("/auth/google", async (request, reply) => {
     if (!config.googleClientId || !config.googleSecret) unavailable("Google sign-in");

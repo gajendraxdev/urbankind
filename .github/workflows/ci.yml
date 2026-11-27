@@ -64,6 +64,9 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Check production dependency advisories
+        run: pnpm audit --prod --audit-level high
+
       - name: Install local provider simulation CLI
         run: |
           npm install --global postman-cli@1.83.0

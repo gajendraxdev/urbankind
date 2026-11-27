@@ -20,5 +20,10 @@
     "prettier": "^3.10.1",
     "turbo": "^2.5.4",
     "typescript": "^5.7.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "postcss": "8.5.33"
+    }
   }
 }

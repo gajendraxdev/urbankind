@@ -3,6 +3,7 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly details?: { fieldErrors?: Record<string, string[]>; formErrors?: string[] },
   ) {
     super(message);
     this.name = "ApiError";
@@ -32,7 +33,11 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     credentials: "include",
     cache: "no-store",
   });
-  let body: { ok?: boolean; data?: T; error?: { code?: string; message?: string } } = {};
+  let body: {
+    ok?: boolean;
+    data?: T;
+    error?: { code?: string; message?: string; details?: ApiError["details"] };
+  } = {};
   try {
     body = await response.json();
   } catch {
@@ -43,6 +48,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       response.status || 500,
       body.error?.code ?? "internal",
       body.error?.message ?? "The request failed.",
+      body.error?.details,
     );
   }
   return body.data as T;

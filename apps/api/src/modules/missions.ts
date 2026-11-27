@@ -34,10 +34,10 @@ export async function missionsWorkflows(app: FastifyInstance) {
     const org = await requireOrg(app, request, b.organisation);
     if (new Date(b.startsAt).getTime() <= Date.now())
       throw badRequest("Choose a future mission date.");
-    const photo = await ownedMedia(app, user.id, b.photo);
     const { city } = await resolveLocation(app.db, b.lat, b.lng);
     const missionSlug = `${slugify(b.title)}-${randomBytes(3).toString("hex")}`;
     await app.db.transaction(async (tx) => {
+      const photo = await ownedMedia({ db: tx }, user.id, b.photo);
       let issueId: number | null = null;
       if (b.issue) {
         const [issue] = await query<{ id: number; org_id: number; status: string }>(

@@ -45,6 +45,9 @@ export function ResourceCard({ request: r }: { request: ResourceRequest }) {
             label={`How many ${r.unit} can you offer?`}
             type="number"
             defaultValue={1}
+            min={1}
+            max={Math.min(remaining, 10000)}
+            step={1}
           />
           <TextArea
             name="note"

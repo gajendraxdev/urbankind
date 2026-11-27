@@ -2,6 +2,7 @@ import { createDb, databaseUrl } from "@urbankind/db";
 import { config } from "./config.ts";
 import { processNextJob } from "./services/image-queue.ts";
 import { cleanupExpiredUploads } from "./services/upload-cleanup.ts";
+import { cleanupUnusedMedia } from "./services/media-cleanup.ts";
 const db = createDb(databaseUrl());
 let stopping = false;
 process.on("SIGINT", () => {
@@ -18,6 +19,9 @@ while (!stopping) {
     lastCleanup = Date.now();
     await cleanupExpiredUploads(db).catch(() =>
       console.error("Temporary upload cleanup could not complete."),
+    );
+    await cleanupUnusedMedia(db).catch(() =>
+      console.error("Unused image cleanup could not complete."),
     );
   }
   await processNextJob(db).catch(() => console.error("Image worker could not reach its queue."));

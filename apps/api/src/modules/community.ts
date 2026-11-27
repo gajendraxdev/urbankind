@@ -18,10 +18,12 @@ export async function communityWorkflows(app: FastifyInstance) {
         })
         .parse(request.body);
     const org = await requireOrg(app, request, b.organisation);
-    const photo = await ownedMedia(app, user.id, b.photo);
-    await app.db.execute(
-      sql`INSERT INTO posts(org_id,author_id,body,photo_url,city_slug) VALUES(${org.id},${user.id},${b.body},${photo},${org.city_slug})`,
-    );
+    await app.db.transaction(async (tx) => {
+      const photo = await ownedMedia({ db: tx }, user.id, b.photo);
+      await tx.execute(
+        sql`INSERT INTO posts(org_id,author_id,body,photo_url,city_slug) VALUES(${org.id},${user.id},${b.body},${photo},${org.city_slug})`,
+      );
+    });
     return reply.data({ saved: true }, 201);
   });
 }

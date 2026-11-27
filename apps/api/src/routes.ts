@@ -29,9 +29,11 @@ import { locationRoutes } from "./modules/locations.ts";
 import { resolveLocation } from "./services/locations.ts";
 import { mediaRoutes } from "./modules/media.ts";
 import { platformRoutes } from "./modules/platform.ts";
+import { profileRoutes } from "./modules/profiles.ts";
 import { workflowRoutes } from "./modules/workflows.ts";
 import { aiReady, integrationSettings } from "./services/integration-settings.ts";
 import { putImage, removeImage } from "./services/storage.ts";
+import { ownedMedia } from "./services/media-records.ts";
 
 const slugSchema = z
   .string()
@@ -53,6 +55,7 @@ function displayName(user: { name: string; email: string }) {
 
 export async function registerRoutes(app: FastifyInstance) {
   await authRoutes(app);
+  await profileRoutes(app);
   await platformRoutes(app);
   await workflowRoutes(app);
   await mediaRoutes(app);
@@ -252,7 +255,7 @@ export async function registerRoutes(app: FastifyInstance) {
         } else fields[part.fieldname] = String(part.value);
       }
     } else {
-      const body = z.record(z.union([z.string(), z.number()])).parse(request.body);
+      const body = z.record(z.string(), z.union([z.string(), z.number()])).parse(request.body);
       for (const [key, value] of Object.entries(body)) fields[key] = String(value);
     }
     const title = clean(fields.title, 90);
@@ -287,6 +290,7 @@ export async function registerRoutes(app: FastifyInstance) {
     let slug = `${slugify(title)}-${randomBytes(3).toString("hex")}`;
     const insertOnce = async (nextSlug: string) =>
       app.db.transaction(async (tx) => {
+        if (existingImage) await ownedMedia({ db: tx }, user.id, key);
         const rows = await query<{ id: number; slug: string }>(
           tx,
           sql`
@@ -304,6 +308,7 @@ export async function registerRoutes(app: FastifyInstance) {
           await tx.execute(
             sql`INSERT INTO media(key,owner_id,mime,size,provider) VALUES(${key},${user.id},${image.mime},${image.size},${image.provider})`,
           );
+        await tx.execute(sql`UPDATE media SET retained=true WHERE key=${key}`);
         if (analyse) await tx.execute(sql`INSERT INTO image_jobs(issue_id) VALUES(${rows[0].id})`);
         await tx.execute(
           sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${rows[0].id},'Reported','Report submitted by a community member.',now())`,

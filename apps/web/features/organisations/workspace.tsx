@@ -1,5 +1,6 @@
 "use client";
 import { Select } from "@/components/select";
+import { OrganisationProfileForm } from "./profile-form";
 
 import { useEffect, useState } from "react";
 
@@ -115,7 +116,8 @@ export function OrganisationWorkspace() {
     [tab, setTab] = useState("Overview"),
     [data, setData] = useState<Data | null>(null),
     [error, setError] = useState(""),
-    [version, setVersion] = useState(0);
+    [version, setVersion] = useState(0),
+    [profileNotice, setProfileNotice] = useState("");
 
   useEffect(() => {
     if (user?.organisations.length && !selected) {
@@ -130,9 +132,15 @@ export function OrganisationWorkspace() {
     if (!selected) return;
     setData(null);
     setError("");
-    api<Data>(`/organisations/${selected}`)
-      .then(setData)
-      .catch((e) => setError(e.message));
+    const controller = new AbortController();
+    api<Data>(`/organisations/${selected}`, { signal: controller.signal })
+      .then((result) => {
+        if (!controller.signal.aborted) setData(result);
+      })
+      .catch((e) => {
+        if (!controller.signal.aborted) setError(e.message);
+      });
+    return () => controller.abort();
   }, [selected, version]);
 
   if (loading) return <div className="skeleton" />;
@@ -177,7 +185,15 @@ export function OrganisationWorkspace() {
       <div className="filter-bar">
         <label className="field">
           Managing
-          <Select aria-label="Managing organisation" value={selected} onValueChange={setSelected}>
+          <Select
+            aria-label="Managing organisation"
+            value={selected}
+            onValueChange={(value) => {
+              setSelected(value);
+              setTab("Overview");
+              setProfileNotice("");
+            }}
+          >
             {user.organisations.map((o) => (
               <option key={o.slug} value={o.slug}>
                 {o.name}
@@ -217,6 +233,11 @@ export function OrganisationWorkspace() {
         ))}
       </nav>
       {error ? <p className="banner bad">{error}</p> : null}
+      {profileNotice ? (
+        <p className="banner" role="status">
+          {profileNotice}
+        </p>
+      ) : null}
       {!data ? (
         <div className="skeleton" />
       ) : (
@@ -316,7 +337,15 @@ export function OrganisationWorkspace() {
                     name="startsAt"
                     type="datetime-local"
                   />
-                  <TextField label="Volunteer places" name="goal" type="number" defaultValue={20} />
+                  <TextField
+                    label="Volunteer places"
+                    name="goal"
+                    type="number"
+                    defaultValue={20}
+                    min={1}
+                    max={1000}
+                    step={1}
+                  />
                 </div>
                 <div className="form-row">
                   <TextField
@@ -429,6 +458,9 @@ export function OrganisationWorkspace() {
                     label="Quantity needed"
                     type="number"
                     defaultValue={10}
+                    min={1}
+                    max={10000}
+                    step={1}
                   />
                   <TextField
                     name="unit"
@@ -519,41 +551,17 @@ export function OrganisationWorkspace() {
           ) : null}
 
           {tab === "Profile" ? (
-            <ActionForm
-              title="Keep your story current."
-              path={`/organisations/${selected}`}
-              method="PATCH"
-              button="Save public profile"
-              onSaved={reload}
-            >
-              <TextArea
-                name="summary"
-                label="Short introduction"
-                minLength={15}
-                maxLength={300}
-                defaultValue={org?.summary}
-              />
-              <TextArea
-                name="about"
-                label="About your organisation"
-                maxLength={3000}
-                defaultValue={org?.about}
-              />
-              <TextField
-                name="focus"
-                label="Areas of work"
-                minLength={2}
-                maxLength={100}
-                defaultValue={org?.focus}
-              />
-              <TextField
-                name="website"
-                label="Website (optional)"
-                type="url"
-                required={false}
-                defaultValue={org?.website ?? ""}
-              />
-            </ActionForm>
+            <OrganisationProfileForm
+              slug={selected}
+              onSaved={(result) => {
+                setProfileNotice(
+                  result.reviewRequired
+                    ? "Profile saved. Identity details changed; submit a new verification request from the Verification tab."
+                    : "Organisation profile saved.",
+                );
+                reload();
+              }}
+            />
           ) : null}
         </div>
       )}

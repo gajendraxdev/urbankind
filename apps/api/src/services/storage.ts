@@ -59,5 +59,8 @@ export async function getImage(key: string, provider = storageProvider()) {
 export async function removeImage(key: string, provider = storageProvider()) {
   checkedKey(key);
   if (provider === "s3" || provider === "r2") await deleteObject(key, provider);
-  else await unlink(path.join(uploadRoot, key)).catch(() => {});
+  else
+    await unlink(path.join(uploadRoot, key)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+    });
 }

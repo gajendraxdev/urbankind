@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { query } from "../domain.ts";
 import { AppError, badRequest, conflict, notFound } from "../errors.ts";
 import {
@@ -20,6 +20,7 @@ import {
 } from "../services/object-storage.ts";
 import { integrationSettings } from "../services/integration-settings.ts";
 import { requireViewer } from "./access.ts";
+import { readableMedia } from "../services/media-records.ts";
 export async function mediaRoutes(app: FastifyInstance) {
   app.get("/media/options", async (_request, reply) => {
     const { settings } = await integrationSettings(app.db);
@@ -135,17 +136,9 @@ export async function mediaRoutes(app: FastifyInstance) {
     }
     return reply.data({ key: image.key, url: `/media/${image.key}` }, 201);
   });
-  app.get("/media/*", async (request, reply) => {
+  async function serveImage(request: FastifyRequest, reply: FastifyReply) {
     const key = (request.params as { "*": string })["*"];
-    const [image] = await query<{ mime: string; provider: string }>(
-      app.db,
-      sql`SELECT mime,provider FROM media m WHERE key=${key} AND (
-        owner_id=${request.viewer?.id ?? ""}
-        OR EXISTS(SELECT 1 FROM issues WHERE photo_url=m.key OR after_photo_url=m.key)
-        OR EXISTS(SELECT 1 FROM missions WHERE photo_url=m.key)
-        OR EXISTS(SELECT 1 FROM organisations WHERE cover_url=m.key)
-        OR EXISTS(SELECT 1 FROM posts WHERE photo_url=m.key))`,
-    );
+    const image = await readableMedia(app.db, key, request.viewer?.id ?? "");
     if (!image) throw notFound("That image is unavailable.");
     if (image.provider === "r2" || image.provider === "s3") {
       const { settings } = await integrationSettings(app.db);
@@ -154,9 +147,9 @@ export async function mediaRoutes(app: FastifyInstance) {
         await signedDownload(key, image.provider, settings.storage.downloadUrlSeconds),
       );
     }
-    reply
-      .header("Cache-Control", "public,max-age=3600")
-      .header("X-Content-Type-Options", "nosniff");
+    reply.header("Cache-Control", "private,no-store").header("X-Content-Type-Options", "nosniff");
     return reply.type(image.mime).send(await getImage(key, image.provider));
-  });
+  }
+  app.get("/media/*", serveImage);
+  app.get("/uploads/*", serveImage);
 }

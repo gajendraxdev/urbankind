@@ -369,7 +369,11 @@ test("multi-city civic lifecycle and permission boundaries", { timeout: 90000 },
           await call(
             "POST",
             `/admin/organisations/${orgSlug}/review`,
-            { decision: "verified", note: "Identity checked against the test registry." },
+            {
+              decision: "verified",
+              note: "Identity checked against the test registry.",
+              expectedRevision: 1,
+            },
             neighbour,
           )
         ).status,
@@ -380,7 +384,11 @@ test("multi-city civic lifecycle and permission boundaries", { timeout: 90000 },
           await call(
             "POST",
             `/admin/organisations/${orgSlug}/review`,
-            { decision: "verified", note: "Identity checked against the test registry." },
+            {
+              decision: "verified",
+              note: "Identity checked against the test registry.",
+              expectedRevision: 1,
+            },
             admin,
           )
         ).status,

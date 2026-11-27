@@ -1,3 +1,5 @@
+import type { ExternalLink, PersonalProfile } from "@urbankind/shared";
+
 export type Issue = {
   city: string;
   demo: boolean;
@@ -59,6 +61,14 @@ export type Mission = {
 };
 
 export type Org = {
+  logo: string | null;
+  serviceAreas: string[];
+  languages: string[];
+  foundingYear: number | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  publicAddress: string | null;
+  links: ExternalLink[];
   citySlug: string;
   demo: boolean;
   verificationStatus: string;
@@ -94,6 +104,7 @@ export type Me = {
     city: string;
     role: string;
     interests: string;
+    profile: PersonalProfile;
     onboarded: boolean;
     admin: boolean;
     organisations: { slug: string; name: string; role: string }[];

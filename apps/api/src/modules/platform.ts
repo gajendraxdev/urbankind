@@ -71,7 +71,7 @@ export async function platformRoutes(app: FastifyInstance) {
     return reply.data({
       organisations: await query(
         app.db,
-        sql`SELECT slug,name,city,verification_status,registration_number,website,verification_note FROM organisations WHERE NOT demo ORDER BY created_at DESC LIMIT 100`,
+        sql`SELECT slug,name,city,verification_status,registration_number,website,verification_note,review_revision FROM organisations WHERE NOT demo ORDER BY created_at DESC LIMIT 100`,
       ),
       issues: await listIssues(app.db, sql`WHERE NOT i.demo ORDER BY i.created_at DESC LIMIT 50`),
       audit: await query(

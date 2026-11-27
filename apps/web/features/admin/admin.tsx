@@ -17,6 +17,7 @@ type Data = {
     registration_number: string;
     website: string;
     verification_note: string;
+    review_revision: number;
   }[];
   issues: Issue[];
   jobs: { id: number; status: string; attempts: number; error: string }[];
@@ -98,6 +99,10 @@ export function Admin() {
                       path={`/admin/organisations/${o.slug}/review`}
                       button="Record verification decision"
                       onSaved={reload}
+                      encode={(form) => ({
+                        ...Object.fromEntries(form),
+                        expectedRevision: o.review_revision,
+                      })}
                     >
                       <label className="field">
                         Decision

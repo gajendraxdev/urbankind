@@ -1,23 +1,23 @@
 # Community communication and profile expansion
 
-Status: planned, not implemented. Recorded 27 November 2026. This document captures the discussion before feature development; the local validation pipeline is separate work.
+Status: profile/publication phase implemented and locally verified; discussions, moderation and government workflows remain planned. Updated 27 November 2026. The delivery order below remains the roadmap.
 
 ## Current application
 
-| Area                      | Implemented                                                                                                       | Missing                                                                                     |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Community                 | Organisation owners/managers publish text and photo updates; citizens confirm reports and join missions           | Comments, replies, messaging, community group links and discussion moderation               |
-| User profile              | Display name, home community, neighbourhood, participation preference, interests and personal activity            | Uploaded avatar, bio, skills, languages, availability, social links and visibility controls |
-| Organisation profile      | Name, NGO/trust/collective type, introduction, about/mission, focus, base, neighbourhood, cover image and website | Separate logo, public contact details, structured social/community links and service areas  |
-| Organisation verification | Registration number, review notes and manual administrator decision                                               | Government-specific identity and jurisdiction verification                                  |
-| Organisation editing      | Introduction, about, focus and website                                                                            | Editing name, type, base location and cover image through the profile editor                |
-| Government                | No dedicated organisation type or operational workspace                                                           | Department/jurisdiction model, assignments, routing and official-system integrations        |
+| Area                      | Implemented locally                                                                                                                                 | Remaining                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Community                 | Organisation updates, report confirmations, missions, explicitly published external community links                                                 | Comments, replies, messaging, abuse reports and discussion/link moderation    |
+| User profile              | Avatar, bio, skills, languages, broad availability, causes, optional approximate community, public/private control and individually published links | Public activity controls and a participant directory, if justified later      |
+| Organisation profile      | Separate logo/cover, complete identity/story editor, service areas, founding year, languages, explicit public contacts and structured links         | Government-specific identity and jurisdiction fields                          |
+| Organisation verification | Manual admin review; reviewed/pending identity edits reset review and create an audit record                                                        | Government-specific verification and official capabilities                    |
+| Organisation editing      | Owners/managers edit name, type, base, neighbourhood, images, contact details and links                                                             | Discussion and link moderation tools                                          |
+| Government                | No dedicated type or operational workspace                                                                                                          | Department/jurisdiction model, assignments, routing and official integrations |
 
 Current permissions come from authenticated identity, organisation membership and the server administrator allowlist. Participation preferences never grant management or official permissions.
 
 ## Product direction
 
-People keep one personal account and can participate independently or belong to multiple organisations. Organisation registration offers NGO/nonprofit, charitable trust, community collective, and government/public authority. Government is a proposed extension of the organisation model, with specialised fields and workflows; selecting its type creates an unverified request, never official access.
+People keep one personal account and can participate independently or belong to multiple organisations. The planned registration choices are NGO/nonprofit, charitable trust, community collective, and government/public authority; the government choice remains deferred. Government is a proposed extension of the organisation model, with specialised fields and workflows; selecting its type creates an unverified request, never official access.
 
 Keep initial signup short. Additional profile information is optional and can be completed later. Home location is a discovery preference; people and organisations can contribute elsewhere. A government authority's jurisdiction would constrain official handling permissions rather than citizens' reporting locations.
 
@@ -97,3 +97,11 @@ Keep community organisation adoption and government operational responsibility d
 Before each phase, define its schema/API contract and migration, ownership/visibility tests, responsive UI states and acceptance criteria. The local pipeline must pass before a change is ready to push. Browser acceptance remains necessary for keyboard behaviour and layout; provider simulation is not evidence of live provider access or output quality.
 
 Open product decisions: final authority subtypes and identity evidence; exact public-profile defaults; whether community groups become separate member-managed entities; moderation appeals; discussion retention/deletion policy. These are not implemented by this document.
+
+## Profile phase delivery — 27 November 2026
+
+Implemented as shared Zod contracts, separate account/organisation profile route modules, explicit public serializers, a reusable external-link editor and feature-specific profile forms. Additive migration `0005_groovy_solo.sql` keeps existing users private by default and existing organisation slugs stable. Signup stays short; richer details are edited later. Both `/media` and legacy `/uploads` enforce the same ownership/publication rules. Local images are no longer exposed by an unrestricted static directory; referenced older civic photos remain compatible.
+
+The phase includes public personal profiles but no people directory or public account/activity API. Organisation contacts are explicitly public; login email and private review evidence are excluded. Member-only links, comments/replies, abuse reporting, administrator link-removal tooling, messaging and government operations are still subsequent phases. Existing presigned downloads can remain accessible until their configured expiry, and previously downloaded images cannot be recalled.
+
+Local validation and browser evidence are recorded in [TESTING.md](TESTING.md). These changes have not been pushed or deployed, and the migration has not been applied to the user's normal local database or production database.

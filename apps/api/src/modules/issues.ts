@@ -50,8 +50,9 @@ export async function issuesWorkflows(app: FastifyInstance) {
         })
         .parse(request.body);
     const org = await requireOrg(app, request, b.organisation);
-    await ownedMedia(app, user.id, b.photo);
     await app.db.transaction(async (tx) => {
+      await ownedMedia({ db: tx }, user.id, b.photo);
+      await tx.execute(sql`UPDATE media SET retained=true WHERE key=${b.photo}`);
       const [issue] = await query<{
         id: number;
         org_id: number;
@@ -87,6 +88,7 @@ export async function issuesWorkflows(app: FastifyInstance) {
         org_id: number | null;
         reporter_id: string | null;
         completed_by: string | null;
+        resolution_round: number;
         status: string;
       }>(
         tx,
@@ -106,7 +108,7 @@ export async function issuesWorkflows(app: FastifyInstance) {
           "An independent community member must verify this resolution.",
         );
       await tx.execute(
-        sql`INSERT INTO resolution_verifications(issue_id,user_id,note) VALUES(${issue.id},${user.id},${b.note})`,
+        sql`INSERT INTO resolution_verifications(issue_id,user_id,round,note) VALUES(${issue.id},${user.id},${issue.resolution_round},${b.note})`,
       );
       await tx.execute(sql`UPDATE issues SET status='verified_resolved' WHERE id=${issue.id}`);
       await tx.execute(sql`UPDATE missions SET status='completed' WHERE issue_id=${issue.id}`);

@@ -9,6 +9,7 @@ import { api, ApiError } from "@/lib/api";
 
 import { uploadImage } from "@/lib/upload";
 import { draftPhoto } from "@/lib/draft-store";
+import { saveReportDraft } from "@/lib/report-draft";
 import { deviceLocation, resolveLocation } from "@/lib/location";
 
 import { categories, categoryLabels, severities, validCoordinates } from "@urbankind/shared";
@@ -75,7 +76,7 @@ function compress(file: File) {
 }
 
 export function ReportForm() {
-  const { city, user, location } = usePlatform(),
+  const { city, user, location, refresh } = usePlatform(),
     router = useRouter();
 
   const [lat, setLat] = useState(location?.lat ?? city.lat),
@@ -249,11 +250,10 @@ export function ReportForm() {
     setBusy(true);
     try {
       if (!user) {
-        sessionStorage.setItem(
-          "uk-report-draft",
-          JSON.stringify({ lat, lng, title, summary, category, severity, neighbourhood, address }),
+        await saveReportDraft(
+          { lat, lng, title, summary, category, severity, neighbourhood, address },
+          photo,
         );
-        await draftPhoto("report", photo);
         router.push("/signup?next=%2Freport");
         return;
       }
@@ -278,7 +278,18 @@ export function ReportForm() {
       router.refresh();
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
-        setMessage("Your session expired. Save your draft and sign in again.");
+        try {
+          await saveReportDraft(
+            { lat, lng, title, summary, category, severity, neighbourhood, address },
+            photo,
+          );
+          await refresh();
+          router.push("/login?next=%2Freport");
+        } catch {
+          setMessage(
+            "Your session expired and this browser could not save the draft. Keep this page open and copy your report before signing in again.",
+          );
+        }
       } else setMessage(e instanceof Error ? e.message : "Could not submit your report.");
     } finally {
       setBusy(false);

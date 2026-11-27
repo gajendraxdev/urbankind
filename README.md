@@ -27,12 +27,13 @@ Local signup works with explicitly labelled development codes when `DEV_AUTH=tru
 - Optional location onboarding, custom place picker, Google reverse geocoding and map-pin fallback.
 - Contribute anywhere: reports and missions use their own coordinates, with local/everywhere discovery and derived report hotspots.
 - Eight starting communities plus automatically registered locations and admin city creation.
-- Email-code accounts, Google OAuth integration, onboarding and personal profiles.
+- Email-code accounts, Google OAuth integration, short onboarding, richer personal profiles and opt-in public profile pages.
 - Photo reporting, nearby reports, community confirmations and city insights.
 - Decoded/resized/metadata-stripped images with local or private R2/S3-compatible storage, with validated direct R2 uploads and signed downloads.
 - Admin integration controls for approved models, AI enablement, email transport and signed-URL expiry.
 - Durable AI image jobs, retry/recovery worker and validated OpenAI suggestions.
-- Organisation registration, profiles, ownership, teams and manual identity review.
+- Organisation registration, complete profile editing, logos/covers, public contacts, service areas, ownership, teams and manual identity review.
+- Individually published HTTPS social/community links, with server-enforced profile privacy and destination validation.
 - Issue adoption, mission creation, capacity-limited volunteering, completion evidence and independent community verification.
 - Public organisation updates, notifications, personal activity, material/skill pledges and budgeted simulated fundraising.
 - Redesigned public site, citizen application, organisation workspace and admin screens, including mobile/tablet navigation and loading/error/empty states.

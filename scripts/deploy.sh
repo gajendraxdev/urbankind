@@ -100,4 +100,7 @@ timeout --kill-after=5s 15s pm2 jlist 9>&- | node -e '
 '
 timeout --kill-after=5s 15s pm2 save 9>&-
 rm -f -- "$archive"
+if ! timeout --kill-after=5s 20s node "$release/deploy/prune-releases.cjs" "$base" "$release_id" "${previous##*/}"; then
+  printf '[deploy] Release is healthy; retention cleanup requires attention.\n' >&2
+fi
 printf '[deploy] Release %s is healthy.\n' "$release_id"

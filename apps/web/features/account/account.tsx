@@ -1,5 +1,6 @@
 "use client";
 import { ProfileForm } from "@/components/auth-forms";
+import { PersonalProfileForm } from "@/features/profiles/personal-profile-form";
 import { Icon } from "@/components/icons";
 import { usePlatform } from "@/components/provider";
 import { EmptyState, IssueCard, MissionCard, PageHeading } from "@/components/ui";
@@ -58,7 +59,11 @@ export function Account() {
         }
       />
       <div className="profile-hero">
-        <span className="avatar">{user.name[0]?.toUpperCase()}</span>
+        {user.profile.avatarUrl ? (
+          <img className="avatar" src={user.profile.avatarUrl} alt="Your profile photo" />
+        ) : (
+          <span className="avatar">{user.name[0]?.toUpperCase()}</span>
+        )}
         <div>
           <h2>{user.name}</h2>
           <p>
@@ -148,6 +153,13 @@ export function Account() {
         <Link href="/workspace">Organisation workspace</Link>
       </div>
       <ProfileForm />
+      <div className="section-head">
+        <h2>Your story, your choice.</h2>
+        <span className="pill">
+          {user.profile.visibility === "public" ? "Public profile" : "Private profile"}
+        </span>
+      </div>
+      <PersonalProfileForm />
     </>
   );
 }

@@ -113,6 +113,14 @@ Failure before activation leaves the running app unchanged. A failure after swit
 
 Nginx continues to proxy the HTTPS domain to `127.0.0.1:3000`. The standalone Next.js server forwards `/backend/*`, `/media/*` and `/uploads/*` to `127.0.0.1:4000`. Both bind to loopback; the worker has no public port. PM2 names remain `urbankind-web`, `urbankind-api` and `urbankind-worker`. No Nginx/certificate/system startup changes are performed by this pipeline.
 
+The ready-to-copy [Nginx configuration](../deploy/nginx.conf.example) uses `urbankind.thesudoer.com`, redirects HTTP to HTTPS while preserving the path/query, and references the existing Let's Encrypt `fullchain.pem` and `privkey.pem`. Install its contents as `/etc/nginx/sites-available/urbankind`, enable that site once, then run `sudo nginx -t && sudo systemctl reload nginx`. Replace any existing server blocks for this same domain rather than enabling duplicate definitions. The application shared environment must use `WEB_ORIGIN=https://urbankind.thesudoer.com` and `GOOGLE_REDIRECT_URI=https://urbankind.thesudoer.com/backend/auth/google/callback`; register that exact callback with Google too. This configuration assumes Nginx receives traffic directly from clients; another reverse proxy/CDN requires its trusted client-IP configuration.
+
 After a future authorised deployment, check the public domain, login/admin access, real email delivery, Google OAuth and Maps restrictions, R2 upload/download/CORS and OpenAI behaviour. CI fixtures do not establish those live integrations.
 
 References: [Next.js standalone deployment](https://nextjs.org/docs/15/app/api-reference/config/next-config-js/output), [PM2 application configuration](https://pm2.keymetrics.io/docs/usage/application-declaration/), [provider setup](INTEGRATIONS.md), [local checks](LOCAL_CHECKS.md).
+
+## Release retention
+
+After successful health checks and `pm2 save`, activation keeps three recognised release directories, always protecting the active and immediately previous release. Other recognised releases are removed only after canonical-path/current-target checks. Unrelated folders and symlinks are ignored. Leftover recognised incoming archives/listings older than seven days are removed. Cleanup errors are logged for attention and do not roll back a healthy application. This helper performs no dependency installation or build.
+
+The review-fix release also contains schema migrations `0006_review_revisions.sql`, `0007_media_retention.sql` and `0008_evidence_retention.sql`, in addition to the previously prepared profile migration. They preserve old verification notes, default existing revision counters, and retain referenced civic images. They have been exercised in disposable schemas only; no production migration or deployment was triggered while fixing the review.

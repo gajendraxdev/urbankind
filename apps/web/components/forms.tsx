@@ -2,8 +2,9 @@
 import { uploadImage } from "@/lib/upload";
 import { api, ApiError } from "@/lib/api";
 import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./icons";
+const UploadStatus = createContext<((id: string, pending: boolean) => void) | null>(null);
 export function ActionForm({
   title,
   description,
@@ -26,12 +27,24 @@ export function ActionForm({
   redirect?: string;
 }) {
   const [busy, setBusy] = useState(false),
+    [uploads, setUploads] = useState<Set<string>>(new Set()),
     [message, setMessage] = useState(""),
     [error, setError] = useState(false),
     router = useRouter(),
     pathname = usePathname();
+  const uploadsRef = useRef(new Set<string>());
+  function uploadStatus(id: string, pending: boolean) {
+    if (pending) uploadsRef.current.add(id);
+    else uploadsRef.current.delete(id);
+    setUploads(new Set(uploadsRef.current));
+  }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (uploadsRef.current.size) {
+      setError(true);
+      setMessage("Wait for your photo uploads to finish before saving.");
+      return;
+    }
     setBusy(true);
     setError(false);
     setMessage("");
@@ -49,34 +62,48 @@ export function ActionForm({
       if (e instanceof ApiError && e.status === 401)
         router.push(`/login?next=${encodeURIComponent(pathname)}`);
       setError(true);
-      setMessage(e instanceof Error ? e.message : "Please try again.");
+      const fields =
+        e instanceof ApiError
+          ? Object.entries(e.details?.fieldErrors ?? {}).flatMap(([field, errors]) =>
+              errors.slice(0, 2).map((message) => `${field}: ${message}`),
+            )
+          : [];
+      setMessage(
+        fields.length
+          ? fields.slice(0, 8).join(" · ")
+          : e instanceof Error
+            ? e.message
+            : "Please try again.",
+      );
     } finally {
       setBusy(false);
     }
   }
   return (
-    <form className="panel form-stack" onSubmit={submit}>
-      {title ? (
-        <div className="form-heading">
-          <Icon name="spark" />
-          <div>
-            <h2>{title}</h2>
-            {description ? <p className="muted">{description}</p> : null}
+    <UploadStatus.Provider value={uploadStatus}>
+      <form className="panel form-stack" onSubmit={submit}>
+        {title ? (
+          <div className="form-heading">
+            <Icon name="spark" />
+            <div>
+              <h2>{title}</h2>
+              {description ? <p className="muted">{description}</p> : null}
+            </div>
           </div>
-        </div>
-      ) : null}
-      <fieldset disabled={busy} style={{ display: "contents" }}>
-        {children}
-        <button type="submit" className="btn" disabled={busy}>
-          {busy ? "Saving…" : button}
-        </button>
-      </fieldset>
-      {message ? (
-        <p className={`banner ${error ? "bad" : ""}`} role={error ? "alert" : "status"}>
-          {message}
-        </p>
-      ) : null}
-    </form>
+        ) : null}
+        <fieldset disabled={busy} style={{ display: "contents" }}>
+          {children}
+          <button type="submit" className="btn" disabled={busy || uploads.size > 0}>
+            {busy ? "Saving…" : uploads.size ? "Uploading photos…" : button}
+          </button>
+        </fieldset>
+        {message ? (
+          <p className={`banner ${error ? "bad" : ""}`} role={error ? "alert" : "status"}>
+            {message}
+          </p>
+        ) : null}
+      </form>
+    </UploadStatus.Provider>
   );
 }
 export function TextField({
@@ -88,6 +115,9 @@ export function TextField({
   defaultValue,
   minLength,
   maxLength = 300,
+  min,
+  max,
+  step,
 }: {
   label: string;
   name: string;
@@ -97,6 +127,9 @@ export function TextField({
   defaultValue?: string | number;
   minLength?: number;
   maxLength?: number;
+  min?: number;
+  max?: number;
+  step?: number;
 }) {
   return (
     <label className="field">
@@ -109,6 +142,9 @@ export function TextField({
         placeholder={placeholder}
         minLength={minLength}
         maxLength={maxLength}
+        min={min}
+        max={max}
+        step={step}
       />
     </label>
   );
@@ -120,6 +156,7 @@ export function TextArea({
   placeholder,
   minLength = 20,
   maxLength = 2000,
+  required = true,
 }: {
   label: string;
   name: string;
@@ -127,6 +164,7 @@ export function TextArea({
   placeholder?: string;
   minLength?: number;
   maxLength?: number;
+  required?: boolean;
 }) {
   return (
     <label className="field">
@@ -134,7 +172,7 @@ export function TextArea({
       <textarea
         name={name}
         defaultValue={defaultValue}
-        required
+        required={required}
         minLength={minLength}
         maxLength={maxLength}
         placeholder={placeholder}
@@ -146,20 +184,32 @@ export function UploadField({
   name = "photo",
   label = "Add a photo",
   required = false,
+  defaultValue = "",
 }: {
   name?: string;
   label?: string;
   required?: boolean;
+  defaultValue?: string;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
-  const [key, setKey] = useState(""),
+  const id = useId();
+  const status = useContext(UploadStatus);
+  const statusRef = useRef(status);
+  statusRef.current = status;
+  useEffect(
+    () => () => {
+      statusRef.current?.(id, false);
+    },
+    [id],
+  );
+  const [key, setKey] = useState(defaultValue),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState("");
   async function upload(file?: File) {
     if (!file) return;
     setBusy(true);
+    statusRef.current?.(id, true);
     setMessage("");
-    setKey("");
     fileInput.current?.setCustomValidity("Please wait for the photo upload to finish.");
     try {
       const result = await uploadImage(file);
@@ -171,15 +221,23 @@ export function UploadField({
         "The photo did not upload. Choose another photo or remove it.",
       );
     } finally {
+      statusRef.current?.(id, false);
       setBusy(false);
     }
   }
   return (
     <div>
+      {key ? (
+        <img
+          className="profile-image-preview"
+          src={key.startsWith("https://") ? key : `/media/${key}`}
+          alt={`${label} preview`}
+        />
+      ) : null}
       <label className="upload-zone">
         <Icon name="upload" />
         <strong>{label}</strong>
-        <small>JPEG, PNG or WebP · Up to 5 MB · Public image</small>
+        <small>JPEG, PNG or WebP · Up to 5 MB</small>
         <input
           ref={fileInput}
           type="file"
@@ -194,8 +252,9 @@ export function UploadField({
         <button
           type="button"
           className="text-link"
+          aria-label={message ? "Discard failed upload" : `Remove ${label.toLowerCase()}`}
           onClick={() => {
-            setKey("");
+            if (!message) setKey("");
             setMessage("");
             if (fileInput.current) {
               fileInput.current.value = "";
@@ -203,7 +262,7 @@ export function UploadField({
             }
           }}
         >
-          Remove photo
+          {message ? "Discard failed upload" : "Remove photo"}
         </button>
       ) : null}
       {busy ? (

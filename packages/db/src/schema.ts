@@ -10,6 +10,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 function createdAt() {
@@ -29,9 +30,19 @@ export const organisations = pgTable("organisations", {
   verified: boolean("verified").notNull().default(false),
   coverUrl: text("cover_url").notNull(),
   website: text("website"),
+  logoUrl: text("logo_url"),
+  serviceAreas: jsonb("service_areas").$type<string[]>().notNull().default([]),
+  languages: jsonb("languages").$type<string[]>().notNull().default([]),
+  foundingYear: integer("founding_year"),
+  contactEmail: text("contact_email"),
+  contactPhone: text("contact_phone"),
+  publicAddress: text("public_address"),
+  links: jsonb("links").notNull().default([]),
   citySlug: text("city_slug").notNull().default("pune"),
   ownerId: text("owner_id").references(() => profiles.userId),
   verificationStatus: text("verification_status").notNull().default("unverified"),
+  profileRevision: integer("profile_revision").notNull().default(1),
+  reviewRevision: integer("review_revision").notNull().default(0),
   registrationNumber: text("registration_number"),
   verificationNote: text("verification_note"),
   demo: boolean("demo").notNull().default(false),
@@ -65,6 +76,7 @@ export const issues = pgTable(
     analysis: jsonb("analysis"),
     completionNote: text("completion_note"),
     completedBy: text("completed_by"),
+    resolutionRound: integer("resolution_round").notNull().default(1),
     createdAt: createdAt(),
   },
   (t) => [index("issues_city_created_idx").on(t.citySlug, t.createdAt)],
@@ -194,6 +206,15 @@ export const loginCodes = pgTable("login_codes", {
 
 export const profiles = pgTable("profiles", {
   userId: text("user_id").primaryKey(),
+  publicId: uuid("public_id").notNull().defaultRandom().unique(),
+  bio: text("bio").notNull().default(""),
+  avatarKey: text("avatar_key").notNull().default(""),
+  skills: jsonb("skills").$type<string[]>().notNull().default([]),
+  languages: jsonb("languages").$type<string[]>().notNull().default([]),
+  availability: text("availability").notNull().default("not_specified"),
+  visibility: text("visibility").notNull().default("private"),
+  showCommunity: boolean("show_community").notNull().default(false),
+  links: jsonb("links").notNull().default([]),
   displayName: text("display_name").notNull(),
   neighbourhood: text("neighbourhood"),
   citySlug: text("city_slug").notNull().default("pune"),
@@ -225,6 +246,8 @@ export const organisationMembers = pgTable(
 );
 export const media = pgTable("media", {
   key: text("key").primaryKey(),
+  deleting: boolean("deleting").notNull().default(false),
+  retained: boolean("retained").notNull().default(false),
   ownerId: text("owner_id").notNull(),
   mime: text("mime").notNull(),
   size: integer("size").notNull(),
@@ -278,10 +301,11 @@ export const resolutionVerifications = pgTable(
       .notNull()
       .references(() => issues.id, { onDelete: "cascade" }),
     userId: text("user_id").notNull(),
+    round: integer("round").notNull().default(1),
     note: text("note").notNull(),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.issueId, t.userId] })],
+  (t) => [primaryKey({ columns: [t.issueId, t.userId, t.round] })],
 );
 export const posts = pgTable("posts", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),

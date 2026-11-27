@@ -36,6 +36,34 @@
       "when": 1795713570032,
       "tag": "0004_woozy_blue_shield",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795753293453,
+      "tag": "0005_groovy_solo",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795758324579,
+      "tag": "0006_review_revisions",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795758504844,
+      "tag": "0007_media_retention",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795759253684,
+      "tag": "0008_evidence_retention",
+      "breakpoints": true
     }
   ]
 }

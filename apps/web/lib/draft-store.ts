@@ -18,8 +18,18 @@ export async function draftPhoto(city: string, photo?: Blob | null): Promise<Blo
           : photo === null
             ? table.delete(city)
             : table.put(photo, city);
-    req.onsuccess = () => resolve(photo === undefined ? (req.result ?? null) : (photo ?? null));
+    let result: Blob | null = null;
+    req.onsuccess = () => {
+      result = photo === undefined ? (req.result ?? null) : (photo ?? null);
+    };
     req.onerror = () => reject(req.error);
-    tx.oncomplete = () => db.close();
+    tx.oncomplete = () => {
+      db.close();
+      resolve(result);
+    };
+    tx.onabort = () => {
+      db.close();
+      reject(tx.error ?? new Error("Could not save your photo draft."));
+    };
   });
 }
