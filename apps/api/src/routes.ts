@@ -114,7 +114,7 @@ export async function registerRoutes(app: FastifyInstance) {
       app.db,
       sql`
       SELECT *
-      FROM organisations WHERE ${local} AND ${demoVisible()} ORDER BY name ASC
+      FROM organisations WHERE ${local} AND ${demoVisible()} ORDER BY demo ASC,verified DESC,name ASC,id ASC LIMIT 6
     `,
     );
     return reply.data({

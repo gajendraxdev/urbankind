@@ -7,7 +7,9 @@ import { aiReady, emailReady, integrationSettings } from "../services/integratio
 import { storageProvider } from "../services/storage.ts";
 import { demoVisible } from "../services/demo-data.ts";
 import { requireAdmin, requireViewer, selectedCity, everywhere } from "./access.ts";
+import { adminReviewRoutes } from "./admin-reviews.ts";
 export async function platformRoutes(app: FastifyInstance) {
+  await adminReviewRoutes(app);
   app.get("/cities", async (_req, reply) =>
     reply.data({ cities: await query(app.db, sql`SELECT * FROM cities ORDER BY name`) }),
   );
@@ -73,7 +75,7 @@ export async function platformRoutes(app: FastifyInstance) {
     return reply.data({
       organisations: await query(
         app.db,
-        sql`SELECT slug,name,city,verification_status,registration_number,website,verification_note,review_revision FROM organisations WHERE NOT demo AND kind<>'government' ORDER BY created_at DESC LIMIT 100`,
+        sql`SELECT slug,name,city,verification_status,registration_number,website,verification_note,review_revision FROM organisations WHERE NOT demo AND kind<>'government' AND verification_status='pending' ORDER BY id ASC LIMIT 100`,
       ),
       issues: await listIssues(
         app.db,

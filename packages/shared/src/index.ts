@@ -9,6 +9,7 @@ export {
 } from "./auth.ts";
 export * from "./profiles.ts";
 export * from "./community.ts";
+export * from "./admin-reviews.ts";
 
 export const categories = [
   "roads",
