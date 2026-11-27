@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
+import { request as httpRequest } from "node:http";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -113,6 +114,28 @@ try {
   );
   assert.equal((await fetch("http://127.0.0.1:3000/backend/health")).status, 200);
   assert.equal((await fetch("http://127.0.0.1:3000/backend/cities")).status, 200);
+  // Reproduce Nginx's public Host/HTTPS headers against the internal port.
+  for (const requestedPath of ["/organisations/new", "/settings", "/admin", "/workspace"]) {
+    // Fetch normalises Host; use HTTP directly to reproduce the reverse proxy.
+    const response = await new Promise((resolve, reject) => {
+      const request = httpRequest(
+        `http://127.0.0.1:3000${requestedPath}`,
+        { headers: { host: "artifact.example.test", "x-forwarded-proto": "https" } },
+        (response) => {
+          response.resume();
+          resolve(response);
+        },
+      );
+      request.setTimeout(10_000, () => request.destroy(new Error("Proxy redirect timed out.")));
+      request.once("error", reject);
+      request.end();
+    });
+    assert.equal(response.statusCode, 307);
+    const redirect = new URL(response.headers.location);
+    assert.equal(redirect.origin, "https://artifact.example.test");
+    assert.equal(redirect.pathname, "/login");
+    assert.equal(redirect.searchParams.get("next"), requestedPath);
+  }
   assert.equal((await fetch("http://127.0.0.1:3000/logo.svg")).status, 200);
   const script = html.match(/src="([^"\s]*\/_next\/static\/[^"\s]+\.js[^"\s]*)"/);
   assert.ok(script, "Standalone HTML must reference a built client asset.");

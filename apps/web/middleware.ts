@@ -1,17 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { signInRedirectUrl } from "./lib/sign-in-redirect";
 
 // Check the actual server session before Next can stream the application shell.
 // An arbitrary/non-empty cookie is not proof of authentication or admin access.
 export async function middleware(request: NextRequest) {
   const deniedHeaders = { "Cache-Control": "private, no-store" };
   const signIn = () => {
-    const url = new URL("/login", request.url);
-    // Next may normalise the internal URL to localhost behind a proxy or in dev.
-    // Preserve the public request host instead of redirecting to that internal name.
-    const host = request.headers.get("host");
-    if (host) url.host = host;
-    if (request.headers.get("x-forwarded-proto") === "https") url.protocol = "https:";
-    url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+    const url = signInRedirectUrl(
+      request.url,
+      request.nextUrl.pathname + request.nextUrl.search,
+      request.headers,
+    );
     const response = NextResponse.redirect(url);
     response.headers.set("Cache-Control", "private, no-store");
     return response;
