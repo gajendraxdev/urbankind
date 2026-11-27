@@ -154,3 +154,14 @@ Before per-field validation, JSON inputs are bounded to 100 entries per collecti
 The worker removes at most three tracked orphan images per cleanup pass after they are seven days old. Private avatars and every current civic/organisation reference are protected; retained civic evidence is never collected. Row locks coordinate reference attachment with a durable deletion claim, and claimed keys cannot be newly attached. Each claim sets `cleanup_after` five minutes ahead; failed deletions wait until that time so subsequent passes can collect other eligible images. Previously issued signed downloads can remain usable until their configured expiry.
 
 Mission responses contain one row per mission. `campaigns` lists all linked campaigns newest first, with ID as a deterministic timestamp tie-breaker. `campaign` remains the newest campaign for existing clients. Support discovery uses the full list, so older campaigns remain discoverable. Signup locks the mission before checking its status, start time and capacity; a request waiting behind completion receives 409, with no registration inserted. An already registered user retrying an open/full mission receives `{added:false}` without consuming another place.
+
+## Profile settings scopes
+
+Signed-in users can update their own profile using independent scopes:
+
+- `PATCH /me/profile/photo`: `{ avatar, expectedAvatar }` attaches owned media or removes the photo. It preserves all profile content and privacy fields, rejects a conflicting photo choice, and supports retrying the same successful attachment without re-uploading. Manual removal continues to suppress Google photo re-import.
+- `PATCH /me/profile/details`: `{ details, expected }` atomically updates the shared `profileContentSchema` fields: name, community, neighbourhood, participation role, causes, bio, skills, languages, availability and external links. `expected` contains the previously loaded content snapshot. Photo/privacy changes do not invalidate a details draft; competing content edits return 409.
+- `PATCH /me/profile/privacy`: `{ privacy, expected }`, both using `profilePrivacySchema`, changes only `visibility` and `showCommunity`. It cannot alter photos or personal content. Competing privacy edits return 409.
+- `GET /me/profile/preview`: authenticated owner-only public-profile projection, including for a private account, without publishing it. Public `/people/:publicId` access remains restricted to public profiles.
+
+The existing `/me` and `/me/profile` contracts remain compatible. New settings mutations validate strict input scopes and hold the account row lock while comparing and saving. Each operation rejects attempts to include another scope's fields.
