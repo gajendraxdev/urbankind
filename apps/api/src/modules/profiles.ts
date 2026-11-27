@@ -1,5 +1,5 @@
 import { profiles, cities, sessions } from "@urbankind/db";
-import { personalDetailsSchema } from "@urbankind/shared";
+import { personalDetailsSchema, profileBasicsSchema } from "@urbankind/shared";
 import { eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -10,16 +10,10 @@ import { ownedMedia } from "../services/media-records.ts";
 import { personalProfile, publicProfile } from "../services/profile-records.ts";
 import { requireViewer } from "./access.ts";
 import { assertCommunityLinks } from "../services/community-links.ts";
-
-const basicProfileSchema = z.object({
-  name: z.string().trim().min(2).max(80),
-  city: z.string().min(2).max(80),
-  neighbourhood: z.string().trim().max(80).default(""),
-  interests: z.string().trim().max(200).default(""),
-  role: z.enum(["citizen", "volunteer", "organisation"]).default("citizen"),
-});
+import { profileSettingsRoutes } from "./profile-settings.ts";
 
 export async function profileRoutes(app: FastifyInstance) {
+  await profileSettingsRoutes(app);
   app.get("/me", async (request, reply) => {
     reply.header("Cache-Control", "private,no-store");
     if (!request.viewer) return reply.data({ user: null });
@@ -52,7 +46,7 @@ export async function profileRoutes(app: FastifyInstance) {
 
   app.patch("/me", async (request, reply) => {
     const user = requireViewer(request);
-    const body = basicProfileSchema.parse(request.body);
+    const body = profileBasicsSchema.parse(request.body);
     const [city] = await app.db
       .select({ slug: cities.slug })
       .from(cities)
