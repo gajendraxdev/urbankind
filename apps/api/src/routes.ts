@@ -41,6 +41,8 @@ import { config } from "./config.ts";
 import { demoRoutes } from "./modules/demo.ts";
 import { demoVisible } from "./services/demo-data.ts";
 import { issueDiscoveryRoutes } from "./modules/issue-discovery.ts";
+import { databaseReady } from "./services/readiness.ts";
+import { publicDiscoveryRoutes } from "./modules/public-discovery.ts";
 
 const slugSchema = z
   .string()
@@ -61,6 +63,7 @@ function displayName(user: { name: string; email: string }) {
 }
 
 export async function registerRoutes(app: FastifyInstance) {
+  await publicDiscoveryRoutes(app);
   await demoRoutes(app);
   await authRoutes(app);
   await profileRoutes(app);
@@ -79,6 +82,21 @@ export async function registerRoutes(app: FastifyInstance) {
       organisations: 0,
     });
     return reply.data({ service: "urbankind-api", stats, commit: runtimeCommit });
+  });
+  app.get("/ready", async (_request, reply) => {
+    reply.header("Cache-Control", "no-store");
+    try {
+      await databaseReady(app.db);
+      return reply.data({ ready: true, commit: runtimeCommit });
+    } catch {
+      return reply.status(503).send({
+        ok: false,
+        error: {
+          code: "not_ready",
+          message: "The database is unavailable or requires migrations.",
+        },
+      });
+    }
   });
 
   app.get("/home", async (request, reply) => {
@@ -215,6 +233,12 @@ export async function registerRoutes(app: FastifyInstance) {
       );
       owns = owner.length > 0;
     }
+    const verification = request.viewer
+      ? await query(
+          app.db,
+          sql`SELECT 1 FROM issues i WHERE i.slug=${slug} AND i.publication_status='published' AND NOT i.demo AND i.status='resolution_submitted' AND i.reporter_id IS DISTINCT FROM ${request.viewer.id} AND i.completed_by IS DISTINCT FROM ${request.viewer.id} AND NOT EXISTS(SELECT 1 FROM organisation_members m WHERE m.org_id=i.org_id AND m.user_id=${request.viewer.id})`,
+        )
+      : [];
     return reply.data({
       issue,
       events: events.map((row) => ({
@@ -224,7 +248,7 @@ export async function registerRoutes(app: FastifyInstance) {
       })),
       missions,
       nearby,
-      viewer: { confirmed, owns },
+      viewer: { confirmed, owns, canVerify: verification.length > 0 },
     });
   });
 
@@ -369,18 +393,6 @@ export async function registerRoutes(app: FastifyInstance) {
     });
   });
 
-  app.get("/organisations", async (request, reply) => {
-    const city = await selectedCity(app, request);
-    const orgs = await query<Record<string, unknown>>(
-      app.db,
-      sql`
-      SELECT *
-      FROM organisations WHERE ${everywhere(request) ? sql`true` : sql`city_slug=${city.slug}`} AND ${demoVisible()} ORDER BY name ASC
-    `,
-    );
-    return reply.data({ organisations: orgs.map(orgFromRow) });
-  });
-
   app.get("/organisations/:slug", async (request, reply) => {
     reply.header("Cache-Control", "private,no-store");
     const slug = requireSlug((request.params as { slug: string }).slug, "Unknown organisation.");
@@ -412,16 +424,6 @@ export async function registerRoutes(app: FastifyInstance) {
       sql`WHERE o.slug = ${slug} ORDER BY m.starts_at ASC`,
     );
     return reply.data({ organisation, issues, missions });
-  });
-
-  app.get("/missions", async (request, reply) => {
-    const city = await selectedCity(app, request);
-    return reply.data({
-      missions: await listMissions(
-        app.db,
-        sql`WHERE ${everywhere(request) ? sql`true` : sql`m.city_slug=${city.slug}`} AND ${demoVisible("m")} ORDER BY m.starts_at ASC`,
-      ),
-    });
   });
 
   app.get("/missions/:slug", async (request, reply) => {

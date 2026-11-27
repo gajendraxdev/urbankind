@@ -10,7 +10,9 @@ test(
   "city repair updates only versioned demo reports and preserves report identity",
   { timeout: 90000 },
   async (t) => {
-    const f = await civicFixture(t, { throughMigration: 12 });
+    // Seed through the current ORM schema, then exercise the historical repair
+    // against deliberately corrupted versioned locations. Reapplication is safe.
+    const f = await civicFixture(t);
     await seedDemoData(f.db, "operator@example.test");
     await f.db.execute(sql`UPDATE issues SET city_slug='pune' WHERE demo`);
     await f.db.execute(

@@ -6,7 +6,8 @@ import { z } from "zod";
 import { query } from "../domain.ts";
 import { badRequest, conflict } from "../errors.ts";
 import { ownedMedia } from "../services/media-records.ts";
-import { requireOrg } from "./access.ts";
+import { requireOrg, requireViewer } from "./access.ts";
+import { lockOrganisation } from "../services/organisation-access.ts";
 import { assertCommunityLinks } from "../services/community-links.ts";
 
 const paramsSchema = z.object({
@@ -55,7 +56,9 @@ export async function organisationProfileRoutes(app: FastifyInstance) {
 
   app.patch("/organisations/:slug", async (request, reply) => {
     const { slug } = paramsSchema.parse(request.params);
-    const org = await requireOrg(app, request, slug);
+    const user = requireViewer(request);
+    // Preserve the access-first response for invalid private edits; the write rechecks under lock.
+    await requireOrg(app, request, slug);
     const { expectedRevision, ...body } = patchSchema.parse(request.body);
     let cityName: string | undefined;
     if (body.city !== undefined) {
@@ -67,6 +70,7 @@ export async function organisationProfileRoutes(app: FastifyInstance) {
       cityName = city.name;
     }
     const reviewRequired = await app.db.transaction(async (tx) => {
+      const org = await lockOrganisation(tx, slug, user.id);
       const [current] = await tx
         .select()
         .from(organisations)

@@ -2,14 +2,15 @@ import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { config } from "../config.ts";
-import { listIssues, listMissions, orgFromRow, query } from "../domain.ts";
+import { listIssues, query } from "../domain.ts";
 import { aiReady, emailReady, integrationSettings } from "../services/integration-settings.ts";
 import { storageProvider } from "../services/storage.ts";
-import { demoVisible } from "../services/demo-data.ts";
-import { requireAdmin, requireViewer, selectedCity, everywhere } from "./access.ts";
+import { requireAdmin, requireViewer } from "./access.ts";
 import { adminReviewRoutes } from "./admin-reviews.ts";
+import { activityRoutes } from "./activity.ts";
 export async function platformRoutes(app: FastifyInstance) {
   await adminReviewRoutes(app);
+  await activityRoutes(app);
   app.get("/cities", async (_req, reply) =>
     reply.data({ cities: await query(app.db, sql`SELECT * FROM cities ORDER BY name`) }),
   );
@@ -25,37 +26,6 @@ export async function platformRoutes(app: FastifyInstance) {
       payments: "simulation",
     }),
   );
-  app.get("/activity", async (request, reply) => {
-    const user = requireViewer(request);
-    const reports = await listIssues(
-      app.db,
-      sql`WHERE i.reporter_id=${user.id} ORDER BY i.created_at DESC LIMIT 100`,
-      true,
-    );
-    const missions = await listMissions(
-      app.db,
-      sql`WHERE EXISTS(SELECT 1 FROM mission_signups s WHERE s.mission_id=m.id AND s.user_id=${user.id}) ORDER BY m.starts_at`,
-    );
-    const contributions = await query(
-      app.db,
-      sql`SELECT c.amount_inr AS amount,c.created_at,c.simulated,p.slug,p.title FROM contributions c JOIN campaigns p ON p.id=c.campaign_id WHERE c.user_id=${user.id} ORDER BY c.created_at DESC`,
-    );
-    const organisations = (
-      await query(
-        app.db,
-        sql`SELECT o.* FROM organisations o JOIN organisation_members m ON o.id=m.org_id WHERE m.user_id=${user.id}`,
-      )
-    ).map(orgFromRow);
-    return reply.data({ reports, missions, contributions, organisations });
-  });
-  app.get("/feed", async (request, reply) => {
-    const city = await selectedCity(app, request);
-    const posts = await query(
-      app.db,
-      sql`SELECT p.id,p.body,p.photo_url,p.created_at,o.slug AS org_slug,o.name AS org_name,o.verified,o.demo FROM posts p JOIN organisations o ON o.id=p.org_id WHERE ${everywhere(request) ? sql`true` : sql`p.city_slug=${city.slug}`} AND ${demoVisible("o")} ORDER BY p.created_at DESC LIMIT 60`,
-    );
-    return reply.data({ posts });
-  });
   app.get("/notifications", async (request, reply) => {
     const user = requireViewer(request);
     return reply.data({

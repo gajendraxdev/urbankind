@@ -6,12 +6,16 @@ import { query, slugify } from "../domain.ts";
 import { badRequest, conflict } from "../errors.ts";
 import { ownedMedia } from "../services/media-records.ts";
 import { resolveLocation } from "../services/locations.ts";
-import { requireOrg, requireViewer } from "./access.ts";
+import { requireViewer } from "./access.ts";
+import { lockOrganisation } from "../services/organisation-access.ts";
+import { requireLiveRecord } from "../services/civic-eligibility.ts";
+import { missionManagementRoutes } from "./mission-management.ts";
 const slug = z
   .string()
   .regex(/^[a-z0-9-]+$/)
   .max(100);
 export async function missionsWorkflows(app: FastifyInstance) {
+  await missionManagementRoutes(app);
   app.post("/missions", async (request, reply) => {
     const user = requireViewer(request);
     const b = z
@@ -31,12 +35,12 @@ export async function missionsWorkflows(app: FastifyInstance) {
         photo: z.string().default(""),
       })
       .parse(request.body);
-    const org = await requireOrg(app, request, b.organisation);
     if (new Date(b.startsAt).getTime() <= Date.now())
       throw badRequest("Choose a future mission date.");
     const { city } = await resolveLocation(app.db, b.lat, b.lng);
     const missionSlug = `${slugify(b.title)}-${randomBytes(3).toString("hex")}`;
     await app.db.transaction(async (tx) => {
+      const org = await lockOrganisation(tx, b.organisation, user.id);
       const photo = await ownedMedia({ db: tx }, user.id, b.photo);
       let issueId: number | null = null;
       if (b.issue) {
@@ -45,9 +49,11 @@ export async function missionsWorkflows(app: FastifyInstance) {
           org_id: number;
           status: string;
           publication_status: string;
+          demo: boolean;
         }>(tx, sql`SELECT * FROM issues WHERE slug=${b.issue} FOR UPDATE`);
         if (!issue || Number(issue.org_id) !== Number(org.id))
           throw badRequest("Adopt this issue before creating its mission.");
+        requireLiveRecord(issue);
         if (issue.publication_status !== "published")
           throw conflict("This report is not published.");
         if (!["action_planned", "in_progress", "reopened"].includes(issue.status))

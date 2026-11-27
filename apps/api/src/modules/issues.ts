@@ -5,19 +5,23 @@ import { aiReady, integrationSettings } from "../services/integration-settings.t
 import { query } from "../domain.ts";
 import { AppError, badRequest, conflict, notFound } from "../errors.ts";
 import { ownedMedia } from "../services/media-records.ts";
-import { requireOrg, requireViewer } from "./access.ts";
+import { requireViewer } from "./access.ts";
+import { lockOrganisation } from "../services/organisation-access.ts";
+import { needsQualifiedAuthority, adoptableStatuses } from "@urbankind/shared";
+import { requireLiveRecord } from "../services/civic-eligibility.ts";
 const slug = z
   .string()
   .regex(/^[a-z0-9-]+$/)
   .max(100);
 export async function issuesWorkflows(app: FastifyInstance) {
   app.post("/issues/:slug/adopt", async (request, reply) => {
-    const b = z.object({ organisation: slug }).parse(request.body),
-      org = await requireOrg(app, request, b.organisation);
-    if (org.kind === "government")
-      throw conflict("Use the approved authority assignment workflow to handle this report.");
+    const user = requireViewer(request);
+    const b = z.object({ organisation: slug }).parse(request.body);
     const issueSlug = slug.parse((request.params as { slug: string }).slug);
     await app.db.transaction(async (tx) => {
+      const org = await lockOrganisation(tx, b.organisation, user.id);
+      if (org.kind === "government")
+        throw conflict("Use the approved authority assignment workflow to handle this report.");
       const [issue] = await query<{
         id: number;
         org_id: number | null;
@@ -25,13 +29,15 @@ export async function issuesWorkflows(app: FastifyInstance) {
         category: string;
         status: string;
         publication_status: string;
+        demo: boolean;
       }>(tx, sql`SELECT * FROM issues WHERE slug=${issueSlug} FOR UPDATE`);
       if (!issue) throw notFound("Report not found.");
+      requireLiveRecord(issue);
       if (issue.publication_status !== "published") throw conflict("This report is not published.");
       if (issue.org_id) throw conflict("An organisation has already adopted this report.");
-      if (!["reported", "community_verified", "under_review", "reopened"].includes(issue.status))
+      if (!adoptableStatuses.includes(issue.status))
         throw conflict("This report cannot be adopted in its current state.");
-      if (["roads", "lighting", "water", "flooding", "safety"].includes(issue.category))
+      if (needsQualifiedAuthority(issue.category))
         throw badRequest(
           "This issue requires qualified civic authorities. You can report or support it, but cannot adopt it for volunteer repair.",
         );
@@ -53,8 +59,8 @@ export async function issuesWorkflows(app: FastifyInstance) {
           note: z.string().trim().min(20).max(2000),
         })
         .parse(request.body);
-    const org = await requireOrg(app, request, b.organisation);
     await app.db.transaction(async (tx) => {
+      const org = await lockOrganisation(tx, b.organisation, user.id);
       await ownedMedia({ db: tx }, user.id, b.photo);
       await tx.execute(sql`UPDATE media SET retained=true WHERE key=${b.photo}`);
       const [issue] = await query<{
@@ -63,12 +69,14 @@ export async function issuesWorkflows(app: FastifyInstance) {
         reporter_id: string;
         publication_status: string;
         status: string;
+        demo: boolean;
       }>(
         tx,
         sql`SELECT * FROM issues WHERE slug=${(request.params as { slug: string }).slug} FOR UPDATE`,
       );
       if (!issue || Number(issue.org_id) !== Number(org.id))
         throw new AppError(403, "forbidden", "Your organisation does not manage this issue.");
+      requireLiveRecord(issue);
       if (issue.publication_status !== "published") throw conflict("This report is not published.");
       if (!["in_progress", "action_planned", "reopened"].includes(issue.status))
         throw conflict("This report is not ready for completion evidence.");
@@ -97,11 +105,13 @@ export async function issuesWorkflows(app: FastifyInstance) {
         publication_status: string;
         resolution_round: number;
         status: string;
+        demo: boolean;
       }>(
         tx,
         sql`SELECT * FROM issues WHERE slug=${(request.params as { slug: string }).slug} FOR UPDATE`,
       );
       if (!issue) throw notFound("Report not found.");
+      requireLiveRecord(issue);
       if (issue.publication_status !== "published") throw conflict("This report is not published.");
       if (issue.status !== "resolution_submitted")
         throw conflict("Completion evidence must be submitted before verification.");
@@ -119,7 +129,9 @@ export async function issuesWorkflows(app: FastifyInstance) {
         sql`INSERT INTO resolution_verifications(issue_id,user_id,round,note) VALUES(${issue.id},${user.id},${issue.resolution_round},${b.note})`,
       );
       await tx.execute(sql`UPDATE issues SET status='verified_resolved' WHERE id=${issue.id}`);
-      await tx.execute(sql`UPDATE missions SET status='completed' WHERE issue_id=${issue.id}`);
+      await tx.execute(
+        sql`UPDATE missions SET status='completed',revision=revision+1 WHERE issue_id=${issue.id} AND status='open'`,
+      );
       await tx.execute(
         sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${issue.id},'Community verified',${b.note},now())`,
       );
@@ -134,12 +146,15 @@ export async function issuesWorkflows(app: FastifyInstance) {
         "not_configured",
         "OpenAI photo analysis is not available. Contact the platform administrator.",
       );
-    const [issue] = await query<{ id: number; reporter_id: string; analysis_status: string }>(
-      app.db,
-      sql`SELECT * FROM issues WHERE slug=${(request.params as { slug: string }).slug}`,
-    );
+    const [issue] = await query<{
+      id: number;
+      reporter_id: string;
+      analysis_status: string;
+      demo: boolean;
+    }>(app.db, sql`SELECT * FROM issues WHERE slug=${(request.params as { slug: string }).slug}`);
     if (!issue || issue.reporter_id !== user.id)
       throw new AppError(403, "forbidden", "Only the reporter can request image analysis.");
+    requireLiveRecord(issue);
     if (!["not_configured", "failed", "not_requested"].includes(issue.analysis_status))
       throw conflict("Analysis is already queued or completed.");
     await app.db.transaction(async (tx) => {

@@ -20,7 +20,7 @@ export function mediaReferences(key: string | SQL, publicOnly = false) {
   const legacyPath = typeof key === "string" ? `/uploads/${key}` : sql`('/uploads/' || ${key})`;
   return sql`(
     EXISTS(SELECT 1 FROM issues WHERE (photo_url IN (${key},${legacyPath}) OR after_photo_url IN (${key},${legacyPath})) ${publicOnly ? sql`AND publication_status='published'` : sql``})
-    OR EXISTS(SELECT 1 FROM missions WHERE photo_url IN (${key},${legacyPath}))
+    OR EXISTS(SELECT 1 FROM missions WHERE photo_url IN (${key},${legacyPath}) OR completion_photo IN (${key},${legacyPath}))
     OR EXISTS(SELECT 1 FROM organisations WHERE cover_url IN (${key},${legacyPath}) OR logo_url=${key})
     OR EXISTS(SELECT 1 FROM posts WHERE photo_url IN (${key},${legacyPath}))
     OR EXISTS(SELECT 1 FROM authority_updates u JOIN authority_assignments a ON a.id=u.assignment_id JOIN issues i ON i.id=a.issue_id WHERE u.photo_key=${key} ${publicOnly ? sql`AND i.publication_status='published'` : sql``})

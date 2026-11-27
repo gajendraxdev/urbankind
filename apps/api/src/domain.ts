@@ -237,7 +237,7 @@ LEFT JOIN (
 `;
 
 const missionFrom = sql`
-SELECT m.slug, m.title, m.summary, m.neighbourhood, m.address,
+SELECT m.slug, m.title, m.summary, m.neighbourhood, m.address, m.revision,m.outcome_note,m.completion_photo,
        m.lat, m.lng, m.starts_at, m.volunteer_goal,
        m.base_volunteers + COALESCE(s.signups, 0) AS volunteers,
        m.photo_url, m.safety, m.bring, m.city_slug, m.status, m.demo,
@@ -302,6 +302,9 @@ export function missionFromRow(row: IssueRow) {
     simulated: campaign.simulated !== false,
   }));
   return {
+    revision: Number(row.revision),
+    outcomeNote: row.outcome_note ?? null,
+    completionPhoto: photoPath(row.completion_photo),
     slug: String(row.slug),
     title: String(row.title),
     summary: String(row.summary),

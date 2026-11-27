@@ -1,0 +1,11 @@
+import type { Database } from "@urbankind/db";
+import { sql } from "drizzle-orm";
+
+/** Executes a cheap query against each critical migrated field, without exposing metadata. */
+export async function databaseReady(db: Database) {
+  await db.execute(sql`SELECT publication_status FROM issues LIMIT 0`);
+  await db.execute(sql`SELECT revision,completion_photo FROM missions LIMIT 0`);
+  await db.execute(sql`SELECT status,revision FROM resource_pledges LIMIT 0`);
+  await db.execute(sql`SELECT id FROM privacy_requests LIMIT 0`);
+  await db.execute(sql`SELECT team_revision FROM organisations LIMIT 0`);
+}

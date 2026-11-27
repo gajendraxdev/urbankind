@@ -42,11 +42,22 @@ export async function moderationWorkflows(app: FastifyInstance) {
       b = z
         .object({
           status: z.enum(["rejected", "reopened", "published"]),
+          expectedPublicationStatus: z
+            .enum(["pending", "review", "published", "rejected"])
+            .optional(),
           note: z.string().min(10).max(2000),
         })
         .parse(request.body),
       issueSlug = (request.params as { slug: string }).slug;
     await app.db.transaction(async (tx) => {
+      if (b.expectedPublicationStatus) {
+        const [current] = await query<{ publication_status: string }>(
+          tx,
+          sql`SELECT publication_status FROM issues WHERE slug=${issueSlug} FOR UPDATE`,
+        );
+        if (current && current.publication_status !== b.expectedPublicationStatus)
+          throw conflict("This report changed. Reload the review queue before deciding.");
+      }
       const [issue] = await query<{ id: number }>(
         tx,
         sql`UPDATE issues SET publication_status=${b.status === "rejected" ? "rejected" : "published"},resolution_round=CASE WHEN ${b.status}='reopened' AND status<>'reopened' THEN resolution_round+1 ELSE resolution_round END,status=CASE WHEN ${b.status}='published' THEN CASE WHEN status='rejected' THEN 'reported' ELSE status END ELSE ${b.status} END WHERE slug=${issueSlug} RETURNING id`,
@@ -59,6 +70,6 @@ export async function moderationWorkflows(app: FastifyInstance) {
         sql`INSERT INTO audit_logs(actor_id,action,target,detail) VALUES(${user.id},'issue.moderate',${issueSlug},${b.note})`,
       );
     });
-    return reply.data({ saved: true });
+    return reply.data({ saved: true, status: b.status });
   });
 }
