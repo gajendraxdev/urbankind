@@ -25,6 +25,12 @@ After Google ID-token signature, issuer, audience, expiry and nonce checks, the 
 
 ## Location context
 
+Demo practice is a separate insert-only v2 batch, controlled by its own versioned marker.
+The shared SQL eligibility predicate drives discovery, DTO capabilities and discussion access;
+mission signup checks the same marker under the normal mission row lock. Only comments and
+signup/withdrawal are enabled. Existing v1 examples and all demo repair/financial operations
+remain read-only. Both batches remain excluded from real impact statistics. See [Demo data](DEMO_DATA.md).
+
 Visitors use a public header and discovery layout instead of the member sidebar and personal dashboards. Before a location is chosen, public report, mission, organisation, feed and support lists default to Everywhere rather than silently defaulting to Pune. The optional discovery prompt offers explicit device detection, search and skipping; selecting an area returns an Everywhere view to local discovery. Exact browsing coordinates remain local to the browser and location-resolution request; server-rendered lists use the selected community slug. This is community-based discovery, not a claimed distance-radius search. Empty views show a reporting action and an Everywhere alternative, while request failures remain retryable errors. Guest `/city` shows real populated sections and no zero-filled aggregate cards. Account, settings, notifications, organisation registration and workspace pages require the actual API session before rendering; login preserves the requested destination. Public report drafting remains available before login. Admin authorization remains independently enforced.
 
 Google Maps and Leaflet share circular report-photo pins, status rings, grouping and a keyboard-accessible preview. Grouping uses zoom-dependent screen-grid cells and preserves all published reports in the supplied view; these groups are not civic hotspots or total platform activity. Images fall back to a neutral marker if unavailable, and no submitted text is parsed as HTML. Google uses native DOM overlays with POI clutter hidden, without requiring a new map ID or a Places lookup for each marker. Map usage still follows provider billing and tile policies. Zooming updates groups, previews link to real report details, and Escape returns focus to the marker. Initial bounds are capped at neighbourhood scale; users can zoom further. Google script/authentication failures use Leaflet, and provider attribution remains visible.

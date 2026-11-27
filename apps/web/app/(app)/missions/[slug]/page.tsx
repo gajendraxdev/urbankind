@@ -85,13 +85,16 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
             <Icon name="community" />
           </span>
           <h2>{open ? "Join this mission" : "Registration"}</h2>
+          {m.demoInteractive ? (
+            <small className="muted">Practice signup only. No real event or travel.</small>
+          ) : null}
           <p className="muted">
             {m.volunteers} people have registered.{open ? ` ${availability.label}.` : ""}
           </p>
           <div className="meter">
             <span style={{ width: `${Math.min(100, (m.volunteers / m.goal) * 100)}%` }} />
           </div>
-          {m.demo ? (
+          {m.demo && !m.demoInteractive ? (
             <p className="banner">
               Demo event · This fictional mission does not accept registrations.
             </p>
@@ -110,7 +113,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
             </>
           ) : open ? (
             <MutationButton path="/missions/join" body={{ slug: m.slug }}>
-              Count me in
+              {m.demoInteractive ? "Try demo signup" : "Count me in"}
             </MutationButton>
           ) : (
             <p className="banner">Registration is closed for this mission.</p>
@@ -130,7 +133,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
           ) : null}
         </div>
       </div>
-      {!m.demo ? <Discussion kind="mission" targetRef={m.slug} /> : null}
+      {!m.demo || m.demoInteractive ? <Discussion kind="mission" targetRef={m.slug} /> : null}
     </>
   );
 }

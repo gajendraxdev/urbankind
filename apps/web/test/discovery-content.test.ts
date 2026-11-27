@@ -18,6 +18,10 @@ test("mission availability never advertises places for closed, past, full or dem
   };
   assert.deepEqual(missionAvailability(base, now), { open: true, label: "7 spots left" });
   assert.equal(missionAvailability({ ...base, volunteers: 7 }, now).label, "1 spot left");
+  assert.deepEqual(missionAvailability({ ...base, demo: true, demoInteractive: true }, now), {
+    open: true,
+    label: "7 spots left",
+  });
   for (const [change, label] of [
     [{ status: "completed" }, "Completed"],
     [{ status: "cancelled" }, "Cancelled"],

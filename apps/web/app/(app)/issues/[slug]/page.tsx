@@ -126,10 +126,10 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
           {i.publicationStatus === "published" && !i.demo ? (
             <AuthorityHandling slug={i.slug} beforePhoto={i.photo} />
           ) : null}
-          {i.publicationStatus === "published" && !i.demo ? (
+          {i.publicationStatus === "published" && (!i.demo || i.demoInteractive) ? (
             <Discussion kind="issue" targetRef={i.slug} />
           ) : null}
-          {i.demo ? <DemoDiscussion kind="issue" targetRef={i.slug} /> : null}
+          {i.demo && !i.demoInteractive ? <DemoDiscussion kind="issue" targetRef={i.slug} /> : null}
         </div>
         <IssueWorkflow
           issue={i}

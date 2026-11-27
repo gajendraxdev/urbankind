@@ -1,5 +1,12 @@
 # API reference
 
+Enabled v2 demo issue and mission DTOs expose `demoInteractive: true` alongside `demo: true`.
+Their ordinary `/discussions/issue/:ref` and `/discussions/mission/:ref` endpoints support
+authenticated comments, replies and author edits; `/missions/join` and
+`/missions/:slug/withdraw` support practice registration. Authentication, moderation, capacity
+and timing rules still apply. Other demo mutations remain blocked. v1 examples remain
+read-only; disabling the v2 marker revokes its public participation and discovery.
+
 For report actions, paginated discovery/history, team access changes, mission management, pledges, privacy requests and readiness, see [Operational workflows](OPERATIONAL_WORKFLOWS.md). That document describes the current additions to the historical contracts below.
 
 The API listens on port 4000 locally. Browser calls go through the Next.js `/backend` rewrite; public processed images use `/media/:key`. All JSON successes are `{ "ok": true, "data": ... }`; failures are `{ "ok": false, "error": { "code", "message", "details"? } }`. Image responses are binary. Input schemas live beside their domain routes in `apps/api/src/modules` and `routes.ts`.

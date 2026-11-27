@@ -26,8 +26,8 @@ save each report's city. Tests and the packaged-runtime smoke test check each ci
 1. Add the private base email as the repository secret `DEMO_SEED_EMAIL`. Do not commit it or
    put it in workflow inputs that might appear in public logs.
 2. Deploy the successful CI artifact using the normal deployment workflow.
-3. Run **Manage demo data** on `main` with action `seed`.
-4. Use action `hide` to remove examples from normal discovery, or `show` to restore them.
+3. Run **Manage demo data** on `main` with action `seed`, batch `original`.
+4. Use action `hide` to remove that batch from normal discovery, or `show` to restore it.
 
 The workflow requires the current deployed release to match its commit. It runs the compiled
 command on the VM; it does not install dependencies or build there. An advisory transaction
@@ -44,3 +44,36 @@ continue to apply.
 
 To increase the dataset later, implement a new version with its own namespace and tests.
 Do not remove the version marker or rename existing identities as a way of reseeding.
+
+## Additive interactive batch
+
+Batch `expansion` inserts 24 additional reports, six linked practice activities, eighteen sample
+comments and six example signups across the same six cities. It creates **no organisations or
+profiles**: all eighteen existing fictional people are reused as authors, and the existing six
+organisations host the new activities. No v1 rows, profile details, organisation covers, markers
+or conversations are updated. A conflicting slug, missing dependency or different operator
+email aborts the whole transaction. Repeating a successful expansion is a no-op.
+
+Run **Manage demo data** with action `seed`, batch `expansion` after deploying its tested
+artifact. The new namespace is `uk-demo-v2-` and the separate marker is `demo_data_v2`.
+Actions `show` and `hide` affect only the selected batch. Both visibility and participation
+require its enabled, version-2, interactive marker. No migration or automatic startup seed
+enables practice on old content.
+
+Signed-in people can comment, reply, edit their own comments, and join or withdraw from the
+new practice activities. Normal moderation, authentication, capacity and date checks apply.
+The UI labels these fictional activities as practice; signup is not an agreement to attend
+an actual event. Repair, authority handling, confirmation and financial workflows remain
+blocked for demo records. New signups remain excluded from real volunteer and impact totals.
+
+Thirty distinct bundled images cover road damage, waste, standing water, damaged pavements
+and cleanup activities. Each new report and activity uses its own image. The selection is
+stable after insertion, rather than changing randomly on every visit. They illustrate a
+subject, not an actual incident or an organisation's identity. Wikimedia Commons source,
+creator, licence and resize details are recorded in
+`apps/web/public/media/demo-v2/sources.json`. Photo details link to `/photo-credits`; the
+photographs retain their individual public-domain or Creative Commons terms.
+
+The isolated expansion suite compares every pre-existing row against its original snapshot,
+checks all eighteen author references and thirty image hashes, verifies rerun/collision
+behaviour, and exercises authenticated participation and disabled-batch protection.

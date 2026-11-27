@@ -30,7 +30,11 @@ export function TakeAction({
   const open = adoptableStatuses.includes(issue.status);
   const finished = ["verified_resolved", "duplicate", "rejected"].includes(issue.status);
   const upcoming = missions.filter(
-    (m) => !m.demo && m.status === "open" && !!m.startsAt && Date.parse(m.startsAt) > Date.now(),
+    (m) =>
+      (!m.demo || m.demoInteractive) &&
+      m.status === "open" &&
+      !!m.startsAt &&
+      Date.parse(m.startsAt) > Date.now(),
   );
   return (
     <section
@@ -50,10 +54,26 @@ export function TakeAction({
       </div>
       {issue.demo ? (
         <>
-          <p className="muted">This example is read-only.</p>
-          <Link className="btn" href="/report">
-            Report a real issue
-          </Link>
+          {issue.demoInteractive ? (
+            <>
+              <Link className="btn" href="#discussion">
+                Join the discussion
+              </Link>
+              {upcoming.map((mission) => (
+                <Link key={mission.slug} className="btn-quiet" href={`/missions/${mission.slug}`}>
+                  Try activity signup
+                </Link>
+              ))}
+              <small className="muted">Demo practice only. No real incident or event.</small>
+            </>
+          ) : (
+            <>
+              <p className="muted">This example is read-only.</p>
+              <Link className="btn" href="/report">
+                Report a real issue
+              </Link>
+            </>
+          )}
         </>
       ) : loading ? (
         <p role="status">Checking available actions…</p>
