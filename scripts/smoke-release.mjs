@@ -97,6 +97,20 @@ try {
   const page = await healthy("http://127.0.0.1:3000/", webProcess);
   const html = await page.text();
   assert.match(html, /UrbanKind/);
+  assert.equal(
+    (await (await fetch("http://127.0.0.1:4000/health")).json()).data.commit,
+    manifest.commit,
+  );
+  assert.equal(
+    (await (await fetch("http://127.0.0.1:3000/_urbankind/release.json")).json()).commit,
+    manifest.commit,
+  );
+  assert.equal((await fetch("http://127.0.0.1:3000/privacy")).status, 200);
+  assert.equal((await fetch("http://127.0.0.1:3000/terms")).status, 200);
+  assert.equal(
+    (await (await fetch("http://127.0.0.1:3000/google927257f3e90e0261.html")).text()).trim(),
+    "google-site-verification: google927257f3e90e0261.html",
+  );
   assert.equal((await fetch("http://127.0.0.1:3000/backend/health")).status, 200);
   assert.equal((await fetch("http://127.0.0.1:3000/backend/cities")).status, 200);
   assert.equal((await fetch("http://127.0.0.1:3000/logo.svg")).status, 200);

@@ -143,6 +143,11 @@ try {
   await copy(path.join(root, "apps/web/public"), path.join(stage, "web/apps/web/public"));
   await copy(path.join(root, "deploy"), path.join(stage, "deploy"));
   const manifest = { format: 1, commit, ...runtime(), builtAt: new Date().toISOString() };
+  await mkdir(path.join(stage, "web/apps/web/public/_urbankind"), { recursive: true });
+  await writeFile(
+    path.join(stage, "web/apps/web/public/_urbankind/release.json"),
+    JSON.stringify({ commit }) + "\n",
+  );
   validateManifest(manifest, runtime(), commit);
   validateLayout(stage);
   await writeFile(path.join(stage, "release.json"), JSON.stringify(manifest, null, 2) + "\n");

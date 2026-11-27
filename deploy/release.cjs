@@ -83,6 +83,8 @@ function validateLayout(directory) {
     "api/node_modules/@urbankind/shared/dist/index.js",
     "web/apps/web/server.js",
     "web/apps/web/public/logo.svg",
+    "web/apps/web/public/_urbankind/release.json",
+    "deploy/activate.cjs",
     "deploy/ecosystem.config.cjs",
     "deploy/prune-releases.cjs",
   ])

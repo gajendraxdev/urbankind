@@ -35,6 +35,7 @@ import { aiReady, integrationSettings } from "./services/integration-settings.ts
 import { putImage, removeImage } from "./services/storage.ts";
 import { ownedMedia } from "./services/media-records.ts";
 import { joinMission } from "./services/mission-signups.ts";
+import { runtimeCommit } from "./services/runtime-release.ts";
 
 const slugSchema = z
   .string()
@@ -70,7 +71,7 @@ export async function registerRoutes(app: FastifyInstance) {
       volunteers: 0,
       organisations: 0,
     });
-    return reply.data({ service: "urbankind-api", stats });
+    return reply.data({ service: "urbankind-api", stats, commit: runtimeCommit });
   });
 
   app.get("/home", async (request, reply) => {

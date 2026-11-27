@@ -2,8 +2,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { parseEnv } = require("node:util");
 
-const root = path.resolve(__dirname, "..");
-const base = path.resolve(root, "../..");
+const release = path.resolve(__dirname, "..");
+const base = path.resolve(release, "../..");
+const root = path.join(base, "current");
 const shared = path.join(base, "shared");
 const envFile = process.env.URBANKIND_ENV_FILE || path.join(shared, ".env");
 const settings = parseEnv(fs.readFileSync(envFile, "utf8"));

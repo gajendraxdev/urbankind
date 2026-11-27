@@ -57,7 +57,7 @@ finish() {
     if [[ -n "$previous" ]]; then
       ln -s -- "$previous" "$base/current.rollback-$release_id"
       mv -Tf -- "$base/current.rollback-$release_id" "$base/current"
-      timeout --kill-after=5s 30s pm2 startOrReload "$base/current/deploy/ecosystem.config.cjs" --update-env 9>&-
+      timeout --kill-after=5s 60s node "$release/deploy/activate.cjs" "$base/current/deploy/ecosystem.config.cjs" 9>&-
       timeout --kill-after=5s 15s pm2 save 9>&-
       printf 'Attempted application rollback. Database migrations remain applied.\n' >&2
     else
@@ -78,7 +78,7 @@ ln -s -- "$release" "$base/current.next-$release_id"
 mv -Tf -- "$base/current.next-$release_id" "$base/current"
 switched=1
 printf '[deploy] Activating the tested runtime with PM2.\n'
-timeout --kill-after=5s 45s pm2 startOrReload "$base/current/deploy/ecosystem.config.cjs" --update-env 9>&-
+timeout --kill-after=5s 90s node "$release/deploy/activate.cjs" "$base/current/deploy/ecosystem.config.cjs" 9>&-
 
 healthy=0
 for attempt in $(seq 1 20); do
@@ -90,6 +90,14 @@ for attempt in $(seq 1 20); do
   sleep 1
 done
 (( healthy )) || fail 'Runtime health checks failed.'
+curl --fail --silent --max-time 5 http://127.0.0.1:3000/_urbankind/release.json | node -e '
+  let text=""; process.stdin.on("data", chunk => text += chunk);
+  process.stdin.on("end", () => { if (JSON.parse(text).commit !== process.argv[1]) process.exit(1); });
+' "${release_id:0:40}" || fail 'The web server is not serving the tested commit.'
+curl --fail --silent --max-time 5 http://127.0.0.1:4000/health | node -e '
+  let text=""; process.stdin.on("data", chunk => text += chunk);
+  process.stdin.on("end", () => { if (JSON.parse(text).data?.commit !== process.argv[1]) process.exit(1); });
+' "${release_id:0:40}" || fail 'The API is not serving the tested commit.'
 timeout --kill-after=5s 15s pm2 jlist 9>&- | node -e '
   let data = "";
   process.stdin.on("data", chunk => data += chunk);
