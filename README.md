@@ -29,6 +29,8 @@ Local signup works with explicitly labelled development codes when `DEV_AUTH=tru
 - Eight starting communities plus automatically registered locations and admin city creation.
 - Email-code accounts, Google OAuth integration, short onboarding, richer personal profiles and opt-in public profile pages.
 - Photo reporting, nearby reports, community confirmations and city insights.
+- Circular report-photo map pins, zoom-based grouping and accessible previews on Google Maps and Leaflet.
+- Public discovery defaults to Everywhere until a location is chosen, with optional location setup and useful empty states.
 - Decoded/resized/metadata-stripped images with local or private R2/S3-compatible storage, with validated direct R2 uploads and signed downloads.
 - Admin integration controls for approved models, AI enablement, email transport and signed-URL expiry.
 - Durable AI image jobs, retry/recovery worker and validated OpenAI suggestions.
@@ -36,6 +38,9 @@ Local signup works with explicitly labelled development codes when `DEV_AUTH=tru
 - Individually published HTTPS social/community links, with server-enforced profile privacy and destination validation.
 - Issue adoption, mission creation, capacity-limited volunteering, completion evidence and independent community verification.
 - Public organisation updates, notifications, personal activity, material/skill pledges and budgeted simulated fundraising.
+- Comments and one level of replies on published issues, updates and missions, with author controls, abuse reports, discussion locks, pinned announcements and audited moderation.
+- Member-only organisation links, reviewed destination blocking and independent in-app discussion notification preferences.
+- Government/public authority applications, manual identity/scope review, staff assignments, completion evidence, independent verification and reopening. Authority coordination is separate from official municipal complaint systems.
 - Redesigned public site, citizen application, organisation workspace and admin screens, including mobile/tablet navigation and loading/error/empty states.
 
 External service adapters are implemented but live Google, SMTP/email, OpenAI and R2 accounts require your credentials and provider-side setup. Contributions are simulations: no real payment collection or settlement. Organisation reviews and community checks are manual, not official government certification. Demo content is labelled and excluded from real activity totals.
