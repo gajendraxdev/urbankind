@@ -10,6 +10,7 @@ import { Brand } from "./ui";
 import { LocationPicker } from "./location-picker";
 import type { LocationChoice } from "@/lib/location";
 import { safeReturnPath as safeNext } from "@urbankind/shared";
+import { LegalLinks } from "./legal-links";
 export function AuthScreen({ signup = false }: { signup?: boolean }) {
   const router = useRouter(),
     { refresh } = usePlatform();
@@ -185,6 +186,12 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
             Your account is private. Photos and reports you submit are public so your community can
             help.
           </p>
+          <p className="fine">
+            By continuing, you agree to our <Link href="/terms">Terms of use</Link>. Read our{" "}
+            <Link href="/privacy">Privacy notice</Link> to understand how your information is
+            handled.
+          </p>
+          <LegalLinks />
         </div>
       </section>
     </main>

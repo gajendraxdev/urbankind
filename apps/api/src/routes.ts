@@ -34,6 +34,7 @@ import { workflowRoutes } from "./modules/workflows.ts";
 import { aiReady, integrationSettings } from "./services/integration-settings.ts";
 import { putImage, removeImage } from "./services/storage.ts";
 import { ownedMedia } from "./services/media-records.ts";
+import { joinMission } from "./services/mission-signups.ts";
 
 const slugSchema = z
   .string()
@@ -444,42 +445,9 @@ export async function registerRoutes(app: FastifyInstance) {
   app.post("/missions/join", async (request, reply) => {
     const user = viewer(request);
     const body = z.object({ slug: slugSchema }).parse(request.body);
-    const found = await query<{ id: number; base_volunteers: number; volunteer_goal: number }>(
-      app.db,
-      sql`
-      SELECT id, base_volunteers, volunteer_goal FROM missions WHERE slug = ${body.slug} AND status='open' AND starts_at>now()
-    `,
+    return reply.data(
+      await joinMission(app.db, body.slug, { id: user.id, name: displayName(user) }),
     );
-    const mission = found[0];
-    if (!mission) throw notFound("That mission is not scheduled.");
-    const name = displayName(user);
-    const inserted = await app.db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT id FROM missions WHERE id=${mission.id} FOR UPDATE`);
-      const [count] = await query<{ n: number }>(
-        tx,
-        sql`SELECT COUNT(*)::int AS n FROM mission_signups WHERE mission_id=${mission.id}`,
-      );
-      if (Number(count.n) + Number(mission.base_volunteers) >= Number(mission.volunteer_goal))
-        throw conflict("This mission is full.");
-      return query(
-        tx,
-        sql`
-      INSERT INTO mission_signups (mission_id, user_id, display_name)
-      VALUES (${mission.id}, ${user.id}, ${name})
-      ON CONFLICT DO NOTHING
-      RETURNING mission_id
-    `,
-      );
-    });
-    const counted = await query<{ extra: number }>(
-      app.db,
-      sql`SELECT COUNT(*)::int AS extra FROM mission_signups WHERE mission_id = ${mission.id}`,
-    );
-    return reply.data({
-      added: inserted.length > 0,
-      volunteers: Number(mission.base_volunteers) + Number(counted[0]?.extra ?? 0),
-      goal: Number(mission.volunteer_goal),
-    });
   });
 
   app.get("/campaigns/:slug", async (request, reply) => {

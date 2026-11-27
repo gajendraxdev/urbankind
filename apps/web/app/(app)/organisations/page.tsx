@@ -15,6 +15,7 @@ export default async function Organisations({
     <>
       <DiscoveryScope />
       <PageHeading
+        module="connect"
         eyebrow="YOUR LOCAL CHANGEMAKERS"
         title="Good people. Shared purpose."
         description="Meet the NGOs, trusts and community groups turning care into action in communities near and far."

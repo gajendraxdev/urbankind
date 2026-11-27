@@ -5,7 +5,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { config } from "../config.ts";
 import { query } from "../domain.ts";
-import { badRequest, notFound } from "../errors.ts";
+import { badRequest, conflict, notFound } from "../errors.ts";
 import { ownedMedia } from "../services/media-records.ts";
 import { personalProfile, publicProfile } from "../services/profile-records.ts";
 import { requireViewer } from "./access.ts";
@@ -75,12 +75,25 @@ export async function profileRoutes(app: FastifyInstance) {
 
   app.patch("/me/profile", async (request, reply) => {
     const user = requireViewer(request);
-    const body = personalDetailsSchema.parse(request.body);
-    await app.db.transaction(async (tx) => {
+    const body = personalDetailsSchema
+      .extend({ expectedRevision: z.number().int().positive() })
+      .parse(request.body);
+    const updated = await app.db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(profiles)
+        .where(eq(profiles.userId, user.id))
+        .for("update");
+      if (!current) throw notFound("Account profile not found.");
+      if (current.revision !== body.expectedRevision)
+        throw conflict(
+          "Your profile changed since you opened this form. Reload the latest profile before saving; your changes have not been applied.",
+        );
       await ownedMedia({ db: tx }, user.id, body.avatar);
-      await tx
+      const [saved] = await tx
         .update(profiles)
         .set({
+          revision: current.revision + 1,
           bio: body.bio,
           avatarKey: body.avatar,
           skills: body.skills,
@@ -90,9 +103,11 @@ export async function profileRoutes(app: FastifyInstance) {
           showCommunity: body.showCommunity,
           links: body.links,
         })
-        .where(eq(profiles.userId, user.id));
+        .where(eq(profiles.userId, user.id))
+        .returning();
+      return saved;
     });
-    return reply.data({ saved: true });
+    return reply.data({ saved: true, profile: personalProfile(updated) });
   });
 
   app.get("/people/:publicId", async (request, reply) => {

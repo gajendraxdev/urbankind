@@ -5,6 +5,7 @@ import { EmptyState, IssueCard, PageHeading } from "@/components/ui";
 import type { Issue } from "@/lib/types";
 import { categories, categoryLabels } from "@urbankind/shared";
 import { useMemo, useState } from "react";
+import { CategoryIcon } from "./civic-icons";
 
 export function ExploreBoard({ issues }: { issues: Issue[] }) {
   const [category, setCategory] = useState("all");
@@ -33,6 +34,7 @@ export function ExploreBoard({ issues }: { issues: Issue[] }) {
   return (
     <>
       <PageHeading
+        icon="explore"
         eyebrow="YOUR CITY, IN FOCUS"
         title="A closer look at your neighbourhood."
         description="Find what needs attention, follow community progress and see where you can help."
@@ -78,7 +80,9 @@ export function ExploreBoard({ issues }: { issues: Issue[] }) {
             data-on={category === item}
             type="button"
             onClick={() => setCategory(item)}
+            aria-pressed={category === item}
           >
+            <CategoryIcon category={item} />
             {categoryLabels[item]}
           </button>
         ))}

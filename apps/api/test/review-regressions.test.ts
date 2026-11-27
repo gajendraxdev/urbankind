@@ -8,8 +8,16 @@ import { civicFixture } from "./helpers/fixture.ts";
 
 test("review regression boundaries", { timeout: 90000 }, async (t) => {
   const fixture = await civicFixture(t);
-  const { call, login, uploadImage, editOrganisation, reviewOrganisation, db, uploadRoot } =
-    fixture;
+  const {
+    call,
+    login,
+    uploadImage,
+    editOrganisation,
+    editProfile,
+    reviewOrganisation,
+    db,
+    uploadRoot,
+  } = fixture;
   const owner = await login("regression-owner@example.test");
   const reporter = await login("regression-reporter@example.test");
   const verifier = await login("regression-verifier@example.test");
@@ -60,6 +68,36 @@ test("review regression boundaries", { timeout: 90000 }, async (t) => {
       assert.ok(overPolicy.response.body.length < 2000);
     },
   );
+
+  await t.test("noise reports are classified, persisted and discoverable by category", async () => {
+    const { classify } = await import("../src/domain.ts");
+    assert.equal(classify("Loudspeaker noise continues late every evening").category, "noise");
+    const photo = await uploadImage(reporter);
+    const created = await call(
+      "POST",
+      "/issues",
+      {
+        title: "Loudspeaker noise beside the community square",
+        summary: "Loudspeaker noise continues late every evening beside the public square.",
+        category: "noise",
+        severity: "medium",
+        neighbourhood: "Central",
+        address: "Community square",
+        lat: 18.5204,
+        lng: 73.8567,
+        photo,
+      },
+      reporter,
+    );
+    assert.equal(created.status, 201, created.response.body);
+    const issueSlug = created.body.data.issue.slug;
+    const detail = await call("GET", `/issues/${issueSlug}`);
+    assert.equal(detail.body.data.issue.category, "noise");
+    assert.equal(detail.body.data.issue.categoryLabel, "Noise");
+    const nearby = await call("GET", "/issues/nearby?lat=18.5204&lng=73.8567&category=noise");
+    assert.equal(nearby.status, 200, nearby.response.body);
+    assert.ok(nearby.body.data.issues.some((issue: { slug: string }) => issue.slug === issueSlug));
+  });
 
   await t.test(
     "stale editors cannot overwrite a newer profile or silently rebase their revision",
@@ -230,7 +268,7 @@ test("review regression boundaries", { timeout: 90000 }, async (t) => {
         showCommunity: false,
         links: [],
       };
-      assert.equal((await call("PATCH", "/me/profile", profile, owner)).status, 200);
+      assert.equal((await editProfile(profile, owner)).status, 200);
       await db.execute(
         sql`UPDATE media SET created_at=now()-interval '8 days' WHERE key IN (${orphan},${avatar})`,
       );
@@ -253,11 +291,11 @@ test("review regression boundaries", { timeout: 90000 }, async (t) => {
       assert.equal(await cleanupUnusedMedia(db), 0);
       const [claimed] = await db.execute(sql`SELECT deleting FROM media WHERE key=${retry}`);
       assert.equal(claimed.deleting, true);
-      assert.equal(
-        (await call("PATCH", "/me/profile", { ...profile, avatar: retry }, owner)).status,
-        400,
-      );
+      assert.equal((await editProfile({ ...profile, avatar: retry }, owner)).status, 400);
       await rmdir(location);
+      await db.execute(
+        sql`UPDATE media SET cleanup_after=now()-interval '1 second' WHERE key=${retry}`,
+      );
       assert.equal(await cleanupUnusedMedia(db), 1);
     },
   );

@@ -173,6 +173,7 @@ export function OrganisationWorkspace() {
   return (
     <>
       <PageHeading
+        module="connect"
         eyebrow="ORGANISATION WORKSPACE"
         title="Make good things happen."
         description="Your people, your projects, your progress. A little more connected."

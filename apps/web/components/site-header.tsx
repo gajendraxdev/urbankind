@@ -4,6 +4,7 @@ import { useState } from "react";
 import { usePlatform } from "./provider";
 import { BrowsingLocation } from "./location-switcher";
 import { Brand } from "./ui";
+import { Icon } from "./icons";
 export function SiteHeader() {
   const [open, setOpen] = useState(false),
     { user } = usePlatform();
@@ -33,7 +34,7 @@ export function SiteHeader() {
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
-            ☰
+            <Icon name={open ? "close" : "menu"} />
           </button>
         </div>
       </div>

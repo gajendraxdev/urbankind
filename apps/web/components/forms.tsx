@@ -15,6 +15,7 @@ export function ActionForm({
   button = "Save changes",
   onSaved,
   redirect,
+  disabled = false,
 }: {
   title?: string;
   description?: string;
@@ -25,6 +26,7 @@ export function ActionForm({
   button?: string;
   onSaved?: (r: Record<string, unknown>) => void;
   redirect?: string;
+  disabled?: boolean;
 }) {
   const [busy, setBusy] = useState(false),
     [uploads, setUploads] = useState<Set<string>>(new Set()),
@@ -40,6 +42,7 @@ export function ActionForm({
   }
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (disabled || busy) return;
     if (uploadsRef.current.size) {
       setError(true);
       setMessage("Wait for your photo uploads to finish before saving.");
@@ -91,9 +94,9 @@ export function ActionForm({
             </div>
           </div>
         ) : null}
-        <fieldset disabled={busy} style={{ display: "contents" }}>
+        <fieldset disabled={busy || disabled} style={{ display: "contents" }}>
           {children}
-          <button type="submit" className="btn" disabled={busy || uploads.size > 0}>
+          <button type="submit" className="btn" disabled={busy || disabled || uploads.size > 0}>
             {busy ? "Saving…" : uploads.size ? "Uploading photos…" : button}
           </button>
         </fieldset>

@@ -4,6 +4,14 @@ import { cookies } from "next/headers";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  icons: {
+    icon: [
+      { url: "/urbankind-icon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   title: { default: "UrbanKind — Better cities, together.", template: "%s · UrbanKind" },
   description:
     "Report local issues, connect with community organisations, and turn shared care into visible change. Your city starts with you.",

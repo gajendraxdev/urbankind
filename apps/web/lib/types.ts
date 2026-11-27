@@ -58,6 +58,7 @@ export type Mission = {
   org: { slug: string; name: string; kind: string; kindLabel: string };
   issue: { slug: string; title: string } | null;
   campaign: { slug: string; title: string; simulated: boolean } | null;
+  campaigns: { slug: string; title: string; simulated: boolean }[];
 };
 
 export type Org = {

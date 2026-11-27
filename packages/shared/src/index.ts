@@ -16,6 +16,7 @@ export const categories = [
   "traffic",
   "sanitation",
   "safety",
+  "noise",
   "other",
 ] as const;
 
@@ -58,17 +59,18 @@ export const statusLabels: Record<Status, string> = {
 export const kindLabels = { trust: "Trust", ngo: "NGO", collective: "Collective" } as const;
 
 export const categoryLabels: Record<Category, string> = {
-  roads: "Roads",
+  roads: "Road damage",
   waste: "Waste",
-  water: "Water",
-  flooding: "Flooding",
-  lighting: "Lighting",
-  access: "Access",
-  pollution: "Pollution",
-  parks: "Parks",
+  water: "Water leakage",
+  flooding: "Waterlogging",
+  lighting: "Streetlights",
+  access: "Accessibility",
+  pollution: "Air pollution",
+  parks: "Public spaces",
   traffic: "Traffic",
   sanitation: "Sanitation",
-  safety: "Safety",
+  safety: "Public safety",
+  noise: "Noise",
   other: "Other",
 };
 

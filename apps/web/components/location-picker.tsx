@@ -143,7 +143,7 @@ export function LocationPicker({
                 aria-label="Close location picker"
                 onClick={close}
               >
-                ×
+                <Icon name="close" />
               </button>
             </div>
             <p className="kicker">GOOD THINGS START SOMEWHERE</p>

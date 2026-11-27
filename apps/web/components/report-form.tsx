@@ -1,7 +1,7 @@
 "use client";
 import { Select } from "@/components/select";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
@@ -21,6 +21,7 @@ import { PinPicker } from "./picker";
 import { PlaceSearch } from "./place-search";
 
 import { Icon } from "./icons";
+import { CategoryIcon } from "./civic-icons";
 
 import { IssueCard } from "./ui";
 
@@ -95,9 +96,15 @@ export function ReportForm() {
     [busy, setBusy] = useState(false),
     [guess, setGuess] = useState(""),
     [ai, setAi] = useState(false);
+  const [processingPhoto, setProcessingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const photoPending = useRef(false);
+  const photoVersion = useRef(0);
+  const photoInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let alive = true;
+    const startingPhotoVersion = photoVersion.current;
     const saved = sessionStorage.getItem("uk-report-draft");
     if (saved) {
       try {
@@ -123,7 +130,7 @@ export function ReportForm() {
     }
     draftPhoto("report")
       .then((blob) => {
-        if (alive && blob) setPhoto(blob);
+        if (alive && blob && photoVersion.current === startingPhotoVersion) setPhoto(blob);
       })
       .catch(() => {});
     api<{ ai: boolean }>("/integrations")
@@ -131,6 +138,7 @@ export function ReportForm() {
       .catch(() => {});
     return () => {
       alive = false;
+      photoVersion.current++;
     };
   }, []);
 
@@ -198,12 +206,26 @@ export function ReportForm() {
 
   async function choose(file?: File) {
     if (!file) return;
+    const version = ++photoVersion.current;
+    photoPending.current = true;
+    setProcessingPhoto(true);
+    setPhotoError("");
     setMessage("");
     try {
       if (file.size > 20000000) throw new Error("Choose a photo smaller than 20 MB.");
-      setPhoto(await compress(file));
+      const processed = await compress(file);
+      if (version === photoVersion.current) setPhoto(processed);
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not read the photo.");
+      if (version === photoVersion.current) {
+        const error = e instanceof Error ? e.message : "Could not read the photo.";
+        setPhotoError(error);
+        setMessage(error);
+      }
+    } finally {
+      if (version === photoVersion.current) {
+        photoPending.current = false;
+        setProcessingPhoto(false);
+      }
     }
   }
 
@@ -239,6 +261,14 @@ export function ReportForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setMessage("");
+    if (photoPending.current || photoError) {
+      setMessage(
+        photoPending.current
+          ? "Wait for your new photo to finish processing before sharing."
+          : "Choose another photo or discard the failed replacement before sharing.",
+      );
+      return;
+    }
     if (!photo) {
       setMessage("Add a photo so your community can see the issue.");
       return;
@@ -317,12 +347,36 @@ export function ReportForm() {
             <strong>{photo ? "Change your photo" : "Drop a little light on the problem."}</strong>
             <small>Choose a JPEG, PNG or WebP photo. We’ll resize it for you.</small>
             <input
+              ref={photoInput}
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => void choose(e.target.files?.[0])}
               aria-label="Photo of the issue"
+              disabled={busy || processingPhoto}
             />
           </label>
+          {processingPhoto ? (
+            <p className="fine" role="status">
+              Processing your new photo… Your previous photo is kept until it is ready.
+            </p>
+          ) : null}
+          {photoError ? (
+            <div className="banner bad" role="alert">
+              <p>{photoError}</p>
+              <button
+                type="button"
+                className="text-link"
+                disabled={busy}
+                onClick={() => {
+                  setPhotoError("");
+                  setMessage("");
+                  if (photoInput.current) photoInput.current.value = "";
+                }}
+              >
+                Discard failed photo selection
+              </button>
+            </div>
+          ) : null}
           {ai ? (
             <p className="fine">
               <Icon name="spark" /> Image analysis runs after submission. AI suggestions are always
@@ -461,7 +515,22 @@ export function ReportForm() {
           <div className="form-row">
             <label className="field">
               Category
-              <Select aria-label="Category" required value={category} onValueChange={setCategory}>
+              <Select
+                aria-label="Category"
+                required
+                value={category}
+                onValueChange={setCategory}
+                renderOption={(value, label) =>
+                  value ? (
+                    <span className="category-label">
+                      <CategoryIcon category={value} />
+                      {label}
+                    </span>
+                  ) : (
+                    label
+                  )
+                }
+              >
                 <option value="">Choose a category</option>
                 {categories.map((c) => (
                   <option key={c} value={c}>
@@ -505,12 +574,18 @@ export function ReportForm() {
               {message}
             </p>
           ) : null}
-          <button className="btn full" disabled={busy} style={{ marginTop: 20 }}>
-            {busy
-              ? "Sharing your report…"
-              : user
-                ? "Share with your community"
-                : "Save draft & create an account"}
+          <button
+            className="btn full"
+            disabled={busy || processingPhoto || !!photoError}
+            style={{ marginTop: 20 }}
+          >
+            {processingPhoto
+              ? "Processing your photo…"
+              : busy
+                ? "Sharing your report…"
+                : user
+                  ? "Share with your community"
+                  : "Save draft & create an account"}
           </button>
         </div>
       </form>

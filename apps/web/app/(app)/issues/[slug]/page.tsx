@@ -5,6 +5,7 @@ import { when } from "@/lib/format";
 import { api } from "@/lib/server-api";
 import type { Issue, Mission } from "@/lib/types";
 import Link from "next/link";
+import { CategoryIcon } from "@/components/civic-icons";
 
 export default async function IssuePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -22,7 +23,8 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
         <Link className="text-link" href="/explore">
           All community reports
         </Link>
-        <p className="kicker">
+        <p className="kicker category-label">
+          <CategoryIcon category={i.category} />
           {i.categoryLabel} · {i.neighbourhood}
         </p>
         <h1>{i.title}</h1>

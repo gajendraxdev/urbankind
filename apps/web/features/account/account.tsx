@@ -41,6 +41,7 @@ export function Account() {
   return (
     <>
       <PageHeading
+        icon="user"
         eyebrow="YOUR PERSONAL IMPACT"
         title="Good to have you here."
         description="Every report, every hour and every small act of care adds to your community."
@@ -190,6 +191,7 @@ export function Notifications() {
     <>
       <PageHeading
         eyebrow="KEEP IN TOUCH"
+        icon="bell"
         title="Your community, catching up."
         description="Updates that connect your small actions to what happens next."
         action={

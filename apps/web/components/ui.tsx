@@ -1,12 +1,14 @@
 import { when } from "@/lib/format";
 import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
-import { Icon } from "./icons";
+import { Icon, type IconName } from "./icons";
+import { CategoryIcon, ModuleIcon } from "./civic-icons";
+import { civicModules, type CivicModule } from "@/lib/iconography";
 
 export function Brand() {
   return (
     <Link className="brand" href="/" aria-label="UrbanKind home">
-      <img src="/logo.svg" alt="" width={34} height={34} />
+      <img src="/urbankind-icon.svg" alt="" width={38} height={38} />
       <strong>UrbanKind</strong>
     </Link>
   );
@@ -26,6 +28,7 @@ export function IssueCard({ issue }: { issue: Issue }) {
       {issue.photo ? <img src={issue.photo} alt="" /> : <span />}
       <span>
         <p className="meta">
+          <CategoryIcon category={issue.category} />
           {issue.categoryLabel} · {issue.neighbourhood}
           {issue.meters != null ? ` · ${issue.meters} m` : ""}
         </p>
@@ -55,7 +58,7 @@ export function MissionCard({ mission }: { mission: Mission }) {
         <h3>{mission.title}</h3>
         <p className="muted">{mission.org.name}</p>
         <div className="tile-meta">
-          <Icon name="flag" />
+          <Icon name="volunteer" />
           {when(mission.startsAt)}
         </div>
         <div className="meter">
@@ -92,16 +95,32 @@ export function PageHeading({
   title,
   description,
   action,
+  module,
+  icon,
 }: {
   eyebrow: string;
   title: string;
   description?: string;
   action?: React.ReactNode;
+  module?: CivicModule;
+  icon?: IconName;
 }) {
   return (
     <div className="page-heading">
       <div>
-        <p className="kicker">{eyebrow}</p>
+        <div className="heading-context">
+          {module ? (
+            <ModuleIcon module={module} />
+          ) : icon ? (
+            <span className="feature-icon">
+              <Icon name={icon} />
+            </span>
+          ) : null}
+          <p className="kicker">
+            {module ? <span className="module-name">{civicModules[module].name}</span> : null}
+            {eyebrow}
+          </p>
+        </div>
         <h1>{title}</h1>
         {description ? <p className="lede">{description}</p> : null}
       </div>
@@ -120,7 +139,7 @@ export function EmptyState({
   description: string;
   href?: string;
   label?: string;
-  icon?: string;
+  icon?: IconName;
 }) {
   return (
     <div className="empty-state">

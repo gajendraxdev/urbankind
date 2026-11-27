@@ -136,6 +136,346 @@ svg.icon {
   height: 21px;
   flex: none;
 }
+.category-icon,
+.module-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  vertical-align: middle;
+}
+.category-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #f0f3f2;
+  color: #5d6e69;
+}
+.category-icon .icon {
+  width: 19px;
+  height: 19px;
+}
+.category-icon[data-category="roads"],
+.category-icon[data-category="traffic"] {
+  background: #faf3eb;
+  color: #a96326;
+}
+.category-icon[data-category="waste"] {
+  background: #f0f5ec;
+  color: #58773c;
+}
+.category-icon[data-category="lighting"] {
+  background: #fbf6e9;
+  color: #936b08;
+}
+.category-icon[data-category="water"] {
+  background: #edf4ff;
+  color: #2670c9;
+}
+.category-icon[data-category="flooding"] {
+  background: #ebf7fa;
+  color: #147d98;
+}
+.category-icon[data-category="access"] {
+  background: #f4effb;
+  color: #8057b1;
+}
+.category-icon[data-category="parks"] {
+  background: #ecf5f0;
+  color: #277f60;
+}
+.category-icon[data-category="safety"] {
+  background: #fcefee;
+  color: #b84444;
+}
+.category-icon[data-category="noise"] {
+  background: #f5f0f7;
+  color: #876397;
+}
+.category-icon[data-category="pollution"] {
+  background: #eff3f6;
+  color: #577487;
+}
+.category-icon[data-category="sanitation"] {
+  background: #ebf6f5;
+  color: #28776e;
+}
+.category-label,
+.meta:has(.category-icon) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.category-label {
+  min-width: 0;
+}
+.meta:has(.category-icon) {
+  flex-wrap: wrap;
+}
+.chip:has(.category-icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px 6px 7px;
+}
+.chip .category-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+.module-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 17px;
+  background: #e8efda;
+  color: #5c7f26;
+}
+.module-icon .icon {
+  width: 28px;
+  height: 28px;
+  stroke-width: 2;
+}
+.module-icon[data-module="report"],
+.feature-city-report {
+  background: #dce8ff;
+  color: #325fb5;
+}
+.module-icon[data-module="pulse"] {
+  background: #e1ecd9;
+  color: #456a4c;
+}
+.module-icon[data-module="together"],
+.feature-fix-together {
+  background: #eee2fb;
+  color: #7850a6;
+}
+.module-icon[data-module="connect"],
+.feature-city-connect {
+  background: #f8e9d2;
+  color: #986c29;
+}
+.module-icon[data-module="give"] {
+  background: #f7e0e4;
+  color: #b75069;
+}
+.module-icon[data-module="impact"],
+.feature-city-impact {
+  background: #e5efcd;
+  color: #61852c;
+}
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 0 30px;
+}
+.module-link {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 16px;
+  text-align: center;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.module-link:hover {
+  border-color: #b9cbbd;
+  box-shadow: 0 6px 18px #173e3109;
+  transform: translateY(-2px);
+}
+.module-link > strong {
+  font-size: 16px;
+}
+.module-link > span:last-child {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.module-section-intro {
+  margin: 36px 0 20px;
+}
+.heading-context {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.page-heading .heading-context .kicker {
+  margin: 0;
+}
+.module-name {
+  display: block;
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+  margin-bottom: 4px;
+  color: var(--forest);
+}
+.impact-section-label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0 18px;
+  scroll-margin-top: 100px;
+}
+.bar-row .category-icon {
+  width: 26px;
+  height: 26px;
+}
+@media (max-width: 600px) {
+  .module-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .module-link {
+    padding: 18px 10px;
+  }
+  .module-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 15px;
+  }
+  .heading-context {
+    gap: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .module-link:hover {
+    transform: none;
+  }
+}
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  font-size: 13px;
+}
+.legal-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.app-legal {
+  border-top: 1px solid var(--line);
+  padding: 20px 0 0;
+  margin-top: 40px;
+  color: var(--muted);
+}
+.auth-box > .legal-links {
+  margin-top: 18px;
+  color: var(--muted);
+}
+.auth-box .fine a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.legal-page {
+  padding-top: 55px;
+  padding-bottom: 30px;
+}
+.legal-hero {
+  max-width: 760px;
+  padding-bottom: 36px;
+}
+.legal-hero > .feature-icon {
+  margin-bottom: 20px;
+}
+.legal-hero h1 {
+  margin: 12px 0 18px;
+}
+.legal-hero .fine {
+  margin-top: 16px;
+}
+.legal-layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  gap: 60px;
+  align-items: start;
+  border-top: 1px solid var(--line);
+  padding-top: 36px;
+}
+.legal-contents {
+  position: sticky;
+  top: 115px;
+}
+.legal-contents nav {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.legal-contents a {
+  color: var(--muted);
+}
+.legal-contents a:hover {
+  color: var(--forest);
+  text-decoration: underline;
+}
+.legal-content {
+  min-width: 0;
+  max-width: 760px;
+}
+.legal-content section {
+  margin-bottom: 38px;
+  scroll-margin-top: 115px;
+}
+.legal-content h2 {
+  font-size: 23px;
+  margin-bottom: 16px;
+}
+.legal-content p,
+.legal-content li {
+  font-size: 16px;
+  color: #45584f;
+  line-height: 1.85;
+}
+.legal-content p + p {
+  margin-top: 12px;
+}
+.legal-content ul {
+  padding-left: 22px;
+  margin: 0;
+}
+.legal-content li + li {
+  margin-top: 12px;
+}
+.legal-content a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--forest);
+  overflow-wrap: anywhere;
+}
+.legal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 25px;
+  border-top: 1px solid var(--line);
+  padding-top: 25px;
+  margin-top: 20px;
+}
+@media (max-width: 800px) {
+  .legal-page {
+    padding-top: 30px;
+  }
+  .legal-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 30px;
+  }
+  .legal-contents {
+    position: static;
+  }
+  .legal-contents nav {
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--paper);
+  }
+}
 .muted {
   color: var(--muted);
 }

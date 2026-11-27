@@ -74,6 +74,10 @@ The public site explains the purpose through typography, photographs and a clear
 
 ## Operational limits
 
+Personal profile edits use a revision counter and row lock, independently of optional basic onboarding fields. Stale edits fail with 409 rather than re-publishing an older visibility setting. The editor retains its own snapshot and offers explicit reload recovery. Mission signup lives in a typed transaction service; completion and signup coordinate on the same mission row, with eligibility checked after locking. Mission queries aggregate the one-to-many campaign relationship, retaining all campaigns without multiplying mission rows or volunteer totals. Media cleanup claims include a five-minute retry lease to prevent persistent deletion failures from occupying every batch. Report photo decoding is tracked separately from submission; pending or failed replacement selections block sharing, while preserving the previous image until success or explicit discard.
+
+Account normalisation remains separate planned work: `profiles.user_id` is still the existing email-based internal identifier. Introducing UUID accounts, login identities and a dedicated users table requires a separate migration of all ownership/session references; it is intentionally excluded from this bug-fix release.
+
 Campaigns are simulations, not payment processing. Organisation review is manual. Geography falls back to approximate map areas when Google is unavailable; no administrative-boundary accuracy is claimed. Rate limiting is per API process; a multi-instance deployment should add a shared gateway or datastore limiter. Maps fall back to OpenStreetMap when Google is not configured or fails to load. No government integrations or automatic physical-world verification are claimed.
 
 ## Release delivery

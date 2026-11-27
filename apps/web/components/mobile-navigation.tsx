@@ -3,12 +3,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePlatform } from "./provider";
-import { Icon } from "./icons";
+import { Icon, type IconName } from "./icons";
 
 export function MobileNavigation({
   items,
 }: {
-  items: readonly (readonly [string, string, string])[];
+  items: readonly (readonly [string, string, IconName])[];
 }) {
   const { user } = usePlatform(),
     [open, setOpen] = useState(false),
@@ -57,7 +57,7 @@ export function MobileNavigation({
                 aria-label="Close navigation"
                 onClick={close}
               >
-                ×
+                <Icon name="close" />
               </button>
             </div>
             <nav aria-label="All sections">

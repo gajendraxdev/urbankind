@@ -25,7 +25,9 @@ export default async function Support({
     api<{ missions: Mission[] }>(`/missions${scope}`),
     api<{ requests: ResourceRequest[] }>(`/resource-requests${scope}`),
   ]);
-  const slugs = [...new Set(missions.map((m) => m.campaign?.slug).filter((s): s is string => !!s))];
+  const slugs = [
+    ...new Set(missions.flatMap((mission) => mission.campaigns.map((campaign) => campaign.slug))),
+  ];
   const campaigns = (
     await Promise.all(
       slugs.map((s) => api<{ campaign: Campaign }>(`/campaigns/${s}`).catch(() => null)),
@@ -35,6 +37,7 @@ export default async function Support({
     <>
       <DiscoveryScope />
       <PageHeading
+        module="give"
         eyebrow="GIVE WHAT YOU CAN"
         title="There’s more than one way to help."
         description="A little time, a useful skill, a pair of gloves. Whatever you can bring, there’s a community that could use it."

@@ -9,6 +9,7 @@ import { api } from "@/lib/server-api";
 import type { HomePayload } from "@/lib/types";
 
 import Link from "next/link";
+import { ModuleLinks } from "@/components/civic-icons";
 
 export default async function CityPage() {
   const home = await api<HomePayload>("/home");
@@ -16,6 +17,7 @@ export default async function CityPage() {
   return (
     <>
       <PageHeading
+        icon="home"
         eyebrow={`${home.city.toUpperCase()} · YOUR COMMUNITY`}
         title="A little care goes a long way."
         description="See what needs attention, find people who care, and be part of what changes next."
@@ -28,16 +30,18 @@ export default async function CityPage() {
       />
 
       <div className="stat-cards">
-        {[
-          ["/explore", "Issues reported", home.stats.issues, "pin"],
-          ["/explore", "Verified resolutions", home.stats.resolved, "check"],
-          ["/missions", "Volunteer registrations", home.stats.volunteers, "community"],
-          ["/organisations", "Verified organisations", home.stats.organisations, "building"],
-        ].map(([href, label, n, icon]) => (
+        {(
+          [
+            ["/explore", "Issues reported", home.stats.issues, "report"],
+            ["/explore", "Verified resolutions", home.stats.resolved, "impact"],
+            ["/missions", "Volunteer registrations", home.stats.volunteers, "volunteer"],
+            ["/organisations", "Verified organisations", home.stats.organisations, "building"],
+          ] as const
+        ).map(([href, label, n, icon]) => (
           <Link key={String(label)} href={String(href)}>
             <span className="stat-top">
               {label}
-              <Icon name={String(icon)} />
+              <Icon name={icon} />
             </span>
             <strong>{n}</strong>
             <small>Community activity</small>
@@ -45,6 +49,7 @@ export default async function CityPage() {
         ))}
       </div>
 
+      <ModuleLinks />
       <div className="welcome-banner">
         <div className="welcome-copy">
           <p className="kicker">EVERY SMALL ACTION ADDS UP</p>

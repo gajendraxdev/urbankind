@@ -54,7 +54,7 @@ test(
   "profile publication, organisation editing and identity review boundaries",
   { timeout: 90000 },
   async (t) => {
-    const { call, login, db, app, uploadImage, editOrganisation, reviewOrganisation } =
+    const { call, login, db, app, uploadImage, editOrganisation, editProfile, reviewOrganisation } =
       await civicFixture(t);
     const owner = await login("profile-owner@example.test");
     const outsider = await login("profile-outsider@example.test");
@@ -72,15 +72,15 @@ test(
         assert.equal(me.body.data.user.profile.visibility, "private");
         assert.equal(me.response.headers["cache-control"], "private,no-store");
         assert.equal((await call("GET", publicPath)).status, 404);
-        assert.equal((await call("PATCH", "/me/profile", details)).status, 401);
+        assert.equal((await editProfile(details)).status, 401);
       },
     );
 
     await t.test("avatar ownership and publication are enforced by the media API", async () => {
       avatar = await uploadImage(owner);
-      const foreign = await call("PATCH", "/me/profile", { ...details, avatar }, outsider);
+      const foreign = await editProfile({ ...details, avatar }, outsider);
       assert.equal(foreign.status, 400);
-      assert.equal((await call("PATCH", "/me/profile", { ...details, avatar }, owner)).status, 200);
+      assert.equal((await editProfile({ ...details, avatar }, owner)).status, 200);
       assert.equal((await app.inject({ method: "GET", url: `/media/${avatar}` })).statusCode, 404);
       assert.equal(
         (await app.inject({ method: "GET", url: `/uploads/${avatar}` })).statusCode,
@@ -116,8 +116,7 @@ test(
           200,
         );
         assert.equal(
-          (await call("PATCH", "/me/profile", { ...details, avatar, visibility: "public" }, owner))
-            .status,
+          (await editProfile({ ...details, avatar, visibility: "public" }, owner)).status,
           200,
         );
         const result = await call("GET", publicPath);
@@ -150,16 +149,11 @@ test(
           (await app.inject({ method: "GET", url: `/uploads/${avatar}` })).statusCode,
           200,
         );
-        await call(
-          "PATCH",
-          "/me/profile",
-          { ...details, avatar, visibility: "public", showCommunity: true },
-          owner,
-        );
+        await editProfile({ ...details, avatar, visibility: "public", showCommunity: true }, owner);
         const community = (await call("GET", publicPath)).body.data.profile.community;
         assert.deepEqual(Object.keys(community).sort(), ["name", "region", "country"].sort());
         assert.equal(community.name, "Mumbai");
-        await call("PATCH", "/me/profile", { ...details, avatar }, owner);
+        await editProfile({ ...details, avatar }, owner);
         assert.equal((await call("GET", publicPath)).status, 404);
         assert.equal(
           (await app.inject({ method: "GET", url: `/media/${avatar}` })).statusCode,
@@ -180,10 +174,7 @@ test(
         { visibility: "official" },
         { admin: true },
       ])
-        assert.equal(
-          (await call("PATCH", "/me/profile", { ...details, ...change }, owner)).status,
-          400,
-        );
+        assert.equal((await editProfile({ ...details, ...change }, owner)).status, 400);
       const saved = (await call("GET", "/me", undefined, owner)).body.data.user;
       assert.equal(saved.admin, false);
       assert.equal(saved.profile.bio, details.bio);

@@ -2,6 +2,7 @@ import { EmptyState, PageHeading } from "@/components/ui";
 import { api } from "@/lib/server-api";
 import type { HomePayload } from "@/lib/types";
 import { categoryLabels, statusLabels, type Category, type Status } from "@urbankind/shared";
+import { CategoryIcon, ModuleIcon } from "@/components/civic-icons";
 type Entry = { label: string; count: number };
 type Insights = {
   city: string;
@@ -15,10 +16,18 @@ export default async function Intelligence() {
   return (
     <>
       <PageHeading
+        module="pulse"
         eyebrow={`${data.city.toUpperCase()} · CITY INSIGHTS`}
         title="A clearer picture of your city."
         description="Patterns in what your community has shared. Demo activity is excluded from every chart and total."
       />
+      <div className="impact-section-label" id="verified-impact">
+        <ModuleIcon module="impact" />
+        <div>
+          <strong>CityImpact</strong>
+          <p className="muted">Community activity and verified change</p>
+        </div>
+      </div>
       <div className="stat-cards">
         <div>
           <span className="stat-top">Reports shared</span>
@@ -51,6 +60,7 @@ export default async function Intelligence() {
             title="What needs attention"
             entries={data.category.map((e) => ({
               ...e,
+              category: e.label,
               label: categoryLabels[e.label as Category] ?? e.label,
             }))}
           />
@@ -72,7 +82,7 @@ export default async function Intelligence() {
     </>
   );
 }
-function Bars({ title, entries }: { title: string; entries: Entry[] }) {
+function Bars({ title, entries }: { title: string; entries: (Entry & { category?: string })[] }) {
   const max = Math.max(1, ...entries.map((e) => e.count));
   return (
     <section className="panel">
@@ -80,7 +90,10 @@ function Bars({ title, entries }: { title: string; entries: Entry[] }) {
       <div style={{ marginTop: 25 }}>
         {entries.map((e) => (
           <div className="bar-row" key={e.label}>
-            <span>{e.label}</span>
+            <span className="category-label">
+              {e.category ? <CategoryIcon category={e.category} /> : null}
+              {e.label}
+            </span>
             <span className="meter">
               <span style={{ width: `${(e.count / max) * 100}%` }} />
             </span>

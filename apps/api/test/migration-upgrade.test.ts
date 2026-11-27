@@ -39,18 +39,22 @@ test("review migrations preserve existing identity, verification history and civ
       if (statement.trim())
         await db.execute(sql.raw(statement.replaceAll('"public".', `"${schema.name}".`)));
   const [upgraded] = await db.execute(
-    sql`SELECT public_id,visibility FROM profiles WHERE user_id='legacy@example.test'`,
+    sql`SELECT public_id,visibility,revision FROM profiles WHERE user_id='legacy@example.test'`,
   );
   assert.equal(upgraded.public_id, original.public_id);
   assert.equal(upgraded.visibility, "private");
+  assert.equal(upgraded.revision, 1);
   const [organisation] = await db.execute(
     sql`SELECT profile_revision,review_revision FROM organisations WHERE slug='legacy-collective'`,
   );
   assert.equal(organisation.profile_revision, 1);
   assert.equal(organisation.review_revision, 0);
-  const [image] = await db.execute(sql`SELECT retained,deleting FROM media WHERE key=${key}`);
+  const [image] = await db.execute(
+    sql`SELECT retained,deleting,cleanup_after FROM media WHERE key=${key}`,
+  );
   assert.equal(image.retained, true);
   assert.equal(image.deleting, false);
+  assert.ok(image.cleanup_after);
   await db.execute(
     sql`INSERT INTO resolution_verifications(issue_id,user_id,round,note) VALUES(${Number(issue.id)},'verifier@example.test',2,'A second independent verification after reopening.')`,
   );

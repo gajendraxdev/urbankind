@@ -24,6 +24,7 @@ export function OrganisationRegistration() {
   return (
     <>
       <PageHeading
+        module="connect"
         eyebrow="FOR ORGANISATIONS"
         title="Bring your purpose to the city."
         description="Create a public home for your work, connect with volunteers and make your impact visible."

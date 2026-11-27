@@ -81,6 +81,7 @@ const TITLES: Record<Category, string> = {
   parks: "A park that needs care",
   water: "A water or sewage problem",
   pollution: "Pollution at this spot",
+  noise: "Disruptive noise in the neighbourhood",
   sanitation: "A sanitation problem",
   traffic: "A junction that is hard to cross",
   safety: "A place that feels unsafe",
@@ -140,6 +141,11 @@ const RULES: { category: Category; severity: Severity; words: string[] }[] = [
     category: "sanitation",
     severity: "medium",
     words: ["toilet", "open drain", "stagnant", "public toilet"],
+  },
+  {
+    category: "noise",
+    severity: "medium",
+    words: ["noise", "loud music", "loudspeaker", "honking"],
   },
   {
     category: "traffic",
@@ -237,11 +243,15 @@ SELECT m.slug, m.title, m.summary, m.neighbourhood, m.address,
        m.photo_url, m.safety, m.bring, m.city_slug, m.status, m.demo,
        o.slug AS org_slug, o.name AS org_name, o.kind AS org_kind,
        i.slug AS issue_slug, i.title AS issue_title,
-       c.slug AS campaign_slug, c.title AS campaign_title, c.simulated AS campaign_simulated
+       c.campaigns
 FROM missions m
 JOIN organisations o ON o.id = m.org_id
 LEFT JOIN issues i ON i.id = m.issue_id
-LEFT JOIN campaigns c ON c.mission_id = m.id
+LEFT JOIN LATERAL (
+  SELECT COALESCE(jsonb_agg(jsonb_build_object('slug',slug,'title',title,'simulated',simulated)
+    ORDER BY created_at DESC,id DESC),'[]'::jsonb) AS campaigns
+  FROM campaigns WHERE mission_id=m.id
+) c ON true
 LEFT JOIN (
   SELECT mission_id, COUNT(*)::int AS signups
   FROM mission_signups
@@ -285,6 +295,11 @@ export function issueFromRow(row: IssueRow) {
 
 export function missionFromRow(row: IssueRow) {
   const kind = String(row.org_kind);
+  const campaigns = (Array.isArray(row.campaigns) ? row.campaigns : []).map((campaign) => ({
+    slug: String(campaign.slug),
+    title: String(campaign.title),
+    simulated: campaign.simulated !== false,
+  }));
   return {
     slug: String(row.slug),
     title: String(row.title),
@@ -306,13 +321,8 @@ export function missionFromRow(row: IssueRow) {
       kindLabel: kindLabels[kind as keyof typeof kindLabels] ?? kind,
     },
     issue: row.issue_slug ? { slug: String(row.issue_slug), title: String(row.issue_title) } : null,
-    campaign: row.campaign_slug
-      ? {
-          slug: String(row.campaign_slug),
-          title: String(row.campaign_title),
-          simulated: row.campaign_simulated !== false,
-        }
-      : null,
+    campaigns,
+    campaign: campaigns[0] ?? null,
     city: String(row.city_slug),
     status: String(row.status),
     demo: row.demo === true,

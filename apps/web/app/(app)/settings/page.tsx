@@ -4,6 +4,7 @@ export default function Settings() {
   return (
     <>
       <PageHeading
+        icon="settings"
         eyebrow="MAKE YOURSELF AT HOME"
         title="Your preferences. Your community."
         description="Update your profile and choose where your next good thing begins."

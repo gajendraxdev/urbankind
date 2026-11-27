@@ -34,6 +34,10 @@ The active OpenAI and R2 mocks are hand-written contract subsets based on offici
 
 ## Browser checks
 
+The second review adds `review-safety.test.ts` to the existing isolated suite. It proves stale public-profile snapshots cannot undo a newer private setting, concurrent profile saves conflict, multiple campaigns preserve one mission row and correct signup totals, and a signup actually waiting on another database session's row lock is rejected after completion. Cleanup tests hold three permanently failing file deletions ahead of a fourth eligible image, verify the fourth progresses, then make the failed images retryable and verify recovery. Upgrade tests check the additive profile revision and cleanup schedule defaults on pre-existing records.
+
+Browser checks with disposable accounts and synthetic photos confirmed: submit and file controls are disabled during photo processing; an invalid replacement preserves the old preview and blocks sharing; explicit discard restores submission; an old public-profile tab receives a visible conflict after another tab makes it private; and explicit reload restores the saved private settings and clears stale edits. No report was submitted to production. The fixture schema and owned files were removed afterward.
+
 Check desktop, 850px tablet and 390px mobile widths. Verify the custom picker search, map/coordinate fallback, permission-denial message, Escape/focus return, persistent location, optional onboarding and Everywhere discovery; confirm headers/content share inner edges at 1920px and grids have no staggered panel margin; navigation remains available; signup returns through onboarding; report steps remain in reading order; organisation forms surface API permission errors; and empty/unavailable states are understandable. Real Google consent, email delivery, Google Maps billing/key restrictions and S3 connectivity require configured accounts and remain separate live acceptance checks.
 
 ## Location and layout verification — 26 November 2026

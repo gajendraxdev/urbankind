@@ -98,7 +98,11 @@ export const personalDetailsSchema = z
   })
   .strict();
 export type PersonalDetails = z.infer<typeof personalDetailsSchema>;
-export type PersonalProfile = PersonalDetails & { publicId: string; avatarUrl: string | null };
+export type PersonalProfile = PersonalDetails & {
+  publicId: string;
+  avatarUrl: string | null;
+  revision: number;
+};
 export type PublicProfile = {
   publicId: string;
   name: string;

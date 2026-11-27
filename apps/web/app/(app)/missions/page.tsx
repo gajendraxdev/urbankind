@@ -14,6 +14,7 @@ export default async function Missions({
     <>
       <DiscoveryScope />
       <PageHeading
+        module="together"
         eyebrow="VOLUNTEER MISSIONS"
         title="A little of your time. A lot of good."
         description="Find a cause that feels close to home. Show up, bring your skills, and leave your neighbourhood a little better."

@@ -6,16 +6,8 @@ import { usePlatform } from "./provider";
 import { BrowsingLocation } from "./location-switcher";
 import { Brand } from "./ui";
 import { MobileNavigation } from "./mobile-navigation";
-const navigation = [
-  ["/city", "Overview", "home"],
-  ["/explore", "Explore places", "map"],
-  ["/report", "Report an issue", "plus"],
-  ["/feed", "Community", "community"],
-  ["/missions", "Volunteer missions", "flag"],
-  ["/organisations", "Organisations", "building"],
-  ["/support", "Support a cause", "heart"],
-  ["/intelligence", "City insights", "chart"],
-] as const;
+import { mainNavigation as navigation, mobileTabs } from "@/lib/iconography";
+import { LegalLinks } from "./legal-links";
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname(),
     { user, location } = usePlatform(),
@@ -124,15 +116,12 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
           {children}
+          <div className="app-legal">
+            <LegalLinks />
+          </div>
         </main>
         <nav className="tabs" aria-label="Mobile navigation">
-          {[
-            ["/city", "Home", "home"],
-            ["/explore", "Explore", "map"],
-            ["/report", "Report", "plus"],
-            ["/feed", "Community", "community"],
-            ["/you", "You", "user"],
-          ].map(([href, label, icon]) => (
+          {mobileTabs.map(([href, label, icon]) => (
             <Link key={href} href={href} data-active={active(href)}>
               <span className={href === "/report" ? "tab-plus" : ""}>
                 <Icon name={icon} />

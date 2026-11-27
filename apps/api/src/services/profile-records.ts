@@ -22,6 +22,7 @@ export function personalProfile(row: ProfileRow): PersonalProfile {
       links: row.links,
     }),
     publicId: row.publicId,
+    revision: row.revision,
     avatarUrl: avatarUrl(row.avatarKey),
   };
 }

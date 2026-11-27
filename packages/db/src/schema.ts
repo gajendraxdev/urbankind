@@ -206,6 +206,7 @@ export const loginCodes = pgTable("login_codes", {
 
 export const profiles = pgTable("profiles", {
   userId: text("user_id").primaryKey(),
+  revision: integer("revision").notNull().default(1),
   publicId: uuid("public_id").notNull().defaultRandom().unique(),
   bio: text("bio").notNull().default(""),
   avatarKey: text("avatar_key").notNull().default(""),
@@ -246,6 +247,9 @@ export const organisationMembers = pgTable(
 );
 export const media = pgTable("media", {
   key: text("key").primaryKey(),
+  cleanupAfter: timestamp("cleanup_after", { withTimezone: true, mode: "date" })
+    .notNull()
+    .defaultNow(),
   deleting: boolean("deleting").notNull().default(false),
   retained: boolean("retained").notNull().default(false),
   ownerId: text("owner_id").notNull(),

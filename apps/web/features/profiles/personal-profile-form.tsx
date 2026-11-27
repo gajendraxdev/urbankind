@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
-import { availabilityLabels } from "@urbankind/shared";
+import { useState } from "react";
+import { availabilityLabels, type PersonalProfile } from "@urbankind/shared";
+import { api } from "@/lib/api";
+import type { Me } from "@/lib/types";
 import { ActionForm, TextArea, TextField, UploadField } from "@/components/forms";
 import { Select } from "@/components/select";
 import { usePlatform } from "@/components/provider";
@@ -10,23 +13,76 @@ import { linksFromForm, listFromText } from "./form-data";
 export function PersonalProfileForm() {
   const { user, refresh } = usePlatform();
   if (!user) return null;
-  const profile = user.profile;
+  return <PersonalProfileEditor key={user.id} initialProfile={user.profile} refresh={refresh} />;
+}
+
+function PersonalProfileEditor({
+  initialProfile,
+  refresh,
+}: {
+  initialProfile: PersonalProfile;
+  refresh: () => Promise<void>;
+}) {
+  const [profile, setProfile] = useState(initialProfile);
+  const [version, setVersion] = useState(0);
+  const [reloading, setReloading] = useState(false);
+  const [reloadError, setReloadError] = useState("");
+  async function reloadLatest() {
+    setReloading(true);
+    setReloadError("");
+    try {
+      const current = await api<Me>("/me");
+      if (!current.user) throw new Error("Sign in again before reloading your profile.");
+      setProfile(current.user.profile);
+      setVersion((value) => value + 1);
+      void refresh();
+    } catch (error) {
+      setReloadError(error instanceof Error ? error.message : "Could not reload your profile.");
+    } finally {
+      setReloading(false);
+    }
+  }
   return (
     <ActionForm
+      key={version}
+      disabled={reloading}
       path="/me/profile"
       method="PATCH"
       title="A little more about you."
       description="These details are optional. You decide when to publish your profile."
       button="Save profile details"
-      onSaved={() => void refresh()}
+      onSaved={(result) => {
+        setProfile(result.profile as PersonalProfile);
+        void refresh();
+      }}
       encode={(form) => ({
         ...Object.fromEntries(form),
+        expectedRevision: profile.revision,
         skills: listFromText(form.get("skills")),
         languages: listFromText(form.get("languages")),
         showCommunity: form.get("showCommunity") === "on",
         links: linksFromForm(form),
       })}
     >
+      <div className="form-stack">
+        <p className="fine">
+          Edits from another tab are protected. Reloading replaces the edits in this form with your
+          latest saved profile.
+        </p>
+        <button
+          type="button"
+          className="text-link"
+          disabled={reloading}
+          onClick={() => void reloadLatest()}
+        >
+          {reloading ? "Reloading…" : "Reload latest profile"}
+        </button>
+        {reloadError ? (
+          <p className="banner bad" role="alert">
+            {reloadError}
+          </p>
+        ) : null}
+      </div>
       <UploadField name="avatar" label="Profile photo" defaultValue={profile.avatar} />
       <TextArea
         name="bio"

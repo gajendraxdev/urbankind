@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Icon } from "./icons";
 import { SiteHeader } from "./site-header";
 import { Brand, MissionCard } from "./ui";
+import { ModuleIcon, ModuleLinks } from "./civic-icons";
+import { LegalLinks } from "./legal-links";
 export function Landing({ home }: { home: HomePayload | null; campaign?: unknown }) {
   return (
     <>
@@ -87,37 +89,42 @@ export function Landing({ home }: { home: HomePayload | null; campaign?: unknown
             </p>
           </div>
           <div className="how-grid">
-            {[
+            {(
               [
-                "pin",
-                "Notice something?",
-                "A broken footpath, an overflowing bin, a park that needs care. A photo and a pin give it a place to be heard.",
-              ],
-              [
-                "community",
-                "Find your people.",
-                "Connect with neighbours and local organisations who care about the same places you do.",
-              ],
-              [
-                "flag",
-                "Make change happen.",
-                "Join a mission, share your skills, or bring what’s needed. Community action starts with showing up.",
-              ],
-              [
-                "check",
-                "See the difference.",
-                "Follow progress, review before-and-after evidence, and help independently verify what changed.",
-              ],
-            ].map(([icon, title, body]) => (
+                [
+                  "report",
+                  "Notice something?",
+                  "A broken footpath, an overflowing bin, a park that needs care. A photo and a pin give it a place to be heard.",
+                ],
+                [
+                  "connect",
+                  "Find your people.",
+                  "Connect with neighbours and local organisations who care about the same places you do.",
+                ],
+                [
+                  "together",
+                  "Make change happen.",
+                  "Join a mission, share your skills, or bring what’s needed. Community action starts with showing up.",
+                ],
+                [
+                  "impact",
+                  "See the difference.",
+                  "Follow progress, review before-and-after evidence, and help independently verify what changed.",
+                ],
+              ] as const
+            ).map(([module, title, body]) => (
               <article className="how-item" key={title}>
-                <span className={`feature-icon feature-${icon}`}>
-                  <Icon name={icon} />
-                </span>
+                <ModuleIcon module={module} />
                 <h3>{title}</h3>
                 <p>{body}</p>
               </article>
             ))}
           </div>
+          <div className="module-section-intro">
+            <h3>Six ways to make a difference.</h3>
+            <p className="muted">From the first report to visible community progress.</p>
+          </div>
+          <ModuleLinks />
         </section>
         <section className="marketing-wrap marketing-section">
           <div className="discovery-story">
@@ -250,6 +257,7 @@ export function Landing({ home }: { home: HomePayload | null; campaign?: unknown
           An independent civic impact network. Community reports are not official municipal
           complaints. Give your time, share your skills and help communities move forward.
         </p>
+        <LegalLinks />
         <small>
           © {new Date().getFullYear()} UrbanKind. A little more kind, a little more urban.
         </small>

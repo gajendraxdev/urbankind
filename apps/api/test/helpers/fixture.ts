@@ -117,6 +117,15 @@ export async function civicFixture(
       cookie,
     );
   }
+  async function editProfile(changes: Record<string, unknown>, cookie?: string) {
+    const snapshot = cookie ? await call("GET", "/me", undefined, cookie) : null;
+    return call(
+      "PATCH",
+      "/me/profile",
+      { expectedRevision: snapshot?.body.data?.user?.profile.revision ?? 1, ...changes },
+      cookie,
+    );
+  }
   async function reviewOrganisation(
     slug: string,
     changes: Record<string, unknown>,
@@ -140,6 +149,7 @@ export async function civicFixture(
     login,
     uploadImage,
     editOrganisation,
+    editProfile,
     reviewOrganisation,
     uploadRoot: upload,
   };

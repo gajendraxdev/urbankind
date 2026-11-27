@@ -35,6 +35,7 @@ export function Select({
   name,
   required,
   disabled,
+  renderOption,
   "aria-label": label,
 }: {
   children: ReactNode;
@@ -44,6 +45,7 @@ export function Select({
   name?: string;
   required?: boolean;
   disabled?: boolean;
+  renderOption?: (value: string, label: string) => ReactNode;
   "aria-label": string;
 }) {
   const options = Children.toArray(children)
@@ -234,7 +236,12 @@ export function Select({
           if (!menu.current?.contains(event.relatedTarget)) setOpen(false);
         }}
       >
-        <span>{options[selectedIndex]?.label ?? "Choose an option"}</span>
+        <span>
+          {selectedIndex >= 0
+            ? (renderOption?.(selectedValue, options[selectedIndex].label) ??
+              options[selectedIndex].label)
+            : "Choose an option"}
+        </span>
         <Icon name="chevron" className="select-chevron" />
       </button>
       <select
@@ -290,7 +297,7 @@ export function Select({
                   choose(index);
                 }}
               >
-                <span>{option.label}</span>
+                <span>{renderOption?.(option.value, option.label) ?? option.label}</span>
                 {option.value === selectedValue ? <Icon name="check" /> : null}
               </div>
             ))}

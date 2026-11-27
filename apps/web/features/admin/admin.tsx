@@ -50,6 +50,7 @@ export function Admin() {
   return (
     <>
       <PageHeading
+        icon="shield"
         eyebrow="PLATFORM ADMINISTRATION"
         title="Keep the community in good hands."
         description="Review organisation identities, moderate reports and keep a clear record of decisions."
