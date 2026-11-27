@@ -42,6 +42,7 @@ export const organisations = pgTable("organisations", {
   ownerId: text("owner_id").references(() => profiles.userId),
   verificationStatus: text("verification_status").notNull().default("unverified"),
   profileRevision: integer("profile_revision").notNull().default(1),
+  teamRevision: integer("team_revision").notNull().default(1),
   reviewRevision: integer("review_revision").notNull().default(0),
   registrationNumber: text("registration_number"),
   verificationNote: text("verification_note"),
@@ -128,6 +129,9 @@ export const missions = pgTable(
     bring: text("bring").notNull(),
     citySlug: text("city_slug").notNull().default("pune"),
     status: text("status").notNull().default("open"),
+    revision: integer("revision").notNull().default(1),
+    outcomeNote: text("outcome_note"),
+    completionPhoto: text("completion_photo"),
     demo: boolean("demo").notNull().default(false),
     createdAt: createdAt(),
   },
@@ -353,6 +357,8 @@ export const resourceRequests = pgTable("resource_requests", {
   description: text("description").notNull(),
   quantity: integer("quantity").notNull(),
   unit: text("unit").notNull(),
+  status: text("status").notNull().default("open"),
+  revision: integer("revision").notNull().default(1),
   createdAt: createdAt(),
 });
 export const resourcePledges = pgTable(
@@ -364,7 +370,27 @@ export const resourcePledges = pgTable(
     userId: text("user_id").notNull(),
     quantity: integer("quantity").notNull(),
     note: text("note").notNull(),
+    status: text("status").notNull().default("pledged"),
+    revision: integer("revision").notNull().default(1),
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.requestId, t.userId] })],
+);
+
+export const privacyRequests = pgTable(
+  "privacy_requests",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.userId),
+    kind: text("kind").notNull(),
+    note: text("note").notNull(),
+    status: text("status").notNull().default("open"),
+    response: text("response"),
+    revision: integer("revision").notNull().default(1),
+    createdAt: createdAt(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("privacy_requests_status_id_idx").on(t.status, t.id)],
 );

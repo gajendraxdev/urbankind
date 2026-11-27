@@ -96,3 +96,4 @@ export const homeStatsSchema = z.object({
 export type HomeStats = z.infer<typeof homeStatsSchema>;
 
 export * from "./authority.ts";
+export * from "./issue-actions.ts";
