@@ -12,6 +12,7 @@ export type ResourceRequest = {
   pledged: number;
   org_slug: string;
   org_name: string;
+  demo?: boolean;
 };
 export function ResourceCard({ request: r }: { request: ResourceRequest }) {
   const remaining = r.quantity - r.pledged;
@@ -34,7 +35,9 @@ export function ResourceCard({ request: r }: { request: ResourceRequest }) {
         </span>
         <strong>{remaining} still needed</strong>
       </div>
-      {remaining > 0 ? (
+      {r.demo ? (
+        <p className="banner">Demo request · No real materials or skills are being requested.</p>
+      ) : remaining > 0 ? (
         <ActionForm
           path={`/resource-requests/${r.id}/pledge`}
           button="Make a pledge"

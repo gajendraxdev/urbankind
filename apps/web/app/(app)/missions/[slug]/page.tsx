@@ -68,6 +68,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
             </Link>
           ) : null}
           <PlaceMap
+            illustrative={m.demo}
             lat={m.lat}
             lng={m.lng}
             address={`${m.address}, ${m.neighbourhood}`}
@@ -86,7 +87,11 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
           <div className="meter">
             <span style={{ width: `${Math.min(100, (m.volunteers / m.goal) * 100)}%` }} />
           </div>
-          {viewer.joined ? (
+          {m.demo ? (
+            <p className="banner">
+              Demo event · This fictional mission does not accept registrations.
+            </p>
+          ) : viewer.joined ? (
             <p className="banner">You’re on the list. Thank you for showing up.</p>
           ) : open ? (
             <MutationButton path="/missions/join" body={{ slug: m.slug }}>

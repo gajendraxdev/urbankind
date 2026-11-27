@@ -10,6 +10,7 @@ type Campaign = {
   target: number;
   raised: number;
   simulated: boolean;
+  demo?: boolean;
   mission: { slug: string; title: string };
   org: { slug: string; name: string };
   items: { label: string; estimate: number }[];
@@ -92,7 +93,14 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
           ) : null}
         </div>
         <aside className="panel">
-          {viewer.contributed ? (
+          {c.demo ? (
+            <>
+              <h2>Demo contribution ledger</h2>
+              <p className="muted">
+                These gifts are fictional examples. No real money is collected or transferred.
+              </p>
+            </>
+          ) : viewer.contributed ? (
             <>
               <h2>Thank you for your support.</h2>
               <p className="section-subtitle">

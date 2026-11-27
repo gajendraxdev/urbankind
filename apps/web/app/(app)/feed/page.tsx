@@ -16,6 +16,7 @@ type Post = {
   org_slug: string;
   org_name: string;
   verified: boolean;
+  demo?: boolean;
 };
 
 export default async function Community({
@@ -69,7 +70,7 @@ export default async function Community({
                   <img src={`/media/${p.photo_url}`} alt="Organisation update" />
                 ) : null}
                 <Link className="text-link" href={`/updates/${p.id}#discussion`}>
-                  Join the discussion
+                  {p.demo ? "View example comments" : "Join the discussion"}
                 </Link>
               </article>
             ))

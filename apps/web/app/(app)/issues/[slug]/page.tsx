@@ -1,5 +1,6 @@
 import { AuthorityHandling } from "@/features/community/authority-handling";
 import { Discussion } from "@/features/community/discussion";
+import { DemoDiscussion } from "@/features/community/demo-discussion";
 import { Compare } from "@/components/compare";
 import { IssueCard } from "@/components/ui";
 import { IssueWorkflow } from "@/features/issues/workflow";
@@ -65,6 +66,7 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
           </p>
           {i.riskNote ? <p className="note">{i.riskNote}</p> : null}
           <PlaceMap
+            illustrative={i.demo}
             lat={i.lat}
             lng={i.lng}
             address={`${i.address}, ${i.neighbourhood}`}
@@ -113,6 +115,7 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
           {i.publicationStatus === "published" && !i.demo ? (
             <Discussion kind="issue" targetRef={i.slug} />
           ) : null}
+          {i.demo ? <DemoDiscussion kind="issue" targetRef={i.slug} /> : null}
         </div>
         <IssueWorkflow issue={i} owns={data.viewer.owns} />
       </div>

@@ -31,6 +31,15 @@ export function IssueWorkflow({ issue, owns = false }: { issue: Issue; owns?: bo
     return () => clearInterval(id);
   }, [issue.analysisStatus, router]);
   if (issue.publicationStatus !== "published") return null;
+  if (issue.demo)
+    return (
+      <aside className="panel">
+        <h2>Demo report</h2>
+        <p className="muted">
+          This is an illustrative, read-only example. Create a new report for a real issue.
+        </p>
+      </aside>
+    );
   return (
     <div className="detail-actions">
       {owns ? <ReportReview issue={issue} /> : null}
