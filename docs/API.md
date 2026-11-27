@@ -1,5 +1,7 @@
 # API reference
 
+For report actions, paginated discovery/history, team access changes, mission management, pledges, privacy requests and readiness, see [Operational workflows](OPERATIONAL_WORKFLOWS.md). That document describes the current additions to the historical contracts below.
+
 The API listens on port 4000 locally. Browser calls go through the Next.js `/backend` rewrite; public processed images use `/media/:key`. All JSON successes are `{ "ok": true, "data": ... }`; failures are `{ "ok": false, "error": { "code", "message", "details"? } }`. Image responses are binary. Input schemas live beside their domain routes in `apps/api/src/modules` and `routes.ts`.
 
 ## Context and access

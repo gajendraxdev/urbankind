@@ -83,6 +83,7 @@ timeout --kill-after=5s 90s node "$release/deploy/activate.cjs" "$base/current/d
 healthy=0
 for attempt in $(seq 1 20); do
   if curl --fail --silent --max-time 2 --output /dev/null http://127.0.0.1:4000/health \
+    && curl --fail --silent --max-time 2 --output /dev/null http://127.0.0.1:4000/ready \
     && curl --fail --silent --max-time 2 --output /dev/null http://127.0.0.1:4000/cities \
     && curl --fail --silent --max-time 2 --output /dev/null http://127.0.0.1:3000/; then
     healthy=1; break

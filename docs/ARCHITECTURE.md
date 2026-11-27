@@ -1,5 +1,7 @@
 # UrbanKind architecture
 
+The [operational workflows](OPERATIONAL_WORKFLOWS.md) document covers the report action panel, server demo guards, transactional membership/mission/pledge transitions, privacy requests, bounded discovery and schema readiness added on 28 November 2026.
+
 UrbanKind is a multi-city civic impact network. Citizens report and confirm local issues; organisations organise suitable community action; independent neighbours verify the resulting change. It is independent of municipal authorities. Hazardous infrastructure work is routed away from volunteer adoption.
 
 ## Workspace

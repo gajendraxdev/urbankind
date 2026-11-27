@@ -93,6 +93,7 @@ try {
   await complete(start(process.execPath, ["dist/migrate.js"], api)); // Ledger idempotency.
   const apiProcess = start(process.execPath, ["dist/index.js"], api, { PORT: "4000" });
   await healthy("http://127.0.0.1:4000/cities", apiProcess);
+  await healthy("http://127.0.0.1:4000/ready", apiProcess);
   const worker = start(process.execPath, ["dist/worker.js"], api);
   const webProcess = start(process.execPath, ["server.js"], web, { PORT: "3000" });
   const page = await healthy("http://127.0.0.1:3000/", webProcess);
