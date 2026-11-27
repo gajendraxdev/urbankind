@@ -8,7 +8,11 @@ import { clusterLabel, clusterReports, createPhotoPin } from "@/lib/map-markers"
 import { MapReportPreview } from "./map-report-preview";
 const LeafletMap = dynamic(() => import("./leaflet-map"), {
   ssr: false,
-  loading: () => <div className="skeleton" />,
+  loading: () => (
+    <div className="map-loading" role="status">
+      Loading map…
+    </div>
+  ),
 });
 const emptyIssues: Issue[] = [];
 export function MapSurface({
@@ -16,11 +20,15 @@ export function MapSurface({
   lng,
   issues = emptyIssues,
   onPick,
+  zoom,
+  pointLabel,
 }: {
   lat: number;
   lng: number;
   issues?: Issue[];
   onPick?: (lat: number, lng: number) => void;
+  zoom?: number;
+  pointLabel?: string;
 }) {
   const [key, setKey] = useState(""),
     [failed, setFailed] = useState(false),
@@ -58,7 +66,7 @@ export function MapSurface({
         if (!alive || !ref.current) return;
         const map = new g.Map(ref.current, {
           center: { lat, lng },
-          zoom: onPick ? 15 : 12,
+          zoom: zoom ?? (onPick ? 15 : 12),
           disableDefaultUI: true,
           zoomControl: true,
           gestureHandling: "cooperative",
@@ -88,11 +96,20 @@ export function MapSurface({
             40,
           );
         }
-        if (onPick) {
-          const marker = new g.Marker({ map, position: { lat, lng } });
+        if (onPick || pointLabel) {
+          const marker = new g.Marker({
+            map,
+            position: { lat, lng },
+            title: pointLabel ?? "Selected location",
+          });
           markers.push(marker);
-          const listener = map.addListener("click", (e) => onPick(e.latLng.lat(), e.latLng.lng()));
-          cleanup = () => listener.remove();
+          const listener = onPick
+            ? map.addListener("click", (e) => onPick(e.latLng.lat(), e.latLng.lng()))
+            : null;
+          cleanup = () => {
+            listener?.remove();
+            g.event.clearInstanceListeners(map);
+          };
         } else {
           const drawPins = () => {
             markers.splice(0).forEach((marker) => marker.setMap(null));
@@ -138,13 +155,21 @@ export function MapSurface({
       cleanup();
       markers.forEach((m) => m.setMap(null));
     };
-  }, [key, failed, lat, lng, issues, onPick]);
+  }, [key, failed, lat, lng, issues, onPick, zoom, pointLabel]);
   return (
     <div className="map-frame">
       {key && !failed ? (
         <div ref={ref} style={{ height: "100%" }} />
       ) : (
-        <LeafletMap lat={lat} lng={lng} issues={issues} onPick={onPick} onSelect={selectReports} />
+        <LeafletMap
+          lat={lat}
+          lng={lng}
+          issues={issues}
+          onPick={onPick}
+          zoom={zoom}
+          pointLabel={pointLabel}
+          onSelect={selectReports}
+        />
       )}
       {!onPick && issues.length ? (
         <div className="map-legend">

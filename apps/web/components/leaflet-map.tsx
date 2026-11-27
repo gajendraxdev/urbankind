@@ -16,12 +16,14 @@ function Controls({
   onPick,
   issues,
   onZoom,
+  zoom,
 }: {
   lat: number;
   lng: number;
   onPick?: (lat: number, lng: number) => void;
   issues: Issue[];
   onZoom: (zoom: number) => void;
+  zoom?: number;
 }) {
   const map = useMap();
   useMapEvents({
@@ -29,13 +31,13 @@ function Controls({
     zoomend: () => onZoom(map.getZoom()),
   });
   useEffect(() => {
-    map.setView([lat, lng], onPick ? 15 : 12);
+    map.setView([lat, lng], zoom ?? (onPick ? 15 : 12));
     if (!onPick && issues.length > 1)
       map.fitBounds(
         issues.map((i) => [i.lat, i.lng] as [number, number]),
         { padding: [35, 35], maxZoom: 15 },
       );
-  }, [map, lat, lng, onPick, issues]);
+  }, [map, lat, lng, onPick, issues, zoom]);
   return null;
 }
 const emptyIssues: Issue[] = [];
@@ -45,19 +47,23 @@ export default function LeafletMap({
   issues = emptyIssues,
   onPick,
   onSelect,
+  zoom: initialZoom,
+  pointLabel,
 }: {
   lat: number;
   lng: number;
   issues?: Issue[];
   onPick?: (lat: number, lng: number) => void;
   onSelect: (issues: Issue[], marker: HTMLElement | null) => void;
+  zoom?: number;
+  pointLabel?: string;
 }) {
-  const [zoom, setZoom] = useState(onPick ? 15 : 12);
+  const [zoom, setZoom] = useState(initialZoom ?? (onPick ? 15 : 12));
   const groups = useMemo(() => clusterReports(issues, zoom), [issues, zoom]);
   return (
     <MapContainer
       center={[lat, lng]}
-      zoom={onPick ? 15 : 12}
+      zoom={initialZoom ?? (onPick ? 15 : 12)}
       style={{ height: "100%", width: "100%" }}
       scrollWheelZoom={false}
     >
@@ -65,8 +71,15 @@ export default function LeafletMap({
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      <Controls lat={lat} lng={lng} onPick={onPick} issues={issues} onZoom={setZoom} />
-      {onPick ? (
+      <Controls
+        lat={lat}
+        lng={lng}
+        onPick={onPick}
+        issues={issues}
+        zoom={initialZoom}
+        onZoom={setZoom}
+      />
+      {onPick || pointLabel ? (
         <CircleMarker
           center={[lat, lng]}
           radius={10}

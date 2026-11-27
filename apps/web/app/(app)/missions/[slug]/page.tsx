@@ -5,6 +5,7 @@ import { when } from "@/lib/format";
 import { api } from "@/lib/server-api";
 import type { Mission } from "@/lib/types";
 import Link from "next/link";
+import { PlaceMap } from "@/components/place-map";
 
 export default async function MissionPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -66,6 +67,12 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
               <h3>{m.issue.title}</h3>
             </Link>
           ) : null}
+          <PlaceMap
+            lat={m.lat}
+            lng={m.lng}
+            address={`${m.address}, ${m.neighbourhood}`}
+            title="Mission meeting point"
+          />
         </div>
         <div className="panel form-stack">
           <span className="feature-icon">

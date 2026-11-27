@@ -41,13 +41,13 @@ export function ExploreBoard({ issues }: { issues: Issue[] }) {
         title="A closer look at your neighbourhood."
         description="Find what needs attention, follow community progress and see where you can help."
       />
+      <CityMap issues={shown} />
       {!issues.length ? (
-        <DiscoveryEmpty />
+        <DiscoveryEmpty compact />
       ) : (
         <>
-          <CityMap issues={shown} />
           <p className="muted" style={{ margin: "10px 0" }}>
-            {shown.length} in this view
+            {shown.length} {shown.length === 1 ? "report" : "reports"} in this view
           </p>
           <input
             className="explore-search"
@@ -99,6 +99,19 @@ export function ExploreBoard({ issues }: { issues: Issue[] }) {
               href="/report"
               label="Report an issue"
             />
+          ) : null}
+          {!shown.length ? (
+            <button
+              type="button"
+              className="btn-quiet"
+              onClick={() => {
+                setQuery("");
+                setCategory("all");
+                setState("all");
+              }}
+            >
+              Clear all filters
+            </button>
           ) : null}
           {shown.map((issue) => (
             <IssueCard key={issue.slug} issue={issue} />

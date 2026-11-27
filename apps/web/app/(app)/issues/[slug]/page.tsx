@@ -9,6 +9,7 @@ import type { Issue, Mission } from "@/lib/types";
 import Link from "next/link";
 import { CategoryIcon } from "@/components/civic-icons";
 import { ReportReview } from "@/components/report-review";
+import { PlaceMap } from "@/components/place-map";
 
 export default async function IssuePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -63,6 +64,12 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
               : `${i.publicationStatus === "published" ? "Shared" : "Submitted"} by ${i.reporter} · ${when(i.createdAt)}`}
           </p>
           {i.riskNote ? <p className="note">{i.riskNote}</p> : null}
+          <PlaceMap
+            lat={i.lat}
+            lng={i.lng}
+            address={`${i.address}, ${i.neighbourhood}`}
+            title="Report location"
+          />
           {i.afterPhoto && i.photo ? (
             <section className="panel">
               <h2>The difference, side by side.</h2>

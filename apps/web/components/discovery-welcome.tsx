@@ -89,7 +89,7 @@ export function DiscoveryWelcome() {
             } catch {}
           }}
         >
-          Explore without location <span aria-hidden="true">↗</span>
+          Explore without location <Icon name="arrow-up-right" className="inline-arrow" />
         </Link>
       </div>
     </section>

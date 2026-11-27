@@ -8,9 +8,11 @@ import { Icon } from "./icons";
 export function DiscoveryEmpty({
   title = "A little care could start something here.",
   description = "No published reports are available in this view yet. Your first report could help neighbours notice what needs attention.",
+  compact = false,
 }: {
   title?: string;
   description?: string;
+  compact?: boolean;
 }) {
   const { locationChosen } = usePlatform();
   const path = usePathname();
@@ -19,14 +21,16 @@ export function DiscoveryEmpty({
   const all = new URLSearchParams(params);
   all.set("scope", "everywhere");
   return (
-    <section className="discovery-empty">
-      <div className="empty-map-art" aria-hidden="true">
-        <span>
-          <Icon name="report" />
-        </span>
-        <i />
-        <i />
-      </div>
+    <section className={`discovery-empty${compact ? " discovery-empty-compact" : ""}`}>
+      {!compact ? (
+        <div className="empty-map-art" aria-hidden="true">
+          <span>
+            <Icon name="report" />
+          </span>
+          <i />
+          <i />
+        </div>
+      ) : null}
       <div>
         <p className="kicker">ROOM FOR SOMETHING GOOD</p>
         <h2>{title}</h2>
@@ -37,11 +41,11 @@ export function DiscoveryEmpty({
           </Link>
           {local ? (
             <Link className="text-link" href={`${path}?${all}`}>
-              Explore everywhere ↗
+              Explore everywhere <Icon name="arrow-up-right" className="inline-arrow" />
             </Link>
           ) : (
             <Link className="text-link" href="/#how">
-              How UrbanKind works ↗
+              How UrbanKind works <Icon name="arrow-up-right" className="inline-arrow" />
             </Link>
           )}
         </div>

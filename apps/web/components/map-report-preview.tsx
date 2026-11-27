@@ -49,7 +49,7 @@ export function MapReportPreview({ issues, onClose }: { issues: Issue[]; onClose
               {issue.statusLabel} · {issue.neighbourhood}
             </p>
             <Link className="text-link" href={`/issues/${issue.slug}`}>
-              View report ↗
+              View report <Icon name="arrow-up-right" className="inline-arrow" />
             </Link>
           </article>
         ))}

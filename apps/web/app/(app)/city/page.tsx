@@ -101,13 +101,16 @@ export default async function CityPage({
           <CityMap issues={places} />
         </div>
       ) : (
-        <EmptyState
-          title={`Be the first to share in ${home.city}.`}
-          description="Your first report could be the start of a better street, a cleaner park, or a stronger community."
-          href="/report"
-          label="Share your first report"
-          icon="pin"
-        />
+        <>
+          <CityMap issues={places} />
+          <EmptyState
+            title={`Be the first to share in ${home.city}.`}
+            description="Your first report could be the start of a better street, a cleaner park, or a stronger community."
+            href="/report"
+            label="Share your first report"
+            icon="pin"
+          />
+        </>
       )}
 
       <div className="section-head">

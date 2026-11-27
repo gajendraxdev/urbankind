@@ -24,8 +24,10 @@ export async function GuestHome({ scope }: { scope?: string }) {
         title="A place to start making a difference."
         description="Explore what neighbours have shared and find people turning care into action. Sign in when you’re ready to take part."
       />
+      {!issues.length ? <CityMap issues={issues} /> : null}
       {!hasActivity ? (
         <DiscoveryEmpty
+          compact
           title="Your community’s next chapter starts with you."
           description="No published reports, missions or organisations are available in this view yet. Share something that needs attention, or discover another community."
         />
