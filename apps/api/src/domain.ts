@@ -331,6 +331,12 @@ export function missionFromRow(row: IssueRow) {
 }
 
 export function orgFromRow(row: IssueRow) {
+  return organisationRecord(row, false);
+}
+export function orgWithMemberLinks(row: IssueRow) {
+  return organisationRecord(row, true);
+}
+function organisationRecord(row: IssueRow, includeMemberLinks: boolean) {
   const kind = String(row.kind);
   return {
     slug: String(row.slug),
@@ -352,7 +358,7 @@ export function orgFromRow(row: IssueRow) {
     contactEmail: row.contact_email ? String(row.contact_email) : null,
     contactPhone: row.contact_phone ? String(row.contact_phone) : null,
     publicAddress: row.public_address ? String(row.public_address) : null,
-    links: visibleLinks(row.links),
+    links: visibleLinks(row.links, includeMemberLinks),
     citySlug: String(row.city_slug ?? "pune"),
     demo: row.demo === true,
     verificationStatus: String(row.verification_status ?? "unverified"),

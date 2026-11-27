@@ -1,5 +1,5 @@
 import { organisations } from "@urbankind/db";
-import { organisationDetailsSchema } from "@urbankind/shared";
+import { externalLinksSchema, organisationDetailsSchema } from "@urbankind/shared";
 import { eq, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -7,6 +7,7 @@ import { query } from "../domain.ts";
 import { badRequest, conflict } from "../errors.ts";
 import { ownedMedia } from "../services/media-records.ts";
 import { requireOrg } from "./access.ts";
+import { assertCommunityLinks } from "../services/community-links.ts";
 
 const paramsSchema = z.object({
   slug: z
@@ -86,6 +87,13 @@ export async function organisationProfileRoutes(app: FastifyInstance) {
         (body.neighbourhood !== undefined && body.neighbourhood !== current.neighbourhood);
       const invalidated =
         identityChanged && (current.verified || current.verificationStatus === "pending");
+      await assertCommunityLinks(
+        tx,
+        "organisation_link",
+        slug,
+        body.links ?? externalLinksSchema.parse(current.links),
+        body.website ?? current.website,
+      );
       await tx
         .update(organisations)
         .set({

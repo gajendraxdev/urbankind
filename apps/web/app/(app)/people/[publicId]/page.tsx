@@ -64,7 +64,7 @@ export default async function PublicProfilePage({
       </div>
       {profile.links.length ? (
         <div className="panel">
-          <ExternalLinks links={profile.links} />
+          <ExternalLinks target={{ kind: "profile_link", ref: publicId }} links={profile.links} />
         </div>
       ) : null}
     </div>

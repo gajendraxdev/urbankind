@@ -46,7 +46,7 @@ test("external links validate HTTPS, destination hosts and explicit publication"
   );
   assert.equal(
     externalLinkSchema.safeParse({ ...publishedLink, audience: "members" }).success,
-    false,
+    true,
   );
 });
 

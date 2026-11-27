@@ -206,6 +206,7 @@ export const loginCodes = pgTable("login_codes", {
 });
 
 export const profiles = pgTable("profiles", {
+  discussionNotifications: boolean("discussion_notifications").notNull().default(true),
   userId: text("user_id").primaryKey(),
   revision: integer("revision").notNull().default(1),
   publicId: uuid("public_id").notNull().defaultRandom().unique(),

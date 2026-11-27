@@ -1,3 +1,4 @@
+import { Discussion } from "@/features/community/discussion";
 import { Compare } from "@/components/compare";
 import { IssueCard } from "@/components/ui";
 import { IssueWorkflow } from "@/features/issues/workflow";
@@ -97,6 +98,9 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
                 </p>
               ))}
             </div>
+          ) : null}
+          {i.publicationStatus === "published" && !i.demo ? (
+            <Discussion kind="issue" targetRef={i.slug} />
           ) : null}
         </div>
         <IssueWorkflow issue={i} owns={data.viewer.owns} />

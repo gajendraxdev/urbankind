@@ -79,6 +79,13 @@ const sections: LegalSection[] = [
           administrators and organisation managers can access information needed for their roles.
         </p>
         <p>
+          Comments and replies display your name publicly, even if your personal profile is private.
+          Organisation links marked members-only are returned only to current organisation members.
+          Authority application evidence, review contacts and reviewer notes are available only to
+          organisation managers and platform administrators; approved services, public work updates
+          and completion evidence are public.
+        </p>
+        <p>
           Public content can be copied, indexed or shared by others. Making a profile private cannot
           remove copies already made elsewhere.
         </p>
@@ -142,6 +149,11 @@ const sections: LegalSection[] = [
           Account, organisation and civic activity records are kept to provide the service, maintain
           evidence and review history, and address operational or legal needs. There is currently no
           automatic account deletion workflow or single fixed deletion period for all records.
+        </p>
+        <p>
+          Removing a comment replaces it with a public placeholder and preserves replies. Its text
+          remains stored for author restoration and moderation. Hidden comments and abuse reports
+          remain available to authorised reviewers; reporting reasons are not posted publicly.
         </p>
         <p>
           Tracked uploads that remain unattached for more than seven days are eligible for

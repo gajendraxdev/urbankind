@@ -9,6 +9,7 @@ import { badRequest, conflict, notFound } from "../errors.ts";
 import { ownedMedia } from "../services/media-records.ts";
 import { personalProfile, publicProfile } from "../services/profile-records.ts";
 import { requireViewer } from "./access.ts";
+import { assertCommunityLinks } from "../services/community-links.ts";
 
 const basicProfileSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -29,7 +30,7 @@ export async function profileRoutes(app: FastifyInstance) {
     if (!profile) throw notFound("Account profile not found.");
     const organisations = await query(
       app.db,
-      sql`SELECT o.slug,o.name,m.role FROM organisation_members m JOIN organisations o ON o.id=m.org_id WHERE m.user_id=${request.viewer.id}`,
+      sql`SELECT o.slug,o.name,o.kind,m.role FROM organisation_members m JOIN organisations o ON o.id=m.org_id WHERE m.user_id=${request.viewer.id}`,
     );
     return reply.data({
       user: {
@@ -40,6 +41,7 @@ export async function profileRoutes(app: FastifyInstance) {
         city: profile.citySlug,
         role: profile.role,
         interests: profile.interests,
+        discussionNotifications: profile.discussionNotifications,
         onboarded: profile.onboarded,
         admin: config.admins.includes(request.viewer.email),
         organisations,
@@ -90,6 +92,7 @@ export async function profileRoutes(app: FastifyInstance) {
           "Your profile changed since you opened this form. Reload the latest profile before saving; your changes have not been applied.",
         );
       await ownedMedia({ db: tx }, user.id, body.avatar);
+      await assertCommunityLinks(tx, "profile_link", current.publicId, body.links);
       const [saved] = await tx
         .update(profiles)
         .set({

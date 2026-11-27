@@ -13,6 +13,7 @@ import {
   listMissions,
   nearbyIssues,
   orgFromRow,
+  orgWithMemberLinks,
   query,
   requireSlug,
   riskFor,
@@ -402,6 +403,7 @@ export async function registerRoutes(app: FastifyInstance) {
   });
 
   app.get("/organisations/:slug", async (request, reply) => {
+    reply.header("Cache-Control", "private,no-store");
     const slug = requireSlug((request.params as { slug: string }).slug, "Unknown organisation.");
     const found = await query<Record<string, unknown>>(
       app.db,
@@ -410,7 +412,20 @@ export async function registerRoutes(app: FastifyInstance) {
       FROM organisations WHERE slug = ${slug}
     `,
     );
-    const organisation = found[0] ? orgFromRow(found[0]) : null;
+    const member =
+      request.viewer && found[0]
+        ? (
+            await query(
+              app.db,
+              sql`SELECT 1 FROM organisation_members WHERE org_id=${Number(found[0].id)} AND user_id=${request.viewer.id}`,
+            )
+          ).length > 0
+        : false;
+    const organisation = found[0]
+      ? member
+        ? orgWithMemberLinks(found[0])
+        : orgFromRow(found[0])
+      : null;
     if (!organisation) throw notFound("This organisation could not be found.");
     const issues = await listIssues(app.db, sql`WHERE o.slug = ${slug} ORDER BY i.created_at DESC`);
     const missions = await listMissions(

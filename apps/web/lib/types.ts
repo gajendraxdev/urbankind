@@ -107,8 +107,9 @@ export type Me = {
     role: string;
     interests: string;
     profile: PersonalProfile;
+    discussionNotifications?: boolean;
     onboarded: boolean;
     admin: boolean;
-    organisations: { slug: string; name: string; role: string }[];
+    organisations: { slug: string; name: string; role: string; kind?: string }[];
   } | null;
 };

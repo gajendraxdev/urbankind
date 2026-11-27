@@ -201,7 +201,7 @@ export function OrganisationProfileForm({
           defaultValue={profile.languages.join(", ")}
         />
       </div>
-      <ExternalLinksEditor initial={profile.links} />
+      <ExternalLinksEditor allowMembers initial={profile.links} />
     </ActionForm>
   );
 }

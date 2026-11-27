@@ -2,9 +2,16 @@
 import { useId, useState } from "react";
 import { linkPlatforms, type ExternalLink } from "@urbankind/shared";
 import { Select } from "@/components/select";
+import { ReportContent } from "@/features/community/report-content";
 import { Icon } from "@/components/icons";
 
-export function ExternalLinksEditor({ initial = [] }: { initial?: ExternalLink[] }) {
+export function ExternalLinksEditor({
+  initial = [],
+  allowMembers = false,
+}: {
+  initial?: ExternalLink[];
+  allowMembers?: boolean;
+}) {
   const [links, setLinks] = useState(initial);
   const descriptionId = useId();
   function update(id: string, change: Partial<ExternalLink>) {
@@ -73,6 +80,21 @@ export function ExternalLinksEditor({ initial = [] }: { initial?: ExternalLink[]
               onChange={(event) => update(link.id, { url: event.target.value })}
             />
           </label>
+          {allowMembers ? (
+            <label className="field">
+              Audience
+              <Select
+                aria-label={`Audience for link ${index + 1}`}
+                value={link.audience ?? "public"}
+                onValueChange={(value) =>
+                  update(link.id, { audience: value as "public" | "members" })
+                }
+              >
+                <option value="public">Everyone</option>
+                <option value="members">Organisation members only</option>
+              </Select>
+            </label>
+          ) : null}
           <label className="checkbox-label">
             <input
               type="checkbox"
@@ -101,7 +123,13 @@ export function ExternalLinksEditor({ initial = [] }: { initial?: ExternalLink[]
   );
 }
 
-export function ExternalLinks({ links }: { links: ExternalLink[] }) {
+export function ExternalLinks({
+  links,
+  target,
+}: {
+  links: ExternalLink[];
+  target?: { kind: "profile_link" | "organisation_link"; ref: string };
+}) {
   if (!links.length) return null;
   return (
     <div className="profile-section">
@@ -111,24 +139,27 @@ export function ExternalLinks({ links }: { links: ExternalLink[] }) {
       </p>
       <div className="connection-links">
         {links.map((link) => (
-          <a
-            key={link.id}
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer nofollow ugc"
-            className="connection-link"
-          >
-            <span className="feature-icon">
-              <Icon name="community" />
-            </span>
-            <span>
-              <strong>{link.label}</strong>
-              <small>
-                {linkPlatforms[link.platform]} · {new URL(link.url).hostname}
-              </small>
-            </span>
-            <span aria-hidden="true">↗</span>
-          </a>
+          <div key={link.id} className="connection-item">
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer nofollow ugc"
+              className="connection-link"
+            >
+              <span className="feature-icon">
+                <Icon name="community" />
+              </span>
+              <span>
+                <strong>{link.label}</strong>
+                <small>
+                  {linkPlatforms[link.platform]} · {new URL(link.url).hostname}
+                </small>
+              </span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            {link.audience === "members" ? <small className="pill">Members only</small> : null}
+            {target ? <ReportContent target={{ ...target, linkId: link.id }} /> : null}
+          </div>
         ))}
       </div>
     </div>

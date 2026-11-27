@@ -6,6 +6,7 @@ import { EmptyState, IssueCard, PageHeading } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Issue } from "@/lib/types";
 import { useEffect, useState } from "react";
+import { CommunityModeration } from "./community";
 import { IntegrationPanel } from "./integrations";
 import Link from "next/link";
 type Data = {
@@ -61,19 +62,26 @@ export function Admin() {
         }
       />
       <nav className="workspace-tabs">
-        {["Verification", "Moderation", "Cities", "Integrations", "Image jobs", "Audit log"].map(
-          (t) => (
-            <button className="chip" key={t} data-on={tab === t} onClick={() => setTab(t)}>
-              {t}
-            </button>
-          ),
-        )}
+        {[
+          "Verification",
+          "Moderation",
+          "Community",
+          "Cities",
+          "Integrations",
+          "Image jobs",
+          "Audit log",
+        ].map((t) => (
+          <button className="chip" key={t} data-on={tab === t} onClick={() => setTab(t)}>
+            {t}
+          </button>
+        ))}
       </nav>
       {error ? <p className="banner bad">{error}</p> : null}
       {!data ? (
         <div className="skeleton" />
       ) : (
         <div className="workspace-section">
+          {tab === "Community" ? <CommunityModeration /> : null}
           {tab === "Integrations" ? <IntegrationPanel /> : null}
           {tab === "Verification" ? (
             data.organisations.filter((o) => o.verification_status === "pending").length ? (

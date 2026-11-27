@@ -111,7 +111,7 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
       ) : null}
       {o.links.length ? (
         <div className="panel">
-          <ExternalLinks links={o.links} />
+          <ExternalLinks target={{ kind: "organisation_link", ref: slug }} links={o.links} />
         </div>
       ) : null}
       <div className="section-head">

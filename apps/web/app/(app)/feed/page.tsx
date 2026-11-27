@@ -61,6 +61,9 @@ export default async function Community({
                 {p.photo_url ? (
                   <img src={`/media/${p.photo_url}`} alt="Organisation update" />
                 ) : null}
+                <Link className="text-link" href={`/updates/${p.id}#discussion`}>
+                  Join the discussion
+                </Link>
               </article>
             ))
           ) : (

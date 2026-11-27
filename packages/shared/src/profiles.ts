@@ -43,6 +43,7 @@ export const externalLinkSchema = z
     label: z.string().trim().min(2).max(60),
     url: httpsUrl,
     published: z.boolean().default(false),
+    audience: z.enum(["public", "members"]).optional(),
   })
   .strict()
   .superRefine((link, context) => {
@@ -69,9 +70,20 @@ export const externalLinksSchema = z
       });
   });
 export type ExternalLink = z.infer<typeof externalLinkSchema>;
-export function visibleLinks(value: unknown): ExternalLink[] {
+export function visibleLinks(value: unknown, includeMembers = false): ExternalLink[] {
   const result = externalLinksSchema.safeParse(value);
-  return result.success ? result.data.filter((link) => link.published) : [];
+  return result.success
+    ? result.data.filter(
+        (link) => link.published && (includeMembers || link.audience !== "members"),
+      )
+    : [];
+}
+
+export function canonicalCommunityUrl(value: string) {
+  const url = new URL(value);
+  url.hash = "";
+  url.searchParams.sort();
+  return url.href;
 }
 
 export const availabilityLabels = {
@@ -94,7 +106,10 @@ export const personalDetailsSchema = z
     availability: z.enum(["not_specified", "weekends", "weekdays", "evenings", "flexible"]),
     visibility: z.enum(["private", "public"]),
     showCommunity: z.boolean(),
-    links: externalLinksSchema,
+    links: externalLinksSchema.refine(
+      (links) => links.every((link) => link.audience !== "members"),
+      "Member-only links belong to organisation profiles.",
+    ),
   })
   .strict();
 export type PersonalDetails = z.infer<typeof personalDetailsSchema>;

@@ -1,4 +1,5 @@
 "use client";
+import { DiscussionNotificationPreferences } from "@/features/community/notification-preferences";
 import { ProfileForm } from "@/components/auth-forms";
 import { PersonalProfileForm } from "@/features/profiles/personal-profile-form";
 import { Icon } from "@/components/icons";
@@ -199,6 +200,7 @@ export function Notifications() {
           ) : undefined
         }
       />
+      <DiscussionNotificationPreferences />
       {error ? <p className="banner bad">{error}</p> : null}
       {items.length ? (
         items.map((n) => (

@@ -1,3 +1,4 @@
+import { Discussion } from "@/features/community/discussion";
 import { Icon } from "@/components/icons";
 import { MutationButton } from "@/components/mutation";
 import { when } from "@/lib/format";
@@ -102,6 +103,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
           ) : null}
         </div>
       </div>
+      {!m.demo ? <Discussion kind="mission" targetRef={m.slug} /> : null}
     </>
   );
 }
