@@ -26,13 +26,13 @@ export function OrganisationRegistration() {
       <PageHeading
         module="connect"
         eyebrow="FOR ORGANISATIONS"
-        title="Bring your purpose to the city."
-        description="Create a public home for your work, connect with volunteers and make your impact visible."
+        title="Create your organisation."
+        description="Add your organisation’s details to its public profile."
       />
       <div className="report-layout">
         <ActionForm
           path="/organisations"
-          title="Meet your organisation"
+          title="Organisation details"
           button="Create organisation"
           redirect="/workspace?organisation=:slug"
         >
@@ -74,13 +74,7 @@ export function OrganisationRegistration() {
         </ActionForm>
         <aside className="report-sidebar">
           <div className="panel">
-            <h3>A home for your impact.</h3>
-            <ul className="check-list">
-              <li>Showcase your work</li>
-              <li>Adopt suitable issues anywhere</li>
-              <li>Create volunteer missions</li>
-              <li>Publish progress updates</li>
-            </ul>
+            <h3>Verification requirements</h3>
             <p>
               New profiles are unverified. You can request a review from your workspace. Fundraising
               campaigns require verification. Public authorities must submit their identity and

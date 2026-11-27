@@ -1,4 +1,4 @@
-import { EmptyState, IssueCard, MissionCard } from "@/components/ui";
+import { IssueCard, MissionCard } from "@/components/ui";
 import { api } from "@/lib/server-api";
 import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
@@ -156,10 +156,7 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
           ))}
         </div>
       ) : (
-        <EmptyState
-          title="The next chapter is coming."
-          description="Volunteer missions will appear here when the organisation publishes them."
-        />
+        <p className="muted">No missions published yet.</p>
       )}
       <div className="section-head">
         <h2>Issues we’re working on.</h2>
