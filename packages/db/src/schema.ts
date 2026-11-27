@@ -216,6 +216,7 @@ export const profiles = pgTable("profiles", {
   publicId: uuid("public_id").notNull().defaultRandom().unique(),
   bio: text("bio").notNull().default(""),
   avatarKey: text("avatar_key").notNull().default(""),
+  avatarSource: text("avatar_source").notNull().default(""),
   skills: jsonb("skills").$type<string[]>().notNull().default([]),
   languages: jsonb("languages").$type<string[]>().notNull().default([]),
   availability: text("availability").notNull().default("not_specified"),

@@ -113,6 +113,13 @@
       "when": 1795808064027,
       "tag": "0015_organisation_team_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795809823327,
+      "tag": "0016_profile_photo_source",
+      "breakpoints": true
     }
   ]
 }
