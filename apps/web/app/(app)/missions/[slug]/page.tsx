@@ -7,6 +7,7 @@ import type { Mission } from "@/lib/types";
 import Link from "next/link";
 import { PlaceMap } from "@/components/place-map";
 import { missionAvailability } from "@/lib/discovery-content";
+import { EvidencePhoto } from "@/components/evidence-photo";
 
 export default async function MissionPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -32,14 +33,10 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
       <div className="detail-columns">
         <div className="detail">
           {m.photo ? (
-            <img
-              className="detail-photo"
-              src={m.photo}
-              alt={m.demo ? "Illustrative mission scene" : m.title}
-            />
+            <EvidencePhoto src={m.photo} alt={m.demo ? "Illustrative mission scene" : m.title} />
           ) : null}
           <div className="panel form-stack">
-            <h2>Good to know before you go.</h2>
+            <h2>Event details</h2>
             <div className="settings-row">
               <Icon name="flag" />
               <div>
@@ -74,7 +71,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
           <span className="feature-icon">
             <Icon name="community" />
           </span>
-          <h2>A spot for you?</h2>
+          <h2>{open ? "Join this mission" : "Registration"}</h2>
           <p className="muted">
             {m.volunteers} people have registered.{open ? ` ${availability.label}.` : ""}
           </p>

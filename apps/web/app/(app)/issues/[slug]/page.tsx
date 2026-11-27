@@ -11,6 +11,7 @@ import Link from "next/link";
 import { CategoryIcon } from "@/components/civic-icons";
 import { ReportReview } from "@/components/report-review";
 import { PlaceMap } from "@/components/place-map";
+import { EvidencePhoto } from "@/components/evidence-photo";
 
 export default async function IssuePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -48,6 +49,12 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
           </span>
         </div>
         <p className="lede">{i.summary}</p>
+        <nav className="detail-subnav" aria-label="Report sections">
+          <a href="#report-evidence">Photo</a>
+          <a href="#report-location">Location</a>
+          <a href="#report-history">Progress</a>
+          {i.publicationStatus === "published" ? <a href="#discussion">Comments</a> : null}
+        </nav>
       </div>
       {i.publicationStatus !== "published" ? (
         <div className="review-lead">
@@ -56,22 +63,24 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
       ) : null}
       <div className="detail-columns">
         <div className="detail">
-          {i.photo ? (
-            <img className="detail-photo" src={i.photo} alt={`Report evidence: ${i.title}`} />
-          ) : null}
+          <div id="report-evidence">
+            {i.photo ? <EvidencePhoto src={i.photo} alt={`Report evidence: ${i.title}`} /> : null}
+          </div>
           <p className="fine">
             {i.demo
               ? "Sample scene, not original evidence from this location."
               : `${i.publicationStatus === "published" ? "Shared" : "Submitted"} by ${i.reporter} · ${when(i.createdAt)}`}
           </p>
           {i.riskNote ? <p className="note">{i.riskNote}</p> : null}
-          <PlaceMap
-            illustrative={i.demo}
-            lat={i.lat}
-            lng={i.lng}
-            address={`${i.address}, ${i.neighbourhood}`}
-            title="Report location"
-          />
+          <div id="report-location">
+            <PlaceMap
+              illustrative={i.demo}
+              lat={i.lat}
+              lng={i.lng}
+              address={`${i.address}, ${i.neighbourhood}`}
+              title="Report location"
+            />
+          </div>
           {i.afterPhoto && i.photo ? (
             <section className="panel">
               <h2>The difference, side by side.</h2>
@@ -81,8 +90,8 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
               <Compare before={i.photo} after={i.afterPhoto} label={i.title} />
             </section>
           ) : null}
-          <section className="panel">
-            <h2>Every step stays visible.</h2>
+          <section className="panel" id="report-history">
+            <h2>Progress</h2>
             <ol className="timeline">
               {data.events.map((e, n) => (
                 <li key={`${e.at}-${n}`}>

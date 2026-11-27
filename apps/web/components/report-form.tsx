@@ -32,6 +32,8 @@ import { CategoryIcon } from "./civic-icons";
 import { IssueCard } from "./ui";
 
 import type { Issue } from "@/lib/types";
+import { reportSteps, reportStepError } from "@/lib/report-steps";
+import { ReportHelp } from "./report-help";
 
 function compress(file: File) {
   return new Promise<Blob>((resolve, reject) => {
@@ -106,6 +108,13 @@ export function ReportForm() {
   const [processingPhoto, setProcessingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const [locationConfirmed, setLocationConfirmed] = useState(false);
+  const [step, setStep] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    formRef.current
+      ?.querySelector<HTMLElement>(`[data-report-step="${step}"] h2`)
+      ?.focus({ preventScroll: true });
+  }, [step]);
   const [suggesting, setSuggesting] = useState(false);
   const suggestPending = useRef(false);
   const suggestionRequest = useRef<AbortController | null>(null);
@@ -346,6 +355,10 @@ export function ReportForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (submitting.current || accountLoading || !draft.ready) return;
+    if (step < 2) {
+      goToStep(step + 1);
+      return;
+    }
     setMessage("");
     if (photoPending.current || photoError) {
       setMessage(
@@ -362,6 +375,16 @@ export function ReportForm() {
     if (!validCoordinates(lat, lng)) {
       setMessage("Choose a valid location.");
       return;
+    }
+    if (user) {
+      for (let index = 0; index < reportSteps.length; index++) {
+        const error = stepError(index);
+        if (error) {
+          setStep(index);
+          setMessage(error);
+          return;
+        }
+      }
     }
     cancelSuggestion();
     submitting.current = true;
@@ -409,24 +432,91 @@ export function ReportForm() {
     }
   }
 
+  function stepError(index: number) {
+    return reportStepError(index, {
+      photo: !!photo,
+      processingPhoto: photoPending.current,
+      photoError,
+      lat,
+      lng,
+      address,
+      neighbourhood,
+      locationConfirmed,
+      title,
+      summary,
+      category,
+      severity,
+    });
+  }
+  function goToStep(next: number) {
+    if (busy || !draft.ready) return;
+    for (let index = 0; index < next; index++) {
+      const error = stepError(index);
+      if (error) {
+        setStep(index);
+        setMessage(error);
+        return;
+      }
+    }
+    setMessage("");
+    setStep(next);
+  }
+  async function saveAndSignIn() {
+    if (submitting.current || !draft.ready || photoPending.current || photoError) return;
+    submitting.current = true;
+    setBusy(true);
+    setMessage("");
+    cancelSuggestion();
+    try {
+      await draft.save(snapshot(), photo);
+      router.push("/signup?next=%2Freport");
+    } catch {
+      setMessage("Your draft could not be saved. Keep this page open and try again.");
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="report-layout">
-      <form onSubmit={submit}>
+      <form ref={formRef} onSubmit={submit} noValidate>
+        <nav className="report-steps" aria-label="Report progress">
+          {reportSteps.map((label, index) => (
+            <button
+              type="button"
+              key={label}
+              disabled={busy || !draft.ready}
+              aria-current={step === index ? "step" : undefined}
+              onClick={() => goToStep(index)}
+            >
+              <span>{index < step ? <Icon name="check" /> : index + 1}</span>
+              <strong>{label}</strong>
+            </button>
+          ))}
+        </nav>
         <div className="draft-notice" aria-live="polite">
           {!draft.ready ? <p>Restoring your saved draft…</p> : null}
-          {draft.restored ? (
-            <p>Your saved draft was restored. Review its photo and location before sharing.</p>
-          ) : null}
+          {draft.notice ? <p className="banner">{draft.notice}</p> : null}
         </div>
         <fieldset disabled={busy || !draft.ready} style={{ display: "contents" }}>
-          <section className="form-section">
+          <section
+            className="form-section"
+            data-report-step="0"
+            hidden={step !== 0}
+            aria-labelledby="report-photo-heading"
+          >
             <div className="form-section-head">
               <span>
                 <Icon name="upload" />
               </span>
               <div>
-                <h2>Show us what you see.</h2>
-                <p>A clear photo makes a good starting point.</p>
+                <div className="heading-title-row">
+                  <h2 id="report-photo-heading" tabIndex={-1}>
+                    Add a photo
+                  </h2>
+                  <ReportHelp step={0} />
+                </div>
               </div>
             </div>
             {preview ? (
@@ -434,7 +524,7 @@ export function ReportForm() {
             ) : null}
             <label className="upload-zone">
               <Icon name="upload" />
-              <strong>{photo ? "Change your photo" : "Drop a little light on the problem."}</strong>
+              <strong>{photo ? "Change photo" : "Choose a photo of the issue"}</strong>
               <small>Choose a JPEG, PNG or WebP photo. We’ll resize it for you.</small>
               <input
                 ref={photoInput}
@@ -479,18 +569,27 @@ export function ReportForm() {
             )}
           </section>
 
-          <section className="form-section">
+          <section
+            className="form-section"
+            data-report-step="1"
+            hidden={step !== 1}
+            aria-labelledby="report-location-heading"
+          >
             <div className="form-section-head">
               <span>
                 <Icon name="pin" />
               </span>
               <div>
-                <h2>Put it on the map.</h2>
-                <p>Choose the exact spot, anywhere. We’ll organise the report by its location.</p>
+                <div className="heading-title-row">
+                  <h2 id="report-location-heading" tabIndex={-1}>
+                    Where is the issue?
+                  </h2>
+                  <ReportHelp step={1} />
+                </div>
               </div>
             </div>
             <PlaceSearch onPick={place} />
-            <PinPicker lat={lat} lng={lng} onPick={move} />
+            {step === 1 ? <PinPicker lat={lat} lng={lng} onPick={move} /> : null}
             <div className="progress-row">
               <span>
                 {lat.toFixed(5)}, {lng.toFixed(5)}
@@ -573,14 +672,23 @@ export function ReportForm() {
             </details>
           </section>
 
-          <section className="form-section">
+          <section
+            className="form-section"
+            data-report-step="2"
+            hidden={step !== 2}
+            aria-labelledby="report-details-heading"
+          >
             <div className="form-section-head">
               <span>
                 <Icon name="community" />
               </span>
               <div>
-                <h2>Tell the story.</h2>
-                <p>A little context helps your neighbours understand.</p>
+                <div className="heading-title-row">
+                  <h2 id="report-details-heading" tabIndex={-1}>
+                    Describe the issue
+                  </h2>
+                  <ReportHelp step={2} />
+                </div>
               </div>
             </div>
             <label className="field">
@@ -665,7 +773,7 @@ export function ReportForm() {
             </div>
           </section>
 
-          {nearby.length ? (
+          {nearby.length && step === 1 ? (
             <section className="form-section">
               <h2>Someone nearby noticed, too.</h2>
               <p className="muted">
@@ -678,32 +786,76 @@ export function ReportForm() {
             </section>
           ) : null}
 
-          <div className="panel">
-            <p className="fine">
-              Your report and photo become public after publication checks or admin approval. This
-              is a community report, not an official municipal complaint.
-            </p>
+          <div className="panel report-form-actions">
+            {step === 2 ? (
+              <div className="report-review-summary">
+                {preview ? <img src={preview} alt="Selected report photo" /> : null}
+                <div>
+                  <strong>
+                    {categoryLabels[category as keyof typeof categoryLabels] ?? "Your report"}
+                  </strong>
+                  <p>
+                    {address}
+                    {neighbourhood ? `, ${neighbourhood}` : ""}
+                  </p>
+                </div>
+                <button type="button" className="text-link" onClick={() => goToStep(1)}>
+                  Edit location
+                </button>
+              </div>
+            ) : null}
+            {step === 2 ? (
+              <p className="fine">
+                Your report and photo become public after publication checks or admin approval. This
+                is a community report, not an official municipal complaint.
+              </p>
+            ) : null}
             {message ? (
               <p className="banner bad" role="alert">
                 {message}
               </p>
             ) : null}
-            <button
-              className="btn full"
-              formNoValidate={!user}
-              disabled={busy || !draft.ready || accountLoading || processingPhoto || !!photoError}
-              style={{ marginTop: 20 }}
-            >
-              {accountLoading
-                ? "Checking your account…"
-                : processingPhoto
-                  ? "Processing your photo…"
-                  : busy
-                    ? "Saving or sharing your report…"
-                    : user
-                      ? "Share with your community"
-                      : "Save draft & create an account"}
-            </button>
+            <div className="report-step-actions">
+              {step > 0 ? (
+                <button type="button" className="btn-quiet" onClick={() => goToStep(step - 1)}>
+                  Back
+                </button>
+              ) : null}
+              {step < 2 ? (
+                <button
+                  key="report-next-step"
+                  type="button"
+                  className="btn"
+                  disabled={processingPhoto || !!photoError}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    goToStep(step + 1);
+                  }}
+                >
+                  {step === 0 ? "Continue to location" : "Continue to details"}
+                  <Icon name="chevron" />
+                </button>
+              ) : (
+                <button
+                  key="report-submit"
+                  type="submit"
+                  className="btn full"
+                  disabled={
+                    busy || !draft.ready || accountLoading || processingPhoto || !!photoError
+                  }
+                >
+                  {accountLoading
+                    ? "Checking your account…"
+                    : processingPhoto
+                      ? "Processing your photo…"
+                      : busy
+                        ? "Saving or sharing your report…"
+                        : user
+                          ? "Submit report"
+                          : "Save draft & create an account"}
+                </button>
+              )}
+            </div>
             <div className="draft-actions">
               <button
                 type="button"
@@ -711,23 +863,32 @@ export function ReportForm() {
                 disabled={processingPhoto || !!photoError}
                 onClick={() => void saveCopy()}
               >
-                Save draft in this tab
+                Save draft
               </button>
               {draft.exists ? (
                 <button type="button" className="text-link" onClick={() => void saveCopy(true)}>
                   Clear saved copy
                 </button>
               ) : null}
+              {!user && !accountLoading ? (
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={processingPhoto || !!photoError}
+                  onClick={() => void saveAndSignIn()}
+                >
+                  Save & create account
+                </button>
+              ) : null}
             </div>
-            <p className="fine">
-              You can save an unfinished report and return to this tab after signing in. Closing the
-              tab may discard its saved draft. Drafts expire after 7 days and are not published.
-            </p>
-            {draft.notice ? (
-              <p className="banner" role="status">
-                {draft.notice}
+            <details className="draft-help">
+              <summary>About saved drafts</summary>
+              <p className="fine">
+                You can save an unfinished report and return to this tab after signing in. Closing
+                the tab may discard its saved draft. Drafts expire after 7 days and are not
+                published.
               </p>
-            ) : null}
+            </details>
             {draft.error ? (
               <p className="banner bad" role="alert">
                 {draft.error}
@@ -736,38 +897,6 @@ export function ReportForm() {
           </div>
         </fieldset>
       </form>
-      <aside className="report-sidebar">
-        <div className="panel">
-          <span className="feature-icon">
-            <Icon name="heart" />
-          </span>
-          <h3>A good report goes a long way.</h3>
-          <p>
-            Keep it clear, kind and specific. You’re helping people understand a place they share.
-          </p>
-          <ul className="check-list">
-            <li>
-              <Icon name="check" />
-              One issue per report
-            </li>
-            <li>
-              <Icon name="check" />A clear, recent photograph
-            </li>
-            <li>
-              <Icon name="check" />
-              The right location
-            </li>
-            <li>
-              <Icon name="check" />
-              No personal information
-            </li>
-          </ul>
-          <p>
-            Electrical faults, road repairs and hazardous work need qualified authorities. Never put
-            yourself at risk to take a photo.
-          </p>
-        </div>
-      </aside>
     </div>
   );
 }

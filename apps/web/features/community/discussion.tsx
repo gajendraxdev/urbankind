@@ -10,6 +10,7 @@ import { Select } from "@/components/select";
 import { ActionForm, TextArea } from "@/components/forms";
 import { Icon } from "@/components/icons";
 import { ReportContent } from "./report-content";
+import { ContextHelp } from "@/components/context-help";
 
 function CommentComposer({
   label,
@@ -47,10 +48,7 @@ function CommentComposer({
           disabled={busy}
         />
       </label>
-      <p className="fine">
-        Your display name and comment will be public. Keep personal contact details out of your
-        message.
-      </p>
+      <p className="fine">Public comment · Keep personal details private.</p>
       <div className="actions">
         <button className="btn btn-small" disabled={busy || body.trim().length < 2}>
           {busy ? "Saving…" : button}
@@ -180,6 +178,7 @@ export function Discussion({ kind, targetRef }: { kind: DiscussionKind; targetRe
         className={`discussion-comment ${reply ? "is-reply" : ""}`}
         key={comment.id}
         id={`comment-${comment.id}`}
+        data-own={comment.owns}
       >
         <CommentAuthor
           name={comment.author?.name ?? "Community comment"}
@@ -342,16 +341,17 @@ export function Discussion({ kind, targetRef }: { kind: DiscussionKind; targetRe
       aria-labelledby={`discussion-${kind}-${targetRef}`}
     >
       <div className="section-head">
-        <div>
-          <p className="kicker">LOCAL KNOWLEDGE. SHARED RESPECT.</p>
-          <h2 id={`discussion-${kind}-${targetRef}`}>Community discussion</h2>
+        <div className="heading-title-row">
+          <h2 id={`discussion-${kind}-${targetRef}`}>Comments</h2>
+          <ContextHelp label="About comments">
+            <p>
+              Add useful context, ask a question or share an observation. Comments do not confirm an
+              issue or verify a resolution.
+            </p>
+          </ContextHelp>
         </div>
         <Icon name="community" />
       </div>
-      <p className="fine">
-        Add useful context, ask a question or share an observation. Comments do not confirm an issue
-        or verify a resolution.
-      </p>
       {error ? (
         <div className="banner bad" role="alert">
           <p>{error}</p>
@@ -410,13 +410,25 @@ export function Discussion({ kind, targetRef }: { kind: DiscussionKind; targetRe
               ) : null}
             </>
           ) : null}
+          {user && !data.locked ? (
+            <CommentComposer
+              label="Add a comment"
+              busy={busy}
+              onSave={(body) => change("/comments", { body })}
+            />
+          ) : !user ? (
+            <Link
+              className="btn-quiet"
+              href={`/login?next=${encodeURIComponent(`${path}#discussion`)}`}
+            >
+              Sign in to comment
+            </Link>
+          ) : null}
           {!data.comments.length ? (
             <div className="discussion-empty">
               <Icon name="community" />
-              <h3>Make room for a useful conversation.</h3>
-              <p>
-                No comments yet. A little local knowledge can help someone understand the situation.
-              </p>
+              <h3>No comments yet</h3>
+              <p>Share an observation or ask a question about the activity.</p>
             </div>
           ) : (
             data.comments.map((comment) => renderComment(comment))
@@ -430,20 +442,6 @@ export function Discussion({ kind, targetRef }: { kind: DiscussionKind; targetRe
             >
               Load more comments
             </button>
-          ) : null}
-          {user && !data.locked ? (
-            <CommentComposer
-              label="Add to the discussion"
-              busy={busy}
-              onSave={(body) => change("/comments", { body })}
-            />
-          ) : !user ? (
-            <Link
-              className="btn-quiet"
-              href={`/login?next=${encodeURIComponent(`${path}#discussion`)}`}
-            >
-              Sign in to join the discussion
-            </Link>
           ) : null}
         </>
       ) : null}
