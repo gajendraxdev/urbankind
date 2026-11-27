@@ -1,10 +1,11 @@
 import { DiscoveryEmpty } from "@/components/discovery-empty";
 import { discoveryQuery } from "@/lib/discovery";
 import { DiscoveryScope } from "@/components/discovery-scope";
-import { OrgCard, PageHeading } from "@/components/ui";
+import { PageHeading } from "@/components/ui";
 import { api } from "@/lib/server-api";
 import type { Org } from "@/lib/types";
 import Link from "next/link";
+import { OrganisationList } from "@/features/discovery/collections";
 
 export default async function Organisations({
   searchParams,
@@ -12,7 +13,11 @@ export default async function Organisations({
   searchParams: Promise<{ scope?: string }>;
 }) {
   const scope = await discoveryQuery((await searchParams).scope);
-  const { organisations } = await api<{ organisations: Org[] }>(`/organisations${scope}`);
+  const { organisations, total, nextCursor } = await api<{
+    organisations: Org[];
+    total: number;
+    nextCursor: number | null;
+  }>(`/organisations${scope}`);
   return (
     <>
       <DiscoveryScope />
@@ -29,11 +34,10 @@ export default async function Organisations({
         }
       />
       {organisations.length ? (
-        <div className="grid-3">
-          {organisations.map((o) => (
-            <OrgCard key={o.slug} org={o} />
-          ))}
-        </div>
+        <OrganisationList
+          path={`/organisations${scope}`}
+          initial={{ items: organisations, total, nextCursor }}
+        />
       ) : (
         <DiscoveryEmpty kind="organisations" />
       )}

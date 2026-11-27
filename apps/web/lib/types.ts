@@ -42,6 +42,9 @@ export type Issue = {
 export type IssuePage = { issues: Issue[]; total: number; nextCursor: string | null };
 
 export type Mission = {
+  revision?: number;
+  outcomeNote?: string | null;
+  completionPhoto?: string | null;
   city: string;
   status: string;
   demo: boolean;

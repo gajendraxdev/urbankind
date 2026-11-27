@@ -1,9 +1,9 @@
+import { FeedList } from "@/features/discovery/collections";
 import { discoveryQuery } from "@/lib/discovery";
 import { DiscoveryScope } from "@/components/discovery-scope";
 import { IssueCard, MissionCard, PageHeading } from "@/components/ui";
 import { DiscoveryEmpty } from "@/components/discovery-empty";
 import { canManageOrganisation, isUpcomingMission } from "@/lib/discovery-content";
-import { when } from "@/lib/format";
 import { api, publicViewer } from "@/lib/server-api";
 import type { Issue, Mission } from "@/lib/types";
 import Link from "next/link";
@@ -26,7 +26,7 @@ export default async function Community({
 }) {
   const scope = await discoveryQuery((await searchParams).scope);
   const [feed, issues, missions, user] = await Promise.all([
-    api<{ posts: Post[] }>(`/feed${scope}`),
+    api<{ posts: Post[]; total: number; nextCursor: number | null }>(`/feed${scope}`),
     api<{ issues: Issue[] }>(`/issues${scope}`),
     api<{ missions: Mission[] }>(`/missions${scope}`),
     publicViewer(),
@@ -51,28 +51,10 @@ export default async function Community({
       <div className={upcoming.length ? "split" : ""}>
         <div>
           {feed.posts.length ? (
-            feed.posts.map((p) => (
-              <article className="post" key={p.id}>
-                <div className="post-head">
-                  <span className="avatar">{p.org_name[0]}</span>
-                  <div>
-                    <Link href={`/organisations/${p.org_slug}`}>
-                      <strong>{p.org_name}</strong>
-                    </Link>
-                    <small>
-                      {when(p.created_at)} {p.verified ? " · Verified organisation" : ""}
-                    </small>
-                  </div>
-                </div>
-                <p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
-                {p.photo_url ? (
-                  <img src={`/media/${p.photo_url}`} alt="Organisation update" />
-                ) : null}
-                <Link className="text-link" href={`/updates/${p.id}#discussion`}>
-                  {p.demo ? "View example comments" : "Join the discussion"}
-                </Link>
-              </article>
-            ))
+            <FeedList
+              path={`/feed${scope}`}
+              initial={{ items: feed.posts, total: feed.total, nextCursor: feed.nextCursor }}
+            />
           ) : (
             <DiscoveryEmpty kind="updates" />
           )}
