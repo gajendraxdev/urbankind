@@ -63,6 +63,10 @@ export async function organisationsWorkflows(app: FastifyInstance) {
   });
   app.post("/organisations/:slug/verification", async (request, reply) => {
     const org = await requireOrg(app, request, (request.params as { slug: string }).slug);
+    if (org.kind === "government")
+      throw conflict(
+        "Submit your authority identity and service scope from the Authority section.",
+      );
     const b = z
       .object({
         registrationNumber: z.string().trim().min(4).max(120),

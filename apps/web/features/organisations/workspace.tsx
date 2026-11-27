@@ -1,5 +1,6 @@
 "use client";
 import { Select } from "@/components/select";
+import { AuthorityWorkspace } from "./authority";
 import { OrganisationProfileForm } from "./profile-form";
 
 import { useEffect, useState } from "react";
@@ -129,6 +130,14 @@ export function OrganisationWorkspace() {
   }, [user, selected]);
 
   useEffect(() => {
+    setTab(
+      user?.organisations.find((o) => o.slug === selected)?.kind === "government"
+        ? "Authority"
+        : "Overview",
+    );
+  }, [selected]);
+
+  useEffect(() => {
     if (!selected) return;
     setData(null);
     setError("");
@@ -219,8 +228,12 @@ export function OrganisationWorkspace() {
       </div>
       <nav className="workspace-tabs" aria-label="Workspace sections">
         {(user.organisations.find((o) => o.slug === selected)?.role === "member"
-          ? ["Overview"]
-          : tabs
+          ? org?.kind === "government"
+            ? ["Authority"]
+            : ["Overview"]
+          : org?.kind === "government"
+            ? ["Authority", ...tabs.filter((t) => !["Overview", "Verification"].includes(t))]
+            : tabs
         ).map((t) => (
           <button
             type="button"
@@ -243,6 +256,9 @@ export function OrganisationWorkspace() {
         <div className="skeleton" />
       ) : (
         <div className="workspace-section" key={`${selected}-${tab}`}>
+          {tab === "Authority" && org?.kind === "government" ? (
+            <AuthorityWorkspace slug={selected} />
+          ) : null}
           {tab === "Overview" ? (
             <>
               <div className="stat-cards">
@@ -557,7 +573,7 @@ export function OrganisationWorkspace() {
               onSaved={(result) => {
                 setProfileNotice(
                   result.reviewRequired
-                    ? "Profile saved. Identity details changed; submit a new verification request from the Verification tab."
+                    ? "Profile saved. Identity details changed; submit a new review from the Verification or Authority section."
                     : "Organisation profile saved.",
                 );
                 reload();

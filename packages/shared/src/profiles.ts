@@ -134,7 +134,7 @@ export type PublicProfile = {
 export const organisationDetailsSchema = z
   .object({
     name: z.string().trim().min(3).max(100),
-    kind: z.enum(["ngo", "trust", "collective"]),
+    kind: z.enum(["ngo", "trust", "collective", "government"]),
     city: z.string().min(2).max(80),
     neighbourhood: z.string().trim().min(2).max(80),
     summary: z.string().trim().min(15).max(300),

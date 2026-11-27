@@ -7,7 +7,9 @@ import { moderationWorkflows } from "./moderation.ts";
 import { organisationsWorkflows } from "./organisations.ts";
 import { discussionRoutes } from "./discussions.ts";
 import { communityModerationRoutes } from "./community-moderation.ts";
+import { authorityRoutes } from "./authorities.ts";
 export async function workflowRoutes(app: FastifyInstance) {
+  await authorityRoutes(app);
   await contributionsWorkflows(app);
   await organisationsWorkflows(app);
   await issuesWorkflows(app);

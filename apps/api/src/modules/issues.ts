@@ -14,6 +14,8 @@ export async function issuesWorkflows(app: FastifyInstance) {
   app.post("/issues/:slug/adopt", async (request, reply) => {
     const b = z.object({ organisation: slug }).parse(request.body),
       org = await requireOrg(app, request, b.organisation);
+    if (org.kind === "government")
+      throw conflict("Use the approved authority assignment workflow to handle this report.");
     const issueSlug = slug.parse((request.params as { slug: string }).slug);
     await app.db.transaction(async (tx) => {
       const [issue] = await query<{

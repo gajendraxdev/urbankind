@@ -13,7 +13,10 @@ export function IssueWorkflow({ issue, owns = false }: { issue: Issue; owns?: bo
   const { user } = usePlatform(),
     router = useRouter(),
     org = user?.organisations.find(
-      (o) => o.slug === issue.org?.slug && ["owner", "admin"].includes(o.role),
+      (o) =>
+        o.slug === issue.org?.slug &&
+        ["owner", "admin"].includes(o.role) &&
+        o.kind !== "government",
     );
   useEffect(() => {
     if (issue.analysisStatus !== "queued" && issue.analysisStatus !== "processing") return;
@@ -52,13 +55,15 @@ export function IssueWorkflow({ issue, owns = false }: { issue: Issue; owns?: bo
           <p className="section-subtitle">
             An organisation can adopt suitable community work and organise a mission.
           </p>
-          {user?.organisations.some((o) => ["owner", "admin"].includes(o.role)) ? (
+          {user?.organisations.some(
+            (o) => ["owner", "admin"].includes(o.role) && o.kind !== "government",
+          ) ? (
             <ActionForm path={`/issues/${issue.slug}/adopt`} button="Adopt this issue">
               <label className="field">
                 Your organisation
                 <Select aria-label="Your organisation" name="organisation">
                   {user.organisations
-                    .filter((o) => ["owner", "admin"].includes(o.role))
+                    .filter((o) => ["owner", "admin"].includes(o.role) && o.kind !== "government")
                     .map((o) => (
                       <option key={o.slug} value={o.slug}>
                         {o.name}
@@ -108,12 +113,12 @@ export function IssueWorkflow({ issue, owns = false }: { issue: Issue; owns?: bo
           {issue.analysis ? (
             <>
               <span className="pill">
-                {issue.analysis.provider === "openai" ? "OpenAI" : "AI"} suggestion Â· Review
+                {issue.analysis.provider === "openai" ? "OpenAI" : "AI"} suggestion · Review
                 required
               </span>
               <p>{issue.analysis.description}</p>
               <p className="fine">
-                Suggested category: {issue.analysis.category} Â· Severity: {issue.analysis.severity}
+                Suggested category: {issue.analysis.category} · Severity: {issue.analysis.severity}
               </p>
               {!issue.analysis.relevant ? (
                 <p className="banner">

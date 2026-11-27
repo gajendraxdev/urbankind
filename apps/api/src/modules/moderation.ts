@@ -22,7 +22,7 @@ export async function moderationWorkflows(app: FastifyInstance) {
     await app.db.transaction(async (tx) => {
       const updated = await query(
         tx,
-        sql`UPDATE organisations SET verified=${b.decision === "verified"},verification_status=${b.decision},verification_note=${b.note},review_revision=review_revision+1 WHERE slug=${orgSlug} AND verification_status='pending' AND review_revision=${b.expectedRevision} RETURNING owner_id`,
+        sql`UPDATE organisations SET verified=${b.decision === "verified"},verification_status=${b.decision},verification_note=${b.note},review_revision=review_revision+1 WHERE slug=${orgSlug} AND kind<>'government' AND verification_status='pending' AND review_revision=${b.expectedRevision} RETURNING owner_id`,
       );
       if (!updated.length)
         throw conflict(

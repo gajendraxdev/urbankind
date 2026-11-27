@@ -23,6 +23,7 @@ export async function requireOrg(app: FastifyInstance, request: FastifyRequest, 
     city_slug: string;
     owner_id: string;
     verified: boolean;
+    kind: string;
   }>(
     app.db,
     sql`

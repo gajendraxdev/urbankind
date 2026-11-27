@@ -57,7 +57,12 @@ export const statusLabels: Record<Status, string> = {
   reopened: "Reopened",
 };
 
-export const kindLabels = { trust: "Trust", ngo: "NGO", collective: "Collective" } as const;
+export const kindLabels = {
+  trust: "Trust",
+  ngo: "NGO",
+  collective: "Collective",
+  government: "Public authority",
+} as const;
 
 export const categoryLabels: Record<Category, string> = {
   roads: "Road damage",
@@ -83,3 +88,5 @@ export const homeStatsSchema = z.object({
 });
 
 export type HomeStats = z.infer<typeof homeStatsSchema>;
+
+export * from "./authority.ts";

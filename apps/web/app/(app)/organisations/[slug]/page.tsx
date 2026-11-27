@@ -10,6 +10,17 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
     `/organisations/${slug}`,
   );
   const o = d.organisation;
+  const authority =
+    o.kind === "government" && !o.demo
+      ? await api<{
+          authority: {
+            subtype: string;
+            services: string;
+            communities: string[];
+            categories: string[];
+          } | null;
+        }>(`/organisations/${slug}/authority`)
+      : null;
   return (
     <>
       <Link className="text-link" href="/organisations">
@@ -108,6 +119,27 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
             ) : null}
           </dl>
         </div>
+      ) : null}
+      {o.kind === "government" ? (
+        <section className="panel form-stack">
+          <p className="kicker">PUBLIC AUTHORITY PROFILE</p>
+          <h2>
+            {authority?.authority
+              ? "Approved coordination scope"
+              : "Authority identity awaits approval"}
+          </h2>
+          <p className="fine">
+            UrbanKind coordination is not an official municipal complaint submission or proof of
+            government endorsement. Service communities are approximate platform areas.
+          </p>
+          {authority?.authority ? (
+            <>
+              <p>{authority.authority.services}</p>
+              <p className="fine">Communities: {authority.authority.communities.join(", ")}</p>
+              <p className="fine">Services: {authority.authority.categories.join(", ")}</p>
+            </>
+          ) : null}
+        </section>
       ) : null}
       {o.links.length ? (
         <div className="panel">

@@ -16,7 +16,7 @@ export function OrganisationRegistration() {
       <EmptyState
         icon="building"
         title="Good work deserves a community."
-        description="Create an account to register your NGO, trust or community organisation."
+        description="Create an account to register your NGO, trust, community organisation or public authority."
         href="/signup?next=%2Forganisations%2Fnew"
         label="Create your account"
       />
@@ -44,6 +44,7 @@ export function OrganisationRegistration() {
                 <option value="ngo">NGO</option>
                 <option value="trust">Charitable trust</option>
                 <option value="collective">Community collective</option>
+                <option value="government">Government / public authority</option>
               </Select>
             </label>
             <div className="field">
@@ -82,7 +83,8 @@ export function OrganisationRegistration() {
             </ul>
             <p>
               New profiles are unverified. You can request a review from your workspace. Fundraising
-              campaigns require verification.
+              campaigns require verification. Public authorities must submit their identity and
+              service scope from the Authority section before handling reports.
             </p>
             <Link className="text-link" href="/organisations">
               Explore organisations

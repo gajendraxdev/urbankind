@@ -1,3 +1,4 @@
+import { AuthorityHandling } from "@/features/community/authority-handling";
 import { Discussion } from "@/features/community/discussion";
 import { Compare } from "@/components/compare";
 import { IssueCard } from "@/components/ui";
@@ -98,6 +99,9 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
                 </p>
               ))}
             </div>
+          ) : null}
+          {i.publicationStatus === "published" && !i.demo ? (
+            <AuthorityHandling slug={i.slug} />
           ) : null}
           {i.publicationStatus === "published" && !i.demo ? (
             <Discussion kind="issue" targetRef={i.slug} />

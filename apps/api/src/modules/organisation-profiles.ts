@@ -80,6 +80,16 @@ export async function organisationProfileRoutes(app: FastifyInstance) {
         await ownedMedia({ db: tx }, request.viewer!.id, body.cover);
       if (body.logo !== undefined && body.logo !== (current.logoUrl ?? ""))
         await ownedMedia({ db: tx }, request.viewer!.id, body.logo);
+      if (current.kind === "government" && body.kind && body.kind !== "government") {
+        const active = await query(
+          tx,
+          sql`SELECT id FROM authority_assignments WHERE org_id=${current.id} LIMIT 1`,
+        );
+        if (active.length)
+          throw conflict(
+            "An authority with handling history must keep its authority identity. Contact a platform administrator.",
+          );
+      }
       const identityChanged =
         (body.name !== undefined && body.name !== current.name) ||
         (body.kind !== undefined && body.kind !== current.kind) ||

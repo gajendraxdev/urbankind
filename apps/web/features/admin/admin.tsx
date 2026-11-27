@@ -6,6 +6,7 @@ import { EmptyState, IssueCard, PageHeading } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Issue } from "@/lib/types";
 import { useEffect, useState } from "react";
+import { AuthorityReviews } from "./authorities";
 import { CommunityModeration } from "./community";
 import { IntegrationPanel } from "./integrations";
 import Link from "next/link";
@@ -66,6 +67,7 @@ export function Admin() {
           "Verification",
           "Moderation",
           "Community",
+          "Authorities",
           "Cities",
           "Integrations",
           "Image jobs",
@@ -81,6 +83,7 @@ export function Admin() {
         <div className="skeleton" />
       ) : (
         <div className="workspace-section">
+          {tab === "Authorities" ? <AuthorityReviews /> : null}
           {tab === "Community" ? <CommunityModeration /> : null}
           {tab === "Integrations" ? <IntegrationPanel /> : null}
           {tab === "Verification" ? (

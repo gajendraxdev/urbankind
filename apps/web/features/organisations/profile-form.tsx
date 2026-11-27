@@ -90,6 +90,7 @@ export function OrganisationProfileForm({
           <option value="ngo">NGO</option>
           <option value="trust">Charitable trust</option>
           <option value="collective">Community collective</option>
+          <option value="government">Government / public authority</option>
         </Select>
       </label>
       {city ? (
