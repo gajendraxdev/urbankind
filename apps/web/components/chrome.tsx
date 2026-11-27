@@ -17,7 +17,7 @@ export function AppChrome({
   signedIn: boolean;
 }) {
   const pathname = usePathname(),
-    { user, location, loading } = usePlatform(),
+    { user, loading } = usePlatform(),
     active = (href: string) => pathname === href || pathname.startsWith(href + "/");
   if (!(loading ? signedIn : !!user)) return <VisitorChrome>{children}</VisitorChrome>;
   return (
@@ -110,21 +110,6 @@ export function AppChrome({
           </div>
         </header>
         <main className="stage" id="main-content">
-          {!location &&
-          ["/city", "/explore", "/missions", "/organisations", "/support", "/feed"].includes(
-            pathname,
-          ) ? (
-            <div className="location-welcome">
-              <span className="feature-icon">
-                <Icon name="pin" />
-              </span>
-              <div>
-                <strong>A little closer to what matters.</strong>
-                <p>Choose a starting point to discover your community, or explore everywhere.</p>
-              </div>
-              <BrowsingLocation />
-            </div>
-          ) : null}
           {children}
         </main>
         <nav className="tabs" aria-label="Mobile navigation">

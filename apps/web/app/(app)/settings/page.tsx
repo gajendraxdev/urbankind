@@ -14,18 +14,6 @@ export default function Settings() {
       <div className="preferences-layout">
         <ProfileForm />
         <aside className="settings-aside">
-          <section className="panel preference-note">
-            <span className="kicker">ROOTED LOCALLY. OPEN TO EVERYWHERE.</span>
-            <h2>A starting point, never a boundary.</h2>
-            <p>
-              Your home community helps you discover nearby activity. You can share a report, join a
-              mission or help an organisation in any location.
-            </p>
-            <p className="fine">
-              Your browser asks before sharing your device location. Public reports show the
-              location you choose for the issue.
-            </p>
-          </section>
           <section className="panel settings-legal" aria-labelledby="settings-legal-title">
             <span className="feature-icon">
               <Icon name="shield" />

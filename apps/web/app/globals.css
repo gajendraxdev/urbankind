@@ -976,34 +976,6 @@ svg.icon.inline-arrow {
   font-size: 11px;
   color: var(--muted);
 }
-.welcome-banner {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  align-items: center;
-  background: #e5eddf;
-  border-radius: 22px;
-  overflow: hidden;
-}
-.welcome-copy {
-  padding: 30px;
-}
-.welcome-copy h2 {
-  font-size: 30px;
-  margin: 10px 0;
-}
-.welcome-copy p {
-  font-size: 14px;
-  color: #526853;
-}
-.welcome-banner img {
-  height: 100%;
-  min-height: 250px;
-  width: 100%;
-  object-fit: cover;
-}
-.welcome-banner .actions {
-  margin-top: 18px;
-}
 .section-subtitle {
   color: var(--muted);
   font-size: 14px;
@@ -2035,19 +2007,6 @@ textarea {
   .stat-cards .stat-top {
     font-size: 12px;
   }
-  .welcome-banner {
-    grid-template-columns: 1fr;
-  }
-  .welcome-banner img {
-    height: 180px;
-    min-height: 0;
-  }
-  .welcome-copy {
-    padding: 25px;
-  }
-  .welcome-copy h2 {
-    font-size: 27px;
-  }
   .panel,
   .paper,
   .form-section {
@@ -2226,18 +2185,6 @@ textarea {
   grid-template-columns: minmax(0, 1.6fr) minmax(240px, 1fr);
   gap: 26px;
   align-items: start;
-}
-.preference-note {
-  background: #e9efdf;
-  border-color: #dce6cf;
-  padding: 32px;
-}
-.preference-note h2 {
-  margin: 20px 0 15px;
-  font-size: 30px;
-}
-.preference-note .fine {
-  margin-top: 24px;
 }
 .location-trigger {
   display: inline-flex;
@@ -2436,27 +2383,6 @@ textarea {
   border-top: 1px solid var(--line);
   padding-top: 16px;
 }
-.location-welcome {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 20px;
-  border: 1px solid #dce7cd;
-  border-radius: 18px;
-  background: linear-gradient(115deg, #eaf2dd, #f7f9ed);
-  margin-bottom: 30px;
-}
-.location-welcome > div {
-  flex: 1;
-}
-.location-welcome p {
-  font-size: 13px;
-  color: #617157;
-  margin-top: 3px;
-}
-.location-welcome > .location-trigger {
-  flex: none;
-}
 .onboarding-location {
   display: grid;
   gap: 14px;
@@ -2543,9 +2469,6 @@ textarea {
   .preferences-layout {
     grid-template-columns: 1fr;
   }
-  .preference-note {
-    display: none;
-  }
   .discovery-scope > p {
     display: none;
   }
@@ -2570,22 +2493,6 @@ textarea {
   }
   .app-top .location-trigger small {
     font-size: 9px;
-  }
-  .location-welcome {
-    align-items: flex-start;
-    flex-wrap: wrap;
-    padding: 18px;
-    gap: 12px;
-  }
-  .location-welcome > .feature-icon {
-    display: none;
-  }
-  .location-welcome > div {
-    min-width: 100%;
-  }
-  .location-welcome .location-trigger {
-    max-width: none;
-    width: 100%;
   }
   .location-dialog {
     padding: 22px;
