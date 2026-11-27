@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { ContextHelp } from "./context-help";
+import { CollectionRefresh } from "./collection-refresh";
 const UploadStatus = createContext<((id: string, pending: boolean) => void) | null>(null);
 export function ActionForm({
   title,
@@ -15,6 +16,7 @@ export function ActionForm({
   encode,
   button = "Save changes",
   onSaved,
+  onConflict,
   redirect,
   disabled = false,
 }: {
@@ -26,6 +28,7 @@ export function ActionForm({
   encode?: (f: FormData) => unknown;
   button?: string;
   onSaved?: (r: Record<string, unknown>) => void;
+  onConflict?: () => void;
   redirect?: string;
   disabled?: boolean;
 }) {
@@ -36,6 +39,7 @@ export function ActionForm({
     router = useRouter(),
     pathname = usePathname();
   const uploadsRef = useRef(new Set<string>());
+  const refreshCollection = useContext(CollectionRefresh);
   const feedback = useRef<HTMLDivElement>(null);
   const [fieldMessages, setFieldMessages] = useState<string[]>([]);
   useEffect(() => {
@@ -66,10 +70,12 @@ export function ActionForm({
           body: JSON.stringify(encode ? encode(f) : Object.fromEntries(f)),
         });
       setMessage("Saved successfully.");
+      if (refreshCollection) await refreshCollection();
       onSaved?.(result);
       if (redirect) router.push(redirect.replace(":slug", String(result.slug ?? "")));
-      router.refresh();
+      if (!refreshCollection) router.refresh();
     } catch (e) {
+      if (e instanceof ApiError && e.status === 409) onConflict?.();
       if (e instanceof ApiError && e.status === 401)
         router.push(`/login?next=${encodeURIComponent(pathname)}`);
       setError(true);
