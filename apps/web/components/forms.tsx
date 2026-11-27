@@ -4,6 +4,7 @@ import { api, ApiError } from "@/lib/api";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./icons";
+import { ContextHelp } from "./context-help";
 const UploadStatus = createContext<((id: string, pending: boolean) => void) | null>(null);
 export function ActionForm({
   title,
@@ -35,6 +36,11 @@ export function ActionForm({
     router = useRouter(),
     pathname = usePathname();
   const uploadsRef = useRef(new Set<string>());
+  const feedback = useRef<HTMLDivElement>(null);
+  const [fieldMessages, setFieldMessages] = useState<string[]>([]);
+  useEffect(() => {
+    if (error && message) feedback.current?.focus();
+  }, [error, message]);
   function uploadStatus(id: string, pending: boolean) {
     if (pending) uploadsRef.current.add(id);
     else uploadsRef.current.delete(id);
@@ -51,6 +57,8 @@ export function ActionForm({
     setBusy(true);
     setError(false);
     setMessage("");
+    setFieldMessages([]);
+    const formElement = e.currentTarget;
     try {
       const f = new FormData(e.currentTarget),
         result = await api<Record<string, unknown>>(path, {
@@ -68,12 +76,22 @@ export function ActionForm({
       const fields =
         e instanceof ApiError
           ? Object.entries(e.details?.fieldErrors ?? {}).flatMap(([field, errors]) =>
-              errors.slice(0, 2).map((message) => `${field}: ${message}`),
+              errors.slice(0, 2).map((message) => {
+                const control = formElement.elements.namedItem(field);
+                const label =
+                  control instanceof HTMLInputElement ||
+                  control instanceof HTMLTextAreaElement ||
+                  control instanceof HTMLSelectElement
+                    ? control.labels?.[0]?.firstChild?.textContent?.trim()
+                    : null;
+                return `${label || field.replace(/[_-]/g, " ")}: ${message}`;
+              }),
             )
           : [];
+      setFieldMessages(fields.slice(0, 8));
       setMessage(
         fields.length
-          ? fields.slice(0, 8).join(" · ")
+          ? "Check the following details and try again."
           : e instanceof Error
             ? e.message
             : "Please try again.",
@@ -89,8 +107,14 @@ export function ActionForm({
           <div className="form-heading">
             <Icon name="spark" />
             <div>
-              <h2>{title}</h2>
-              {description ? <p className="muted">{description}</p> : null}
+              <div className="heading-title-row">
+                <h2>{title}</h2>
+                {description ? (
+                  <ContextHelp label={`About ${title}`}>
+                    <p>{description}</p>
+                  </ContextHelp>
+                ) : null}
+              </div>
             </div>
           </div>
         ) : null}
@@ -101,9 +125,21 @@ export function ActionForm({
           </button>
         </fieldset>
         {message ? (
-          <p className={`banner ${error ? "bad" : ""}`} role={error ? "alert" : "status"}>
-            {message}
-          </p>
+          <div
+            ref={feedback}
+            tabIndex={error ? -1 : undefined}
+            className={`banner ${error ? "bad" : ""}`}
+            role={error ? "alert" : "status"}
+          >
+            <p>{message}</p>
+            {fieldMessages.length ? (
+              <ul>
+                {fieldMessages.map((field, index) => (
+                  <li key={index}>{field}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
         ) : null}
       </form>
     </UploadStatus.Provider>

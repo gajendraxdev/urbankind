@@ -2,7 +2,7 @@
 import { Select } from "@/components/select";
 import { api } from "@/lib/api";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { usePlatform } from "./provider";
@@ -15,6 +15,7 @@ import {
   postOnboardingDestination,
 } from "@urbankind/shared";
 import { CausePicker } from "./cause-picker";
+import { ContextHelp } from "./context-help";
 export function AuthScreen({ signup = false }: { signup?: boolean }) {
   const router = useRouter(),
     { refresh } = usePlatform();
@@ -24,7 +25,8 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [devCode, setDevCode] = useState("");
-  const [next, setNext] = useState("");
+  const searchParams = useSearchParams();
+  const next = safeNext(searchParams.get("next"), "");
   const [retry, setRetry] = useState(0);
   const [resendAt, setResendAt] = useState(0),
     [seconds, setSeconds] = useState(0);
@@ -36,7 +38,6 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
   } | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setNext(safeNext(params.get("next"), ""));
     if (params.get("error") === "google")
       setMessage("Google sign-in could not finish. Try again or continue with email.");
   }, []);
@@ -142,18 +143,14 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
           </span>
           <p className="kicker">{sent ? "CHECK YOUR INBOX" : "WELCOME TO THE NEIGHBOURHOOD"}</p>
           <h1>
-            {sent
-              ? "You’re almost here."
-              : signup
-                ? "Good starts with you."
-                : "Hello again, neighbour."}
+            {sent ? "Check your inbox" : signup ? "Create your account" : "Sign in to UrbanKind"}
           </h1>
           <p className="lede">
             {sent
               ? `Enter the six-digit code for ${email}. It expires in 10 minutes.`
               : signup
-                ? "Join a community that cares about the places you call home."
-                : "Sign in to pick up where you left off."}
+                ? "Track reports, join activities and connect with your community."
+                : "Continue to your reports, activities and organisations."}
           </p>
           {!sent && options?.google ? (
             <>
@@ -327,8 +324,14 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
         <div className="form-heading">
           <Icon name="user" />
           <div>
-            <h2>{onboarding ? "Make yourself at home." : "Your profile"}</h2>
-            <p className="muted">A few details help us connect you with your community.</p>
+            <div className="heading-title-row">
+              <h2>Your profile</h2>
+              <ContextHelp label="About your profile">
+                <p>
+                  A few details help us connect you with your community. You can update these later.
+                </p>
+              </ContextHelp>
+            </div>
           </div>
         </div>
         <label className="field">
@@ -343,7 +346,15 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
           />
         </label>
         <div className="onboarding-location">
-          <p className="kicker">{onboarding ? "FIND YOUR COMMUNITY" : "YOUR STARTING POINT"}</p>
+          <div className="heading-title-row">
+            <p className="kicker">Your location</p>
+            <ContextHelp label="About your location">
+              <p>
+                Choose a starting point for nearby activity. You can report and volunteer anywhere.
+                Your neighbourhood is an optional area or locality within your city.
+              </p>
+            </ContextHelp>
+          </div>
           <LocationPicker
             field
             city={homeCity}
@@ -352,10 +363,6 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
             onSelect={setHome}
           />
           <input type="hidden" name="city" value={homeCity.slug} />
-          <p className="fine">
-            Use your location or search for a place. This helps you discover nearby activity; you
-            can report and volunteer anywhere.
-          </p>
           <label className="field">
             Neighbourhood
             <input

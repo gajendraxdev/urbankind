@@ -26,6 +26,11 @@ function Controls({
   zoom?: number;
 }) {
   const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
   useMapEvents({
     click: (e) => onPick?.(e.latlng.lat, e.latlng.lng),
     zoomend: () => onZoom(map.getZoom()),

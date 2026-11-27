@@ -3,7 +3,6 @@ import { Select } from "@/components/select";
 import { ActionForm, TextArea, TextField, UploadField } from "@/components/forms";
 import { usePlatform } from "@/components/provider";
 import { EmptyState, PageHeading } from "@/components/ui";
-import Link from "next/link";
 import { useState } from "react";
 import { LocationPicker } from "@/components/location-picker";
 import type { LocationChoice } from "@/lib/location";
@@ -25,7 +24,6 @@ export function OrganisationRegistration() {
     <>
       <PageHeading
         module="connect"
-        eyebrow="FOR ORGANISATIONS"
         title="Create your organisation."
         description="Add your organisation’s details to its public profile."
       />
@@ -33,6 +31,7 @@ export function OrganisationRegistration() {
         <ActionForm
           path="/organisations"
           title="Organisation details"
+          description="New organisations are unverified. Request verification from your workspace before creating fundraising campaigns. Government organisations must submit their identity and service scope in the Authority section before handling reports."
           button="Create organisation"
           redirect="/workspace?organisation=:slug"
         >
@@ -72,19 +71,6 @@ export function OrganisationRegistration() {
           />
           <UploadField name="cover" label="Organisation cover photo" />
         </ActionForm>
-        <aside className="report-sidebar">
-          <div className="panel">
-            <h3>Verification requirements</h3>
-            <p>
-              New profiles are unverified. You can request a review from your workspace. Fundraising
-              campaigns require verification. Public authorities must submit their identity and
-              service scope from the Authority section before handling reports.
-            </p>
-            <Link className="text-link" href="/organisations">
-              Explore organisations
-            </Link>
-          </div>
-        </aside>
       </div>
     </>
   );

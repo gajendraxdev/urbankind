@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePlatform } from "./provider";
-import { BrowsingLocation } from "./location-switcher";
 import { Icon } from "./icons";
 import { deviceLocation, resolveLocation } from "@/lib/location";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -38,8 +37,8 @@ export function DiscoveryWelcome() {
         <Icon name="pin" />
       </span>
       <div className="discovery-welcome-copy">
-        <h2 id="discovery-welcome-title">Find activity near you.</h2>
-        <p>Choose a place or explore everywhere. Location is optional.</p>
+        <h2 id="discovery-welcome-title">See activity near you</h2>
+        <p>Use your location, or keep exploring everywhere.</p>
       </div>
       <div className="actions">
         <button
@@ -67,7 +66,6 @@ export function DiscoveryWelcome() {
           <Icon name="pin" />
           {busy ? "Finding your place…" : "Use my location"}
         </button>
-        <BrowsingLocation label="Search a place" />
         <Link
           href={`${path}?${all}`}
           className="text-link"
@@ -79,7 +77,7 @@ export function DiscoveryWelcome() {
             } catch {}
           }}
         >
-          Explore everywhere <Icon name="arrow-up-right" className="inline-arrow" />
+          Not now
         </Link>
       </div>
       {error ? (

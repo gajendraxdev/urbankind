@@ -24,8 +24,7 @@ export default async function Missions({
       <DiscoveryScope />
       <PageHeading
         module="together"
-        eyebrow="VOLUNTEER MISSIONS"
-        title="Find a volunteer mission."
+        title="Volunteer missions"
         description="Opportunities to give your time and skills."
         action={
           missions.length && canManageOrganisation(user) ? (

@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ArrowUpRight,
   CircleHelp,
+  Info,
   Compass,
   Droplets,
   Flag,
@@ -105,6 +106,7 @@ const icons = {
   pollution: Wind,
   sanitation: Bath,
   other: CircleHelp,
+  info: Info,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof icons;

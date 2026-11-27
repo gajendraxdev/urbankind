@@ -3,8 +3,9 @@ import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
 import { Icon, type IconName } from "./icons";
 import { CategoryIcon, ModuleIcon } from "./civic-icons";
-import { civicModules, type CivicModule } from "@/lib/iconography";
+import { type CivicModule } from "@/lib/iconography";
 import { missionAvailability } from "@/lib/discovery-content";
+import { ContextHelp } from "./context-help";
 
 export function Brand() {
   return (
@@ -105,24 +106,24 @@ export function OrgCard({ org }: { org: Org }) {
 }
 
 export function PageHeading({
-  eyebrow,
   title,
   description,
   action,
   module,
   icon,
+  descriptionMode = "help",
 }: {
-  eyebrow: string;
   title: string;
   description?: string;
   action?: React.ReactNode;
   module?: CivicModule;
   icon?: IconName;
+  descriptionMode?: "help" | "inline";
 }) {
   return (
     <div className="page-heading">
       <div>
-        <div className="heading-context">
+        <div className="heading-title-row">
           {module ? (
             <ModuleIcon module={module} />
           ) : icon ? (
@@ -130,13 +131,14 @@ export function PageHeading({
               <Icon name={icon} />
             </span>
           ) : null}
-          <p className="kicker">
-            {module ? <span className="module-name">{civicModules[module].name}</span> : null}
-            {eyebrow}
-          </p>
+          <h1>{title}</h1>
+          {description && descriptionMode === "help" ? (
+            <ContextHelp label={`About ${title}`}>
+              <p>{description}</p>
+            </ContextHelp>
+          ) : null}
         </div>
-        <h1>{title}</h1>
-        {description ? <p className="lede">{description}</p> : null}
+        {description && descriptionMode === "inline" ? <p className="lede">{description}</p> : null}
       </div>
       {action}
     </div>

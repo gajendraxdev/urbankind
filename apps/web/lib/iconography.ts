@@ -62,7 +62,7 @@ export const civicModules = {
 export type CivicModule = keyof typeof civicModules;
 
 export const mainNavigation = [
-  ["/city", "Overview", "home"],
+  ["/city", "Home", "home"],
   ["/explore", "Issues", "explore"],
   ["/report", "Report an issue", "report"],
   ["/feed", "Community", "community"],
@@ -71,6 +71,20 @@ export const mainNavigation = [
   ["/support", "Support a cause", "heart"],
   ["/intelligence", "City insights", "intelligence"],
 ] as const satisfies readonly (readonly [string, string, IconName])[];
+
+export const navigationGroups = [
+  {
+    label: "Discover",
+    items: mainNavigation.filter(([href]) => ["/city", "/explore", "/feed"].includes(href)),
+  },
+  {
+    label: "Get involved",
+    items: mainNavigation.filter(([href]) =>
+      ["/missions", "/organisations", "/support"].includes(href),
+    ),
+  },
+  { label: "Progress", items: mainNavigation.filter(([href]) => href === "/intelligence") },
+] as const;
 
 export const mobileTabs = [
   ["/city", "Home", "home"],

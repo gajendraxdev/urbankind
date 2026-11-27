@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { usePlatform } from "./provider";
-import { BrowsingLocation } from "./location-switcher";
 export function DiscoveryScope() {
   const path = usePathname(),
     params = useSearchParams(),
@@ -15,9 +14,7 @@ export function DiscoveryScope() {
           <Link href={path} aria-current={!everywhere ? "page" : undefined}>
             {city.name}
           </Link>
-        ) : (
-          <BrowsingLocation />
-        )}
+        ) : null}
         <Link href={`${path}?scope=everywhere`} aria-current={everywhere ? "page" : undefined}>
           Everywhere
         </Link>

@@ -8,10 +8,16 @@ import { SignOut } from "./sign-out";
 
 export function MobileNavigation({
   items,
+  className = "",
+  label = "Open navigation",
+  triggerLabel,
 }: {
   items: readonly (readonly [string, string, IconName])[];
+  className?: string;
+  label?: string;
+  triggerLabel?: string;
 }) {
-  const { user } = usePlatform(),
+  const { user, loading } = usePlatform(),
     [open, setOpen] = useState(false),
     dialog = useRef<HTMLDialogElement>(null),
     trigger = useRef<HTMLButtonElement>(null);
@@ -28,13 +34,14 @@ export function MobileNavigation({
       <button
         type="button"
         ref={trigger}
-        className="icon-button mobile-navigation-trigger"
-        aria-label="Open navigation"
+        className={`icon-button mobile-navigation-trigger ${className}`}
+        aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
         <Icon name="menu" />
+        {triggerLabel ? <span>{triggerLabel}</span> : null}
       </button>
       {open &&
         createPortal(
@@ -49,8 +56,8 @@ export function MobileNavigation({
           >
             <div className="location-dialog-head">
               <div>
-                <p className="kicker">YOUR NEXT GOOD THING</p>
-                <h2 id="mobile-navigation-heading">Explore UrbanKind.</h2>
+                <p className="kicker">URBANKIND</p>
+                <h2 id="mobile-navigation-heading">All sections</h2>
               </div>
               <button
                 type="button"
@@ -86,6 +93,18 @@ export function MobileNavigation({
                   <Icon name="shield" />
                   Administration
                 </Link>
+              ) : null}
+              {!user && !loading ? (
+                <>
+                  <Link href="/signup" onClick={close}>
+                    <Icon name="user" />
+                    Create an account
+                  </Link>
+                  <Link href="/login" onClick={close}>
+                    <Icon name="chevron" />
+                    Sign in
+                  </Link>
+                </>
               ) : null}
             </nav>
             {user ? <SignOut /> : null}

@@ -38,7 +38,6 @@ export default async function Community({
       <DiscoveryScope />
       <PageHeading
         icon="community"
-        eyebrow="YOUR CITY’S GOOD SIDE"
         title="Community updates."
         description="News and progress shared by organisations."
         action={

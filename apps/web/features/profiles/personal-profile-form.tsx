@@ -48,8 +48,8 @@ function PersonalProfileEditor({
       disabled={reloading}
       path="/me/profile"
       method="PATCH"
-      title="A little more about you."
-      description="These details are optional. You decide when to publish your profile."
+      title="Public profile"
+      description="Add optional details and choose who can see your profile."
       button="Save profile details"
       onSaved={(result) => {
         setProfile(result.profile as PersonalProfile);
@@ -64,7 +64,8 @@ function PersonalProfileEditor({
         links: linksFromForm(form),
       })}
     >
-      <div className="form-stack">
+      <details className="profile-reload-help">
+        <summary>Edited your profile in another tab?</summary>
         <p className="fine">
           Edits from another tab are protected. Reloading replaces the edits in this form with your
           latest saved profile.
@@ -82,7 +83,7 @@ function PersonalProfileEditor({
             {reloadError}
           </p>
         ) : null}
-      </div>
+      </details>
       <UploadField name="avatar" label="Profile photo" defaultValue={profile.avatar} />
       <TextArea
         name="bio"

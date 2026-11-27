@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { usePlatform } from "@/components/provider";
 import { api } from "@/lib/api";
+import { ContextHelp } from "@/components/context-help";
 export function DiscussionNotificationPreferences() {
   const { user, refresh } = usePlatform();
   const [busy, setBusy] = useState(false),
@@ -9,11 +10,15 @@ export function DiscussionNotificationPreferences() {
   if (!user) return null;
   return (
     <div className="panel">
-      <h2>Discussion notifications</h2>
-      <p className="fine">
-        In-app updates for comments on your content and replies to your comments. This does not send
-        email.
-      </p>
+      <div className="heading-title-row">
+        <h2>Discussion notifications</h2>
+        <ContextHelp label="About discussion notifications">
+          <p>
+            In-app updates for comments on your content and replies to your comments. This does not
+            send email.
+          </p>
+        </ContextHelp>
+      </div>
       <label className="checkbox-label">
         <input
           type="checkbox"

@@ -7,11 +7,12 @@
   margin: 0 auto;
 }
 .site-bar {
-  height: 94px;
+  height: 64px;
   padding: 0;
   background: #fcfdf9;
   border-bottom: 1px solid #e7ece2;
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 60;
 }
 .site-bar nav {
@@ -44,6 +45,28 @@
   min-height: 42px;
   font-size: 12px;
   padding: 10px 20px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.site-bar .brand {
+  flex-shrink: 0;
+}
+.site-bar .site-navigation-trigger {
+  display: none;
+}
+.how-step {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 18px;
+  border: 1px solid #d8dfd4;
+  border-radius: 50%;
+  background: #f2f4ec;
+  color: #53634d;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .menu-btn {
   display: none;
@@ -416,16 +439,25 @@
 }
 .landing-cta {
   position: relative;
-  text-align: center;
+  text-align: left;
   overflow: hidden;
   border-radius: 25px;
-  background: #173e31;
+  background-color: #182733;
+  background-image:
+    linear-gradient(100deg, #142330f2 5%, #142330d9 43%, #14233040 100%), url("/media/park.jpg");
+  background-position:
+    center,
+    center 58%;
+  background-size: cover;
   color: white;
-  padding: 65px 25px 60px;
+  padding: 64px clamp(28px, 5vw, 64px);
   margin-bottom: 65px;
 }
+.landing-cta > :is(h2, p) {
+  max-width: 650px;
+}
 .landing-cta > .kicker {
-  color: #cce69e;
+  color: #f2dbaf;
   font-size: 10px;
   margin-bottom: 20px;
 }
@@ -434,20 +466,19 @@
   line-height: 1.12;
 }
 .landing-cta h2 em {
-  color: #d0f18a;
+  color: #f2dbaf;
 }
 .landing-cta > p:not(.kicker) {
   font-size: 13px;
-  color: #c6d5bf;
+  color: #e4e8eb;
   margin: 22px 0;
 }
-.landing-cta > span {
-  position: absolute;
-  left: 8%;
-  top: 65px;
-  color: #c5de97;
-  font-size: 110px;
-  transform: rotate(15deg);
+.landing-cta > .btn-mint {
+  background: #fff4df;
+  color: #182733;
+}
+.landing-cta > .btn-mint:hover {
+  background: #fff;
 }
 .foot {
   display: grid;
@@ -534,17 +565,13 @@
   .how-grid {
     gap: 22px;
   }
-  .landing-cta > span {
-    left: 4%;
-    font-size: 80px;
-  }
   .foot > div:nth-child(2) {
     gap: 17px;
   }
 }
 @media (max-width: 850px) {
   .site-bar {
-    height: 80px;
+    height: 64px;
     padding: 0;
   }
   .site-bar nav {
@@ -552,7 +579,7 @@
     position: absolute;
     left: 20px;
     right: 20px;
-    top: 75px;
+    top: calc(100% + 8px);
     flex-direction: column;
     padding: 20px;
     background: white;
@@ -646,9 +673,6 @@
   .org-feature-note strong {
     font-size: 22px;
   }
-  .landing-cta > span {
-    display: none;
-  }
   .foot > div:nth-child(2) {
     flex-wrap: wrap;
     gap: 13px;
@@ -656,7 +680,7 @@
 }
 @media (max-width: 600px) {
   .site-bar {
-    height: 75px;
+    height: 60px;
     padding: 0;
   }
   .site-bar .brand {
@@ -813,6 +837,7 @@
   }
   .landing-cta {
     padding: 45px 20px;
+    background-image: linear-gradient(100deg, #142330eb, #142330c7), url("/media/park.jpg");
     margin-bottom: 35px;
     border-radius: 18px;
   }
@@ -913,5 +938,23 @@
   .site-bar .location-trigger strong {
     max-width: 100px;
     font-size: 11px;
+  }
+}
+
+@media (max-width: 1280px) {
+  .site-bar nav[aria-label="Primary"] {
+    display: none;
+  }
+  .site-bar .site-navigation-trigger {
+    display: inline-flex;
+  }
+  .site-bar .end {
+    margin-left: auto;
+    min-width: 0;
+  }
+}
+@media (max-width: 380px) {
+  .site-bar .location-trigger strong {
+    max-width: 48px;
   }
 }

@@ -18,8 +18,7 @@ export default async function Organisations({
       <DiscoveryScope />
       <PageHeading
         module="connect"
-        eyebrow="YOUR LOCAL CHANGEMAKERS"
-        title="Organisations in your community."
+        title="Organisations"
         description="Find NGOs, trusts, community groups and public authorities."
         action={
           organisations.length ? (

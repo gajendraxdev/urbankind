@@ -1,7 +1,4 @@
 "use client";
-import { DiscussionNotificationPreferences } from "@/features/community/notification-preferences";
-import { ProfileForm } from "@/components/auth-forms";
-import { PersonalProfileForm } from "@/features/profiles/personal-profile-form";
 import { Icon } from "@/components/icons";
 import { usePlatform } from "@/components/provider";
 import { EmptyState, IssueCard, MissionCard, PageHeading } from "@/components/ui";
@@ -9,7 +6,6 @@ import { api } from "@/lib/api";
 import { rupee, when } from "@/lib/format";
 import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
-import { SignOut } from "@/components/sign-out";
 import { useEffect, useState } from "react";
 type Activity = {
   reports: Issue[];
@@ -20,13 +16,16 @@ type Activity = {
 export function Account() {
   const { user, cities, loading } = usePlatform(),
     [data, setData] = useState<Activity | null>(null),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [version, setVersion] = useState(0);
   useEffect(() => {
-    if (user)
+    if (user) {
+      setError("");
       api<Activity>("/activity")
         .then(setData)
         .catch((e) => setError(e.message));
-  }, [user?.id]);
+    }
+  }, [user?.id, version]);
   if (loading) return <div className="skeleton" />;
   if (!user)
     return (
@@ -42,10 +41,13 @@ export function Account() {
     <>
       <PageHeading
         icon="user"
-        eyebrow="YOUR PERSONAL IMPACT"
-        title="Good to have you here."
-        description="Every report, every hour and every small act of care adds to your community."
-        action={<SignOut />}
+        title="Your activity"
+        description="Track your reports, volunteer registrations and contributions."
+        action={
+          <Link className="btn-quiet" href="/settings">
+            Edit profile
+          </Link>
+        }
       />
       <div className="profile-hero">
         {user.profile.avatarUrl ? (
@@ -61,7 +63,14 @@ export function Account() {
           </p>
         </div>
       </div>
-      {error ? <p className="banner bad">{error}</p> : null}
+      {error ? (
+        <div className="banner bad" role="alert">
+          <p>{error}</p>
+          <button type="button" className="text-link" onClick={() => setVersion((v) => v + 1)}>
+            Retry loading activity
+          </button>
+        </div>
+      ) : null}
       {data ? (
         <>
           <div className="stat-cards">
@@ -134,21 +143,30 @@ export function Account() {
             </div>
           ) : null}
         </>
-      ) : (
+      ) : !error ? (
         <div className="skeleton" />
-      )}
+      ) : null}
       <div className="section-head">
-        <h2>Make yourself at home.</h2>
-        <Link href="/workspace">Organisation workspace</Link>
+        <h2>Account preferences</h2>
       </div>
-      <ProfileForm />
-      <div className="section-head">
-        <h2>Your story, your choice.</h2>
-        <span className="pill">
-          {user.profile.visibility === "public" ? "Public profile" : "Private profile"}
-        </span>
+      <div className="account-shortcuts">
+        <Link href="/settings">
+          <Icon name="settings" />
+          <span>
+            <strong>Profile & settings</strong>
+            <small>Personal details, interests and location</small>
+          </span>
+          <Icon name="chevron" />
+        </Link>
+        <Link href="/settings?section=Public+profile">
+          <Icon name="shield" />
+          <span>
+            <strong>Public profile & privacy</strong>
+            <small>Choose what you share with the community</small>
+          </span>
+          <Icon name="chevron" />
+        </Link>
       </div>
-      <PersonalProfileForm />
     </>
   );
 }
@@ -178,10 +196,9 @@ export function Notifications() {
   return (
     <>
       <PageHeading
-        eyebrow="KEEP IN TOUCH"
         icon="bell"
-        title="Your community, catching up."
-        description="Updates that connect your small actions to what happens next."
+        title="Notifications"
+        description="Updates on your reports, missions and organisation."
         action={
           items.some((i) => !i.read) ? (
             <button
@@ -200,7 +217,11 @@ export function Notifications() {
           ) : undefined
         }
       />
-      <DiscussionNotificationPreferences />
+      <div className="notification-preferences-link">
+        <Link className="text-link" href="/settings?section=Notifications">
+          Manage notification preferences <Icon name="chevron" />
+        </Link>
+      </div>
       {error ? <p className="banner bad">{error}</p> : null}
       {items.length ? (
         items.map((n) => (

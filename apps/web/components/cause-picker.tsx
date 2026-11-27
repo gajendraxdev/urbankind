@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { causeGroups, parseCauses, serializeCauses } from "@/lib/causes";
 import { Icon } from "./icons";
+import { ContextHelp } from "./context-help";
 
 export function CausePicker({ defaultValue = "" }: { defaultValue?: string }) {
-  const id = useId();
   const [choice, setChoice] = useState(() => parseCauses(defaultValue));
   const additionalInput = useRef<HTMLInputElement>(null);
   const value = serializeCauses(choice.selected, choice.additional);
@@ -17,12 +17,17 @@ export function CausePicker({ defaultValue = "" }: { defaultValue?: string }) {
     );
   }, [value]);
   return (
-    <fieldset className="cause-picker" aria-describedby={`${id}-hint`}>
-      <legend>Causes you care about</legend>
-      <p className="fine" id={`${id}-hint`}>
-        Choose any that matter to you. This is optional, and you can change your choices from your
-        profile anytime.
-      </p>
+    <fieldset className="cause-picker">
+      <legend>
+        <span className="heading-title-row">
+          Causes you care about (optional)
+          <ContextHelp label="Choosing your causes">
+            <p>
+              Choose any that matter to you. You can change these choices from your profile anytime.
+            </p>
+          </ContextHelp>
+        </span>
+      </legend>
       {causeGroups.map((group) => (
         <fieldset className="cause-group" key={group.label}>
           <legend>{group.label}</legend>

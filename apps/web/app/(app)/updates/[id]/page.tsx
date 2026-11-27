@@ -23,9 +23,9 @@ export default async function OrganisationUpdate({ params }: { params: Promise<{
     <>
       <PageHeading
         icon="community"
-        eyebrow="COMMUNITY UPDATE"
         title={post.org_name}
         description={when(post.created_at)}
+        descriptionMode="inline"
       />
       <article className="panel">
         <Link className="text-link" href={`/organisations/${post.org_slug}`}>

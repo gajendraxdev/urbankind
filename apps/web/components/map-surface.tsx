@@ -60,6 +60,7 @@ export function MapSurface({
     if (!key || failed || !ref.current) return;
     let alive = true;
     const markers: { setMap: (map: null) => void }[] = [];
+    let resize: ResizeObserver | undefined;
     let cleanup = () => {};
     loadGoogleMaps(key)
       .then((g) => {
@@ -81,6 +82,12 @@ export function MapSurface({
             },
           ],
         });
+        if (onPick) {
+          resize = new ResizeObserver(([entry]) => {
+            if (entry.contentRect.width && entry.contentRect.height) map.setCenter({ lat, lng });
+          });
+          resize.observe(ref.current);
+        }
         if (!onPick && issues.length > 1) {
           const fitted = map.addListener("idle", () => {
             fitted.remove();
@@ -152,6 +159,7 @@ export function MapSurface({
       });
     return () => {
       alive = false;
+      resize?.disconnect();
       cleanup();
       markers.forEach((m) => m.setMap(null));
     };

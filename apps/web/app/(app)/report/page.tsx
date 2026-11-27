@@ -5,9 +5,8 @@ export default function Report() {
     <>
       <PageHeading
         module="report"
-        eyebrow="MAKE THE FIRST SMALL MOVE"
-        title="What did you notice?"
-        description="A photo, a location and a few words. Help your community see what needs a little care."
+        title="Report an issue"
+        description="Add a photo, confirm the location and describe what needs attention."
       />
       <ReportForm />
     </>

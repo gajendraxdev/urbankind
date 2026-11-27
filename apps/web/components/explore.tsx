@@ -62,8 +62,7 @@ export function ExploreBoard({
     <>
       <PageHeading
         icon="report"
-        eyebrow="COMMUNITY REPORTS"
-        title="Issues in your community."
+        title="Issues"
         description="Find reported problems, see their status and follow progress."
         action={
           issues.length || filtered ? (

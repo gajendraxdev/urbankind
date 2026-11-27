@@ -24,12 +24,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
   }>(`/campaigns/${slug}`);
   return (
     <>
-      <PageHeading
-        module="give"
-        eyebrow="SUPPORT A SPECIFIC CHANGE"
-        title={c.title}
-        description={c.summary}
-      />
+      <PageHeading module="give" title={c.title} description={c.summary} descriptionMode="inline" />
       <div className="detail-columns">
         <div className="detail">
           <div className="panel">

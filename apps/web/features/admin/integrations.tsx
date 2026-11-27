@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 import type { IntegrationSettings } from "@urbankind/shared";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
+import { ContextHelp } from "@/components/context-help";
 
 type State = {
   settings: IntegrationSettings;
@@ -80,12 +81,15 @@ export function IntegrationPanel() {
           <Icon name="settings" />
         </span>
         <div>
-          <p className="kicker">SERVICES, WITH CLEAR BOUNDARIES</p>
-          <h2>Choose how UrbanKind connects.</h2>
-          <p className="section-subtitle">
-            Manage behaviour here. API keys, SMTP credentials and bucket credentials stay in server
-            environment variables.
-          </p>
+          <div className="heading-title-row">
+            <h2>Integration settings</h2>
+            <ContextHelp label="About integration settings">
+              <p>
+                Manage behaviour here. API keys, SMTP credentials and bucket credentials stay in
+                server environment variables.
+              </p>
+            </ContextHelp>
+          </div>
         </div>
       </div>
       <fieldset disabled={busy} className="integration-fields">

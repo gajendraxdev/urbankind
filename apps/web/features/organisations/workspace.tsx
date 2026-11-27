@@ -2,8 +2,11 @@
 import { Select } from "@/components/select";
 import { AuthorityWorkspace } from "./authority";
 import { OrganisationProfileForm } from "./profile-form";
+import { SectionNavigation } from "@/components/section-navigation";
+import { Icon } from "@/components/icons";
+import { RetainedSections } from "@/components/retained-sections";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
 
@@ -118,7 +121,10 @@ export function OrganisationWorkspace() {
     [data, setData] = useState<Data | null>(null),
     [error, setError] = useState(""),
     [version, setVersion] = useState(0),
-    [profileNotice, setProfileNotice] = useState("");
+    [workspaceNotice, setWorkspaceNotice] = useState("");
+  const [resetKeys, setResetKeys] = useState<Record<string, number>>({});
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
 
   useEffect(() => {
     if (user?.organisations.length && !selected) {
@@ -139,7 +145,7 @@ export function OrganisationWorkspace() {
 
   useEffect(() => {
     if (!selected) return;
-    setData(null);
+    setData((current) => (current?.organisation.slug === selected ? current : null));
     setError("");
     const controller = new AbortController();
     api<Data>(`/organisations/${selected}`, { signal: controller.signal })
@@ -176,16 +182,16 @@ export function OrganisationWorkspace() {
       />
     );
 
-  const org = data?.organisation;
+  const org = data?.organisation.slug === selected ? data.organisation : undefined;
   const reload = () => setVersion((v) => v + 1);
+  const membership = user.organisations.find((o) => o.slug === selected);
 
   return (
     <>
       <PageHeading
         module="connect"
-        eyebrow="ORGANISATION WORKSPACE"
-        title="Make good things happen."
-        description="Your people, your projects, your progress. A little more connected."
+        title="Organisation workspace"
+        description="Manage your organisation’s issues, activities and team."
         action={
           <Link href="/organisations/new" className="btn-quiet">
             Add organisation
@@ -201,7 +207,7 @@ export function OrganisationWorkspace() {
             onValueChange={(value) => {
               setSelected(value);
               setTab("Overview");
-              setProfileNotice("");
+              setWorkspaceNotice("");
             }}
           >
             {user.organisations.map((o) => (
@@ -226,362 +232,416 @@ export function OrganisationWorkspace() {
           </>
         ) : null}
       </div>
-      <nav className="workspace-tabs" aria-label="Workspace sections">
-        {(user.organisations.find((o) => o.slug === selected)?.role === "member"
-          ? org?.kind === "government"
-            ? ["Authority"]
-            : ["Overview"]
-          : org?.kind === "government"
-            ? ["Authority", ...tabs.filter((t) => !["Overview", "Verification"].includes(t))]
-            : tabs
-        ).map((t) => (
-          <button
-            type="button"
-            key={t}
-            className="chip"
-            data-on={tab === t}
-            onClick={() => setTab(t)}
-          >
-            {t}
+      <SectionNavigation
+        label="Workspace section"
+        panelId="workspace-content"
+        value={tab}
+        onChange={setTab}
+        options={
+          user.organisations.find((o) => o.slug === selected)?.role === "member"
+            ? org?.kind === "government"
+              ? ["Authority"]
+              : ["Overview"]
+            : org?.kind === "government"
+              ? ["Authority", ...tabs.filter((t) => !["Overview", "Verification"].includes(t))]
+              : tabs
+        }
+      />
+      {error ? (
+        <div className="banner bad" role="alert">
+          <p>{error}</p>
+          <button type="button" className="text-link" onClick={reload}>
+            Retry loading workspace
           </button>
-        ))}
-      </nav>
-      {error ? <p className="banner bad">{error}</p> : null}
-      {profileNotice ? (
+        </div>
+      ) : null}
+      {workspaceNotice ? (
         <p className="banner" role="status">
-          {profileNotice}
+          {workspaceNotice}
         </p>
       ) : null}
-      {!data ? (
+      {(!data || data.organisation.slug !== selected) && !error ? (
         <div className="skeleton" />
-      ) : (
-        <div className="workspace-section" key={`${selected}-${tab}`}>
-          {tab === "Authority" && org?.kind === "government" ? (
-            <AuthorityWorkspace slug={selected} />
-          ) : null}
-          {tab === "Overview" ? (
-            <>
-              <div className="stat-cards">
-                <div>
-                  <span className="muted">Adopted issues</span>
-                  <strong>{data.issues.length}</strong>
-                </div>
-                <div>
-                  <span className="muted">Missions</span>
-                  <strong>{data.missions.length}</strong>
-                </div>
-                <div>
-                  <span className="muted">Volunteer registrations</span>
-                  <strong>{data.missions.reduce((s, m) => s + m.volunteers, 0)}</strong>
-                </div>
-                <div>
-                  <span className="muted">Verified resolutions</span>
-                  <strong>
-                    {data.issues.filter((i) => i.status === "verified_resolved").length}
-                  </strong>
-                </div>
-              </div>
-              <div className="section-head">
-                <h2>Your adopted issues</h2>
-                <Link href="/explore">Find an issue to adopt</Link>
-              </div>
-              {data.issues.length ? (
-                data.issues.map((i) => <IssueCard issue={i} key={i.slug} />)
-              ) : (
-                <EmptyState
-                  title="Find your next local cause."
-                  description="Explore your city and adopt an issue your organisation can safely help resolve."
-                  href="/explore"
-                  label="Explore local issues"
-                />
-              )}
-              <div className="panel">
-                <h2>Your next steps</h2>
-                <ul className="check-list">
-                  <li>Adopt an appropriate issue from its report page.</li>
-                  <li>Create a mission to bring volunteers together.</li>
-                  <li>Publish updates as your work progresses.</li>
-                  <li>Submit completion evidence from the issue page.</li>
-                  <li>Let an independent neighbour verify the change.</li>
-                </ul>
-              </div>
-            </>
-          ) : null}
-
-          {tab === "Missions" ? (
-            <>
-              <div className="grid-2">
-                {data.missions.map((m) => (
-                  <MissionCard key={m.slug} mission={m} />
-                ))}
-              </div>
-              <ActionForm
-                title="Bring people together."
-                description="Create a mission for an adopted issue or an independent community initiative."
-                path="/missions"
-                button="Publish mission"
-                onSaved={reload}
-                encode={(f) => ({
-                  ...Object.fromEntries(f),
-                  issue: String(f.get("issue")) || undefined,
-                  startsAt: new Date(String(f.get("startsAt"))).toISOString(),
-                  goal: Number(f.get("goal")),
-                  lat: Number(f.get("lat")),
-                  lng: Number(f.get("lng")),
-                })}
-              >
-                <input type="hidden" name="organisation" value={selected} />
-                <TextField label="Mission title" name="title" minLength={8} maxLength={120} />
-                <TextArea label="What will you do together?" name="summary" />
-                <label className="field">
-                  Related issue
-                  <Select aria-label="Related issue" name="issue">
-                    <option value="">Independent community initiative</option>
-                    {data.issues
-                      .filter((i) =>
-                        ["action_planned", "in_progress", "reopened"].includes(i.status),
-                      )
-                      .map((i) => (
-                        <option key={i.slug} value={i.slug}>
-                          {i.title}
-                        </option>
-                      ))}
-                  </Select>
-                </label>
-                <div className="form-row">
-                  <TextField
-                    label="Date and time (your local time)"
-                    name="startsAt"
-                    type="datetime-local"
-                  />
-                  <TextField
-                    label="Volunteer places"
-                    name="goal"
-                    type="number"
-                    defaultValue={20}
-                    min={1}
-                    max={1000}
-                    step={1}
-                  />
-                </div>
-                <div className="form-row">
-                  <TextField
-                    label="Neighbourhood"
-                    name="neighbourhood"
-                    minLength={2}
-                    maxLength={80}
-                  />
-                  <TextField label="Meeting point" name="address" minLength={4} maxLength={200} />
-                </div>
-                <MissionLocation citySlug={data.organisation.citySlug} />
-                <TextArea
-                  label="Safety and participation instructions"
-                  name="safety"
-                  minLength={10}
-                  maxLength={1000}
-                />
-                <TextField
-                  name="bring"
-                  label="What should volunteers bring?"
-                  required={false}
-                  maxLength={500}
-                />
-                <UploadField label="Mission cover photo" />
-              </ActionForm>
-            </>
-          ) : null}
-
-          {tab === "Campaigns" ? (
-            <>
-              {data.missions
-                .filter((m) => m.campaign)
-                .map((m) => (
-                  <div className="panel" key={m.slug}>
-                    <h3>{m.campaign!.title}</h3>
-                    <p className="fine">Demonstration campaign · No payments collected</p>
-                    <Link className="text-link" href={`/give/${m.campaign!.slug}`}>
-                      View campaign
-                    </Link>
-                  </div>
-                ))}
-              {!org?.verified ? (
-                <EmptyState
-                  icon="shield"
-                  title="Build trust before fundraising."
-                  description="Request organisation verification first. Campaign contributions are simulated; no payments will be collected."
-                />
-              ) : (
-                <ActionForm
-                  title="Support a specific change."
-                  path="/campaigns"
-                  button="Publish demonstration campaign"
-                  onSaved={reload}
-                  encode={(f) => ({
-                    ...Object.fromEntries(f),
-                    items: JSON.parse(String(f.get("items"))),
-                  })}
-                >
-                  <input type="hidden" name="organisation" value={selected} />
-                  <TextField label="Campaign title" name="title" minLength={8} maxLength={120} />
-                  <TextArea
-                    label="What will the support make possible?"
-                    name="summary"
-                    maxLength={1000}
-                  />
-                  <label className="field">
-                    Community mission
-                    <Select aria-label="Community mission" name="mission" required>
-                      {data.missions.map((m) => (
-                        <option key={m.slug} value={m.slug}>
-                          {m.title}
-                        </option>
-                      ))}
-                    </Select>
-                  </label>
-                  <BudgetFields />
-                  <p className="banner">
-                    This publishes a demonstration fundraising campaign. No real payments are
-                    collected.
-                  </p>
-                </ActionForm>
-              )}
-            </>
-          ) : null}
-
-          {tab === "Resources" ? (
-            <>
-              <ResourceOverview slug={selected} />
-              <ActionForm
-                title="Give what you can. Ask for what you need."
-                description="Invite material donations or skilled help. Pledges are commitments, not confirmed deliveries."
-                path="/resource-requests"
-                button="Publish request"
-                onSaved={reload}
-                encode={(f) => ({ ...Object.fromEntries(f), quantity: Number(f.get("quantity")) })}
-              >
-                <input type="hidden" name="organisation" value={selected} />
-                <label className="field">
-                  Contribution type
-                  <Select aria-label="Contribution type" name="kind">
-                    <option value="resources">Materials and resources</option>
-                    <option value="skills">Professional skills</option>
-                  </Select>
-                </label>
-                <TextField name="title" label="What do you need?" minLength={5} maxLength={120} />
-                <TextArea name="description" label="How will this help your community?" />
-                <div className="form-row">
-                  <TextField
-                    name="quantity"
-                    label="Quantity needed"
-                    type="number"
-                    defaultValue={10}
-                    min={1}
-                    max={10000}
-                    step={1}
-                  />
-                  <TextField
-                    name="unit"
-                    label="Unit"
-                    placeholder="Books, pairs of gloves, hours…"
-                    minLength={2}
-                    maxLength={40}
-                  />
-                </div>
-              </ActionForm>
-            </>
-          ) : null}
-
-          {tab === "Updates" ? (
-            <ActionForm
-              title="Tell the story of your work."
-              description="Share progress, invite volunteers or celebrate a community milestone."
-              path="/posts"
-              button="Publish update"
-            >
-              <input type="hidden" name="organisation" value={selected} />
-              <TextArea
-                name="body"
-                label="What would you like to share?"
-                minLength={10}
-                maxLength={3000}
-              />
-              <UploadField label="Photo from your work (optional)" />
-            </ActionForm>
-          ) : null}
-
-          {tab === "Team" ? (
-            <>
-              <ActionForm
-                title="Good work is a team effort."
-                description="Add an existing UrbanKind account to your team. Only the organisation owner can change membership."
-                path={`/organisations/${selected}/members`}
-                button="Add team member"
-                onSaved={reload}
-              >
-                <TextField name="email" label="Team member’s email" type="email" />
-                <label className="field">
-                  Role
-                  <Select aria-label="Team member role" name="role">
-                    <option value="member">Member</option>
-                    <option value="admin">
-                      Manager — manage missions and organisation content
-                    </option>
-                  </Select>
-                </label>
-              </ActionForm>
-              <TeamList slug={selected} />
-            </>
-          ) : null}
-
-          {tab === "Verification" ? (
-            <>
-              <div className="panel">
-                <h2>Trust, with a clear process.</h2>
-                <p className="section-subtitle">
-                  Status: <strong>{org?.verificationStatus}</strong>. A platform administrator
-                  reviews your registration details. Verification establishes organisation identity,
-                  not government endorsement.
-                </p>
-              </div>
-              {!org?.verified ? (
-                <ActionForm
-                  title="Request a verification review."
-                  path={`/organisations/${selected}/verification`}
-                  button="Submit for review"
-                  onSaved={reload}
-                >
-                  <TextField
-                    name="registrationNumber"
-                    label="Registration number"
-                    minLength={4}
-                    maxLength={120}
-                  />
-                  <TextArea
-                    name="note"
-                    label="Where can your registration be independently verified?"
-                    placeholder="Provide the official registry link and details an administrator can use to check your organisation."
-                    minLength={20}
-                  />
-                </ActionForm>
-              ) : null}
-            </>
-          ) : null}
-
-          {tab === "Profile" ? (
-            <OrganisationProfileForm
-              slug={selected}
-              onSaved={(result) => {
-                setProfileNotice(
-                  result.reviewRequired
-                    ? "Profile saved. Identity details changed; submit a new review from the Verification or Authority section."
-                    : "Organisation profile saved.",
+      ) : data?.organisation.slug === selected ? (
+        <RetainedSections id="workspace-content" value={tab} key={selected} resetKeys={resetKeys}>
+          {(section) => {
+            const reloadSection = () => {
+              if (selectedRef.current !== selected) return;
+              setResetKeys((previous) => ({
+                ...previous,
+                [section]: (previous[section] ?? 0) + 1,
+              }));
+              if (section !== "Profile") {
+                setWorkspaceNotice(
+                  section === "Updates" ? "Update published." : "Changes saved successfully.",
                 );
-                reload();
-              }}
-            />
-          ) : null}
-        </div>
-      )}
+              }
+              reload();
+            };
+            return (
+              <>
+                {section === "Authority" && org?.kind === "government" ? (
+                  <AuthorityWorkspace slug={selected} />
+                ) : null}
+                {section === "Overview" ? (
+                  <>
+                    <div className="stat-cards">
+                      <div>
+                        <span className="muted">Adopted issues</span>
+                        <strong>{data.issues.length}</strong>
+                      </div>
+                      <div>
+                        <span className="muted">Missions</span>
+                        <strong>{data.missions.length}</strong>
+                      </div>
+                      <div>
+                        <span className="muted">Volunteer registrations</span>
+                        <strong>{data.missions.reduce((s, m) => s + m.volunteers, 0)}</strong>
+                      </div>
+                      <div>
+                        <span className="muted">Verified resolutions</span>
+                        <strong>
+                          {data.issues.filter((i) => i.status === "verified_resolved").length}
+                        </strong>
+                      </div>
+                    </div>
+                    <div className="section-head">
+                      <h2>Your adopted issues</h2>
+                      <Link href="/explore">Find an issue to adopt</Link>
+                    </div>
+                    {data.issues.length ? (
+                      data.issues.map((i) => <IssueCard issue={i} key={i.slug} />)
+                    ) : (
+                      <EmptyState
+                        title="Find your next local cause."
+                        description="Explore your city and adopt an issue your organisation can safely help resolve."
+                        href="/explore"
+                        label="Explore local issues"
+                      />
+                    )}
+                    {user.organisations.find((o) => o.slug === selected)?.role !== "member" ? (
+                      <div
+                        className="workspace-quick-actions"
+                        aria-label="Organisation quick actions"
+                      >
+                        {[
+                          ["Missions", "Organise a mission", "mission"],
+                          ["Updates", "Publish an update", "community"],
+                          ["Profile", "Edit public profile", "building"],
+                        ].map(([section, label, icon]) => (
+                          <button type="button" key={section} onClick={() => setTab(section)}>
+                            <Icon name={icon as "mission" | "community" | "building"} />
+                            <span>{label}</span>
+                            <Icon name="chevron" />
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {section === "Missions" ? (
+                  <>
+                    <div className="grid-2">
+                      {data.missions.map((m) => (
+                        <MissionCard key={m.slug} mission={m} />
+                      ))}
+                    </div>
+                    <ActionForm
+                      title="Bring people together."
+                      description="Create a mission for an adopted issue or an independent community initiative."
+                      path="/missions"
+                      button="Publish mission"
+                      onSaved={reloadSection}
+                      encode={(f) => ({
+                        ...Object.fromEntries(f),
+                        issue: String(f.get("issue")) || undefined,
+                        startsAt: new Date(String(f.get("startsAt"))).toISOString(),
+                        goal: Number(f.get("goal")),
+                        lat: Number(f.get("lat")),
+                        lng: Number(f.get("lng")),
+                      })}
+                    >
+                      <input type="hidden" name="organisation" value={selected} />
+                      <TextField label="Mission title" name="title" minLength={8} maxLength={120} />
+                      <TextArea label="What will you do together?" name="summary" />
+                      <label className="field">
+                        Related issue
+                        <Select aria-label="Related issue" name="issue">
+                          <option value="">Independent community initiative</option>
+                          {data.issues
+                            .filter((i) =>
+                              ["action_planned", "in_progress", "reopened"].includes(i.status),
+                            )
+                            .map((i) => (
+                              <option key={i.slug} value={i.slug}>
+                                {i.title}
+                              </option>
+                            ))}
+                        </Select>
+                      </label>
+                      <div className="form-row">
+                        <TextField
+                          label="Date and time (your local time)"
+                          name="startsAt"
+                          type="datetime-local"
+                        />
+                        <TextField
+                          label="Volunteer places"
+                          name="goal"
+                          type="number"
+                          defaultValue={20}
+                          min={1}
+                          max={1000}
+                          step={1}
+                        />
+                      </div>
+                      <div className="form-row">
+                        <TextField
+                          label="Neighbourhood"
+                          name="neighbourhood"
+                          minLength={2}
+                          maxLength={80}
+                        />
+                        <TextField
+                          label="Meeting point"
+                          name="address"
+                          minLength={4}
+                          maxLength={200}
+                        />
+                      </div>
+                      <MissionLocation citySlug={data.organisation.citySlug} />
+                      <TextArea
+                        label="Safety and participation instructions"
+                        name="safety"
+                        minLength={10}
+                        maxLength={1000}
+                      />
+                      <TextField
+                        name="bring"
+                        label="What should volunteers bring?"
+                        required={false}
+                        maxLength={500}
+                      />
+                      <UploadField label="Mission cover photo" />
+                    </ActionForm>
+                  </>
+                ) : null}
+
+                {section === "Campaigns" ? (
+                  <>
+                    {data.missions
+                      .filter((m) => m.campaign)
+                      .map((m) => (
+                        <div className="panel" key={m.slug}>
+                          <h3>{m.campaign!.title}</h3>
+                          <p className="fine">Demonstration campaign · No payments collected</p>
+                          <Link className="text-link" href={`/give/${m.campaign!.slug}`}>
+                            View campaign
+                          </Link>
+                        </div>
+                      ))}
+                    {!org?.verified ? (
+                      <EmptyState
+                        icon="shield"
+                        title="Build trust before fundraising."
+                        description="Request organisation verification first. Campaign contributions are simulated; no payments will be collected."
+                      />
+                    ) : (
+                      <ActionForm
+                        title="Support a specific change."
+                        path="/campaigns"
+                        button="Publish demonstration campaign"
+                        onSaved={reloadSection}
+                        encode={(f) => ({
+                          ...Object.fromEntries(f),
+                          items: JSON.parse(String(f.get("items"))),
+                        })}
+                      >
+                        <input type="hidden" name="organisation" value={selected} />
+                        <TextField
+                          label="Campaign title"
+                          name="title"
+                          minLength={8}
+                          maxLength={120}
+                        />
+                        <TextArea
+                          label="What will the support make possible?"
+                          name="summary"
+                          maxLength={1000}
+                        />
+                        <label className="field">
+                          Community mission
+                          <Select aria-label="Community mission" name="mission" required>
+                            {data.missions.map((m) => (
+                              <option key={m.slug} value={m.slug}>
+                                {m.title}
+                              </option>
+                            ))}
+                          </Select>
+                        </label>
+                        <BudgetFields />
+                        <p className="banner">
+                          This publishes a demonstration fundraising campaign. No real payments are
+                          collected.
+                        </p>
+                      </ActionForm>
+                    )}
+                  </>
+                ) : null}
+
+                {section === "Resources" ? (
+                  <>
+                    <ResourceOverview slug={selected} />
+                    <ActionForm
+                      title="Give what you can. Ask for what you need."
+                      description="Invite material donations or skilled help. Pledges are commitments, not confirmed deliveries."
+                      path="/resource-requests"
+                      button="Publish request"
+                      onSaved={reloadSection}
+                      encode={(f) => ({
+                        ...Object.fromEntries(f),
+                        quantity: Number(f.get("quantity")),
+                      })}
+                    >
+                      <input type="hidden" name="organisation" value={selected} />
+                      <label className="field">
+                        Contribution type
+                        <Select aria-label="Contribution type" name="kind">
+                          <option value="resources">Materials and resources</option>
+                          <option value="skills">Professional skills</option>
+                        </Select>
+                      </label>
+                      <TextField
+                        name="title"
+                        label="What do you need?"
+                        minLength={5}
+                        maxLength={120}
+                      />
+                      <TextArea name="description" label="How will this help your community?" />
+                      <div className="form-row">
+                        <TextField
+                          name="quantity"
+                          label="Quantity needed"
+                          type="number"
+                          defaultValue={10}
+                          min={1}
+                          max={10000}
+                          step={1}
+                        />
+                        <TextField
+                          name="unit"
+                          label="Unit"
+                          placeholder="Books, pairs of gloves, hours…"
+                          minLength={2}
+                          maxLength={40}
+                        />
+                      </div>
+                    </ActionForm>
+                  </>
+                ) : null}
+
+                {section === "Updates" ? (
+                  <ActionForm
+                    title="Tell the story of your work."
+                    description="Share progress, invite volunteers or celebrate a community milestone."
+                    path="/posts"
+                    button="Publish update"
+                    onSaved={reloadSection}
+                  >
+                    <input type="hidden" name="organisation" value={selected} />
+                    <TextArea
+                      name="body"
+                      label="What would you like to share?"
+                      minLength={10}
+                      maxLength={3000}
+                    />
+                    <UploadField label="Photo from your work (optional)" />
+                  </ActionForm>
+                ) : null}
+
+                {section === "Team" ? (
+                  <>
+                    {membership?.role === "owner" ? (
+                      <ActionForm
+                        title="Good work is a team effort."
+                        description="Add an existing UrbanKind account to your team. Only the organisation owner can change membership."
+                        path={`/organisations/${selected}/members`}
+                        button="Add team member"
+                        onSaved={reloadSection}
+                      >
+                        <TextField name="email" label="Team member’s email" type="email" />
+                        <label className="field">
+                          Role
+                          <Select aria-label="Team member role" name="role">
+                            <option value="member">Member</option>
+                            <option value="admin">
+                              Manager — manage missions and organisation content
+                            </option>
+                          </Select>
+                        </label>
+                      </ActionForm>
+                    ) : (
+                      <p className="fine">
+                        Only the organisation owner can add or change team members.
+                      </p>
+                    )}
+                    <TeamList slug={selected} />
+                  </>
+                ) : null}
+
+                {section === "Verification" ? (
+                  <>
+                    <div className="panel">
+                      <h2>Trust, with a clear process.</h2>
+                      <p className="section-subtitle">
+                        Status: <strong>{org?.verificationStatus}</strong>. A platform administrator
+                        reviews your registration details. Verification establishes organisation
+                        identity, not government endorsement.
+                      </p>
+                    </div>
+                    {!org?.verified ? (
+                      <ActionForm
+                        title="Request a verification review."
+                        path={`/organisations/${selected}/verification`}
+                        button="Submit for review"
+                        onSaved={reloadSection}
+                      >
+                        <TextField
+                          name="registrationNumber"
+                          label="Registration number"
+                          minLength={4}
+                          maxLength={120}
+                        />
+                        <TextArea
+                          name="note"
+                          label="Where can your registration be independently verified?"
+                          placeholder="Provide the official registry link and details an administrator can use to check your organisation."
+                          minLength={20}
+                        />
+                      </ActionForm>
+                    ) : null}
+                  </>
+                ) : null}
+
+                {section === "Profile" ? (
+                  <OrganisationProfileForm
+                    slug={selected}
+                    onSaved={(result) => {
+                      setWorkspaceNotice(
+                        result.reviewRequired
+                          ? "Profile saved. Identity details changed; submit a new review from the Verification or Authority section."
+                          : "Organisation profile saved.",
+                      );
+                      reloadSection();
+                    }}
+                  />
+                ) : null}
+              </>
+            );
+          }}
+        </RetainedSections>
+      ) : null}
     </>
   );
 }

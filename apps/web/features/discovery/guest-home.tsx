@@ -23,8 +23,7 @@ export async function GuestHome({ scope }: { scope?: string }) {
       <DiscoveryScope />
       <PageHeading
         icon="report"
-        eyebrow="COMMUNITY REPORTS"
-        title="Issues in your community."
+        title="Community reports"
         description="See what needs attention and follow progress on local issues."
         action={
           hasActivity ? (

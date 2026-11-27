@@ -40,8 +40,7 @@ export default async function Support({
       <DiscoveryScope />
       <PageHeading
         module="give"
-        eyebrow="GIVE WHAT YOU CAN"
-        title="Support your community."
+        title="Support community action"
         description="Help with materials, skills or volunteer time."
       />
       <div className="section-head" id="requests">

@@ -6,9 +6,10 @@ import { usePlatform } from "./provider";
 import { BrowsingLocation } from "./location-switcher";
 import { Brand } from "./ui";
 import { MobileNavigation } from "./mobile-navigation";
-import { mainNavigation as navigation, mobileTabs } from "@/lib/iconography";
+import { mainNavigation as navigation, mobileTabs, navigationGroups } from "@/lib/iconography";
 import { SignOut } from "./sign-out";
 import { VisitorChrome } from "./visitor-chrome";
+import { AccountMenu } from "./account-menu";
 export function AppChrome({
   children,
   signedIn,
@@ -21,21 +22,29 @@ export function AppChrome({
     active = (href: string) => pathname === href || pathname.startsWith(href + "/");
   if (!(loading ? signedIn : !!user)) return <VisitorChrome>{children}</VisitorChrome>;
   return (
-    <div className="app-shell">
+    <div className="app-shell product-surface">
       <aside className="rail">
         <Brand />
-        <div className="rail-label">YOUR NEIGHBOURHOOD, CONNECTED</div>
+        <Link className="rail-report" href="/report">
+          <Icon name="plus" />
+          Report an issue
+        </Link>
         <nav aria-label="Main navigation">
-          {navigation.map(([href, label, icon]) => (
-            <Link
-              key={href}
-              href={href}
-              data-active={active(href)}
-              aria-current={active(href) ? "page" : undefined}
-            >
-              <Icon name={icon} />
-              {label}
-            </Link>
+          {navigationGroups.map((group) => (
+            <div className="rail-group" key={group.label}>
+              <p className="rail-group-label">{group.label}</p>
+              {group.items.map(([href, label, icon]) => (
+                <Link
+                  key={href}
+                  href={href}
+                  data-active={active(href)}
+                  aria-current={active(href) ? "page" : undefined}
+                >
+                  <Icon name={icon} />
+                  {label}
+                </Link>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="rail-bottom">
@@ -57,7 +66,7 @@ export function AppChrome({
               Settings
             </Link>
           ) : null}
-          {!user ? (
+          {!user && !loading ? (
             <div className="rail-invite">
               <span className="mini-leaf">✳</span>
               <strong>
@@ -72,8 +81,8 @@ export function AppChrome({
           <Link href="/you" className="rail-account">
             <span className="avatar">{user?.name?.[0]?.toUpperCase() ?? "U"}</span>
             <span>
-              <strong>{user?.name ?? "Hello, neighbour"}</strong>
-              <small>{user ? "Your impact & activity" : "Join your community"}</small>
+              <strong>{user?.name ?? "Your account"}</strong>
+              <small>{user ? "Your activity" : "Loading account…"}</small>
             </span>
             <Icon name="chevron" />
           </Link>
@@ -88,7 +97,6 @@ export function AppChrome({
             </div>
             <BrowsingLocation />
             <div className="top-actions">
-              {user ? <SignOut className="btn-quiet top-log-out" /> : null}
               <MobileNavigation items={navigation} />
               {user ? (
                 <Link href="/notifications" aria-label="Notifications" className="icon-button">
@@ -96,15 +104,9 @@ export function AppChrome({
                 </Link>
               ) : null}
               {user ? (
-                <Link href="/you" className="avatar" aria-label="Your profile">
-                  {user.name[0]?.toUpperCase()}
-                </Link>
+                <AccountMenu />
               ) : (
-                <Link className="btn btn-small" href="/signup">
-                  <span>
-                    Join<span className="join-long"> UrbanKind</span>
-                  </span>
-                </Link>
+                <span className="avatar account-loading" aria-label="Loading account" />
               )}
             </div>
           </div>
@@ -114,7 +116,12 @@ export function AppChrome({
         </main>
         <nav className="tabs" aria-label="Mobile navigation">
           {mobileTabs.map(([href, label, icon]) => (
-            <Link key={href} href={href} data-active={active(href)}>
+            <Link
+              key={href}
+              href={href}
+              data-active={active(href)}
+              aria-current={active(href) ? "page" : undefined}
+            >
               <span className={href === "/report" ? "tab-plus" : ""}>
                 <Icon name={icon} />
               </span>

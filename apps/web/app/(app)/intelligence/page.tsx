@@ -18,8 +18,7 @@ export default async function Intelligence() {
       <>
         <PageHeading
           module="pulse"
-          eyebrow="COMMUNITY INSIGHTS"
-          title="Every observation adds to the picture."
+          title="City insights"
           description="Choose a community from the location picker to see its published reporting patterns and verified progress."
         />
         <EmptyState
@@ -35,8 +34,7 @@ export default async function Intelligence() {
     <>
       <PageHeading
         module="pulse"
-        eyebrow={`${data.city.toUpperCase()} · CITY INSIGHTS`}
-        title="A clearer picture of your city."
+        title="City insights"
         description="Patterns in what your community has shared. Demo activity is excluded from every chart and total."
       />
       <div className="impact-section-label" id="verified-impact">

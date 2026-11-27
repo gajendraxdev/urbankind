@@ -1,0 +1,74 @@
+.heading-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.heading-title-row > :is(h1, h2, h3, p) {
+  margin: 0;
+}
+.context-help-trigger {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #64796f;
+  cursor: pointer;
+}
+.context-help-trigger:hover,
+.context-help-trigger[aria-expanded="true"] {
+  color: #173f31;
+  background: #e6eee9;
+}
+.context-help-trigger > .icon {
+  width: 17px;
+  height: 17px;
+}
+.context-help-panel {
+  position: fixed;
+  z-index: 1600;
+  padding: 16px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  background: #fff;
+  color: #233d32;
+  border: 1px solid #dce5df;
+  border-radius: 14px;
+  box-shadow: 0 12px 44px #153a2426;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.context-help-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.context-help-header .icon-button {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.context-help-header .icon-button > .icon {
+  width: 16px;
+  height: 16px;
+}
+.context-help-body p + p {
+  margin-top: 8px;
+}
+.context-help-body ul {
+  padding-left: 18px;
+  margin: 0 0 12px;
+}
+.context-help-trigger:focus-visible,
+.context-help-panel:focus-visible {
+  outline: 2px solid #598a6d;
+  outline-offset: 3px;
+}

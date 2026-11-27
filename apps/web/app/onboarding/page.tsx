@@ -14,9 +14,9 @@ export default async function Onboarding({
   return (
     <>
       <SiteHeader />
-      <main className="onboarding-wrap">
+      <main className="onboarding-wrap product-surface">
         <p className="kicker">A GOOD PLACE TO START</p>
-        <h1>Your community starts here.</h1>
+        <h1>Set up your profile</h1>
         <ProfileForm onboarding />
       </main>
     </>

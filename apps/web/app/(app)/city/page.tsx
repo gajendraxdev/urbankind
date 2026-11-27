@@ -31,8 +31,7 @@ export default async function CityPage({
       <DiscoveryScope />
       <PageHeading
         icon="report"
-        eyebrow={`${home.city.toUpperCase()} · COMMUNITY REPORTS`}
-        title="Issues in your community."
+        title="Your community"
         description="See what needs attention and follow progress on local issues."
         action={
           hasActivity ? (
@@ -80,7 +79,7 @@ export default async function CityPage({
               ["/organisations", "Verified organisations", home.stats.organisations, "building"],
             ] as const
           ).map(([href, label, n, icon]) => (
-            <Link key={String(label)} href={String(href)}>
+            <Link key={String(label)} href={`${href}${scope}`}>
               <span className="stat-top">
                 {label}
                 <Icon name={icon} />
@@ -111,7 +110,7 @@ export default async function CityPage({
       {home.organisations.length ? (
         <>
           <div className="section-head">
-            <h2>Local organisations</h2>
+            <h2>Community organisations</h2>
             <Link href={`/organisations${scope}`}>All organisations</Link>
           </div>
           <div className="grid-3">
