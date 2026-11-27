@@ -1,0 +1,116 @@
+.settings-aside {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+.settings-aside > .panel + .panel {
+  margin-top: 0;
+}
+.suggestion-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.suggestion-actions > .fine {
+  flex-basis: 100%;
+  margin: 0;
+}
+.suggestion-actions > button {
+  min-height: 44px;
+}
+.place-map {
+  margin: 22px 0;
+}
+.place-map .section-head {
+  margin-top: 0;
+}
+.place-map .section-head p {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+.place-map > .fine {
+  margin-top: 12px;
+}
+fieldset:disabled .map-frame {
+  pointer-events: none;
+}
+.settings-legal h2 {
+  margin: 14px 0 10px;
+}
+.settings-legal > p {
+  color: var(--muted);
+  line-height: 1.7;
+}
+.settings-legal > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.settings-legal > a:first-of-type {
+  margin-top: 20px;
+}
+.settings-legal > a:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.settings-legal small {
+  display: block;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.map-caption {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 10px 2px;
+}
+.map-loading {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 240px;
+  background: var(--bg);
+  color: var(--muted);
+}
+.discovery-empty.discovery-empty-compact {
+  grid-template-columns: minmax(0, 1fr);
+  padding: clamp(22px, 3vw, 32px);
+}
+.draft-notice:empty {
+  display: none;
+}
+.draft-notice {
+  padding: 16px 20px;
+  margin-bottom: 22px;
+  border: 1px solid #cbdcc3;
+  border-radius: 16px;
+  background: #edf5e6;
+  line-height: 1.7;
+}
+.draft-actions,
+.auth-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0;
+}
+.draft-actions > button,
+.auth-recovery > button {
+  min-height: 44px;
+}
+@media (max-width: 640px) {
+  .draft-actions {
+    align-items: stretch;
+  }
+  .draft-actions > button {
+    width: 100%;
+  }
+  .settings-legal {
+    padding: 22px;
+  }
+}

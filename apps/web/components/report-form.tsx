@@ -1,15 +1,21 @@
 "use client";
 import { Select } from "@/components/select";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 
 import { api, ApiError } from "@/lib/api";
 
 import { uploadImage } from "@/lib/upload";
-import { draftPhoto } from "@/lib/draft-store";
-import { saveReportDraft } from "@/lib/report-draft";
+import { clearReportDraft, type ReportDraft } from "@/lib/report-draft";
+import { useReportDraft } from "@/features/issues/use-report-draft";
+import { initialReportLocation, reportLocationReducer } from "@/lib/report-location";
+import {
+  requestReportSuggestion,
+  suggestionChanges,
+  type ReportSuggestion,
+} from "@/lib/report-suggestion";
 import { deviceLocation, resolveLocation } from "@/lib/location";
 
 import { categories, categoryLabels, severities, validCoordinates } from "@urbankind/shared";
@@ -77,17 +83,18 @@ function compress(file: File) {
 }
 
 export function ReportForm() {
-  const { city, user, location, refresh } = usePlatform(),
+  const { city, user, location, refresh, loading: accountLoading } = usePlatform(),
     router = useRouter();
 
-  const [lat, setLat] = useState(location?.lat ?? city.lat),
-    [lng, setLng] = useState(location?.lng ?? city.lng),
-    [title, setTitle] = useState(""),
+  const [reportLocation, dispatchLocation] = useReducer(
+    reportLocationReducer,
+    initialReportLocation(location?.lat ?? city.lat, location?.lng ?? city.lng),
+  );
+  const { lat, lng, address, neighbourhood } = reportLocation;
+  const [title, setTitle] = useState(""),
     [summary, setSummary] = useState(""),
     [category, setCategory] = useState(""),
-    [severity, setSeverity] = useState("medium"),
-    [neighbourhood, setNeighbourhood] = useState(""),
-    [address, setAddress] = useState("");
+    [severity, setSeverity] = useState("medium");
 
   const [photo, setPhoto] = useState<Blob | null>(null),
     [preview, setPreview] = useState(""),
@@ -98,43 +105,58 @@ export function ReportForm() {
     [ai, setAi] = useState(false);
   const [processingPhoto, setProcessingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState("");
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
+  const suggestPending = useRef(false);
+  const suggestionRequest = useRef<AbortController | null>(null);
+  const suggestionVersion = useRef(0);
+  const latestContent = useRef({ title, summary, category, severity });
+  latestContent.current = { title, summary, category, severity };
+  useEffect(
+    () => () => {
+      suggestionVersion.current++;
+      suggestionRequest.current?.abort();
+    },
+    [],
+  );
   const photoPending = useRef(false);
   const photoVersion = useRef(0);
   const photoInput = useRef<HTMLInputElement>(null);
+  const submitting = useRef(false);
+  const restore = useCallback((d: ReportDraft, blob: Blob | null) => {
+    dispatchLocation({
+      type: "restore",
+      lat: d.lat,
+      lng: d.lng,
+      address: d.address,
+      neighbourhood: d.neighbourhood,
+    });
+    setTitle(d.title);
+    setSummary(d.summary);
+    setCategory(d.category);
+    setSeverity(d.severity);
+    setPhoto(blob);
+  }, []);
+  const draft = useReportDraft(restore);
+  const interactionsBlocked = useRef(true);
+  interactionsBlocked.current = busy || !draft.ready;
+  const snapshot = () => ({ lat, lng, title, summary, category, severity, neighbourhood, address });
 
   useEffect(() => {
+    if (!draft.ready || draft.restored) return;
+    try {
+      const point = JSON.parse(localStorage.getItem("uk-location") ?? "null");
+      if (point && validCoordinates(point.lat, point.lng)) {
+        dispatchLocation({ type: "move", lat: point.lat, lng: point.lng });
+      }
+    } catch {}
+  }, [draft.ready, draft.restored]);
+  useEffect(() => {
     let alive = true;
-    const startingPhotoVersion = photoVersion.current;
-    const saved = sessionStorage.getItem("uk-report-draft");
-    if (saved) {
-      try {
-        const d = JSON.parse(saved);
-        setLat(d.lat);
-        setLng(d.lng);
-        setTitle(d.title);
-        setSummary(d.summary);
-        setCategory(d.category);
-        setSeverity(d.severity);
-        setNeighbourhood(d.neighbourhood);
-        setAddress(d.address);
-      } catch {}
-    }
-    if (!saved) {
-      try {
-        const point = JSON.parse(localStorage.getItem("uk-location") ?? "null");
-        if (point && validCoordinates(point.lat, point.lng)) {
-          setLat(point.lat);
-          setLng(point.lng);
-        }
-      } catch {}
-    }
-    draftPhoto("report")
-      .then((blob) => {
-        if (alive && blob && photoVersion.current === startingPhotoVersion) setPhoto(blob);
-      })
-      .catch(() => {});
     api<{ ai: boolean }>("/integrations")
-      .then((c) => setAi(c.ai))
+      .then((c) => {
+        if (alive) setAi(c.ai);
+      })
       .catch(() => {});
     return () => {
       alive = false;
@@ -153,7 +175,7 @@ export function ReportForm() {
   }, [photo]);
 
   useEffect(() => {
-    if (!validCoordinates(lat, lng)) return;
+    if (!draft.ready || !validCoordinates(lat, lng)) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       api<{ issues: Issue[] }>(
@@ -167,19 +189,25 @@ export function ReportForm() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [lat, lng, category]);
+  }, [lat, lng, category, draft.ready]);
 
   const [area, setArea] = useState(""),
     [locating, setLocating] = useState(false);
   useEffect(() => {
-    if (!validCoordinates(lat, lng)) return;
+    if (!draft.ready || !validCoordinates(lat, lng)) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       resolveLocation(lat, lng, controller.signal)
         .then((choice) => {
+          if (controller.signal.aborted) return;
           setArea(choice.city.name);
-          if (choice.address) setAddress(choice.address.slice(0, 120));
-          if (choice.neighbourhood) setNeighbourhood(choice.neighbourhood.slice(0, 60));
+          dispatchLocation({
+            type: "resolved",
+            lat,
+            lng,
+            address: choice.address,
+            neighbourhood: choice.neighbourhood,
+          });
         })
         .catch(() => {
           if (!controller.signal.aborted) setArea("Map location");
@@ -189,17 +217,19 @@ export function ReportForm() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [lat, lng]);
+  }, [lat, lng, draft.ready]);
 
   const move = useCallback((a: number, b: number) => {
-    setLat(Math.round(a * 1e6) / 1e6);
-    setLng(Math.round(b * 1e6) / 1e6);
+    if (submitting.current || interactionsBlocked.current) return;
+    dispatchLocation({ type: "move", lat: a, lng: b });
+    setLocationConfirmed(false);
   }, []);
 
   const place = useCallback(
     (a: number, b: number, address: string) => {
-      move(a, b);
-      setAddress(address);
+      if (submitting.current || interactionsBlocked.current) return;
+      dispatchLocation({ type: "move", lat: a, lng: b, address });
+      setLocationConfirmed(false);
     },
     [move],
   );
@@ -243,23 +273,79 @@ export function ReportForm() {
   }
 
   async function suggest() {
+    if (suggestPending.current || summary.trim().length < 20) return;
+    const version = ++suggestionVersion.current;
+    const controller = new AbortController();
+    suggestionRequest.current = controller;
+    const before = { title, summary, category, severity };
+    suggestPending.current = true;
+    setSuggesting(true);
     setGuess("Reading your description…");
     try {
-      const r = await api<{ title: string; category: string; severity: string }>(
-        "/issues/suggest",
-        { method: "POST", body: JSON.stringify({ text: summary }) },
+      const r = await requestReportSuggestion(
+        summary,
+        (text, signal) =>
+          api<ReportSuggestion>("/issues/suggest", {
+            method: "POST",
+            body: JSON.stringify({ text }),
+            signal,
+          }),
+        controller.signal,
       );
-      if (!title) setTitle(r.title);
-      setCategory(r.category);
-      setSeverity(r.severity);
+      if (version !== suggestionVersion.current) return;
+      const changes = suggestionChanges(before, latestContent.current, r);
+      if (!changes) {
+        setGuess("Your description changed. Request a new suggestion when you’re ready.");
+        return;
+      }
+      if (changes.title !== undefined) setTitle(changes.title);
+      if (changes.category !== undefined) setCategory(changes.category);
+      if (changes.severity !== undefined) setSeverity(changes.severity);
       setGuess("Suggested from your description. Please check the category and severity.");
     } catch (e) {
-      setGuess(e instanceof Error ? e.message : "Please try again.");
+      if (version === suggestionVersion.current)
+        setGuess(e instanceof Error ? e.message : "Please try again.");
+    } finally {
+      if (version === suggestionVersion.current) {
+        suggestPending.current = false;
+        setSuggesting(false);
+        suggestionRequest.current = null;
+      }
+    }
+  }
+  function cancelSuggestion() {
+    if (!suggestPending.current) return;
+    suggestionVersion.current++;
+    suggestionRequest.current?.abort();
+    suggestionRequest.current = null;
+    suggestPending.current = false;
+    setSuggesting(false);
+    setGuess("Suggestion cancelled. Your details are unchanged.");
+  }
+
+  async function saveCopy(clear = false) {
+    if (submitting.current || !draft.ready || (!clear && (photoPending.current || photoError)))
+      return;
+    cancelSuggestion();
+    submitting.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      if (clear) await draft.clear();
+      else await draft.save(snapshot(), photo);
+    } catch {
+      setMessage(
+        "This browser could not update your saved draft. Keep this page open; your current details are still here.",
+      );
+    } finally {
+      submitting.current = false;
+      setBusy(false);
     }
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting.current || accountLoading || !draft.ready) return;
     setMessage("");
     if (photoPending.current || photoError) {
       setMessage(
@@ -269,7 +355,7 @@ export function ReportForm() {
       );
       return;
     }
-    if (!photo) {
+    if (user && !photo) {
       setMessage("Add a photo so your community can see the issue.");
       return;
     }
@@ -277,17 +363,16 @@ export function ReportForm() {
       setMessage("Choose a valid location.");
       return;
     }
+    cancelSuggestion();
+    submitting.current = true;
     setBusy(true);
     try {
       if (!user) {
-        await saveReportDraft(
-          { lat, lng, title, summary, category, severity, neighbourhood, address },
-          photo,
-        );
+        await draft.save(snapshot(), photo);
         router.push("/signup?next=%2Freport");
         return;
       }
-      const image = await uploadImage(photo);
+      const image = await uploadImage(photo!);
       const result = await api<{ issue: { slug: string } }>("/issues", {
         method: "POST",
         body: JSON.stringify({
@@ -302,17 +387,14 @@ export function ReportForm() {
           address,
         }),
       });
-      sessionStorage.removeItem("uk-report-draft");
-      await draftPhoto("report", null).catch(() => {});
+      // Storage cleanup must never turn a successful creation into a failed submission.
+      void clearReportDraft().catch(() => {});
       router.push(`/issues/${result.issue.slug}`);
       router.refresh();
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         try {
-          await saveReportDraft(
-            { lat, lng, title, summary, category, severity, neighbourhood, address },
-            photo,
-          );
+          await draft.save(snapshot(), photo);
           await refresh();
           router.push("/login?next=%2Freport");
         } catch {
@@ -322,6 +404,7 @@ export function ReportForm() {
         }
       } else setMessage(e instanceof Error ? e.message : "Could not submit your report.");
     } finally {
+      submitting.current = false;
       setBusy(false);
     }
   }
@@ -329,265 +412,329 @@ export function ReportForm() {
   return (
     <div className="report-layout">
       <form onSubmit={submit}>
-        <section className="form-section">
-          <div className="form-section-head">
-            <span>
-              <Icon name="upload" />
-            </span>
-            <div>
-              <h2>Show us what you see.</h2>
-              <p>A clear photo makes a good starting point.</p>
+        <div className="draft-notice" aria-live="polite">
+          {!draft.ready ? <p>Restoring your saved draft…</p> : null}
+          {draft.restored ? (
+            <p>Your saved draft was restored. Review its photo and location before sharing.</p>
+          ) : null}
+        </div>
+        <fieldset disabled={busy || !draft.ready} style={{ display: "contents" }}>
+          <section className="form-section">
+            <div className="form-section-head">
+              <span>
+                <Icon name="upload" />
+              </span>
+              <div>
+                <h2>Show us what you see.</h2>
+                <p>A clear photo makes a good starting point.</p>
+              </div>
             </div>
-          </div>
-          {preview ? (
-            <img src={preview} className="photo-preview" alt="Your report photo preview" />
-          ) : null}
-          <label className="upload-zone">
-            <Icon name="upload" />
-            <strong>{photo ? "Change your photo" : "Drop a little light on the problem."}</strong>
-            <small>Choose a JPEG, PNG or WebP photo. We’ll resize it for you.</small>
-            <input
-              ref={photoInput}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => void choose(e.target.files?.[0])}
-              aria-label="Photo of the issue"
-              disabled={busy || processingPhoto}
-            />
-          </label>
-          {processingPhoto ? (
-            <p className="fine" role="status">
-              Processing your new photo… Your previous photo is kept until it is ready.
-            </p>
-          ) : null}
-          {photoError ? (
-            <div className="banner bad" role="alert">
-              <p>{photoError}</p>
-              <button
-                type="button"
-                className="text-link"
-                disabled={busy}
-                onClick={() => {
-                  setPhotoError("");
-                  setMessage("");
-                  if (photoInput.current) photoInput.current.value = "";
-                }}
-              >
-                Discard failed photo selection
+            {preview ? (
+              <img src={preview} className="photo-preview" alt="Your report photo preview" />
+            ) : null}
+            <label className="upload-zone">
+              <Icon name="upload" />
+              <strong>{photo ? "Change your photo" : "Drop a little light on the problem."}</strong>
+              <small>Choose a JPEG, PNG or WebP photo. We’ll resize it for you.</small>
+              <input
+                ref={photoInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => void choose(e.target.files?.[0])}
+                aria-label="Photo of the issue"
+                disabled={busy || processingPhoto}
+              />
+            </label>
+            {processingPhoto ? (
+              <p className="fine" role="status">
+                Processing your new photo… Your previous photo is kept until it is ready.
+              </p>
+            ) : null}
+            {photoError ? (
+              <div className="banner bad" role="alert">
+                <p>{photoError}</p>
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={busy}
+                  onClick={() => {
+                    setPhotoError("");
+                    setMessage("");
+                    if (photoInput.current) photoInput.current.value = "";
+                  }}
+                >
+                  Discard failed photo selection
+                </button>
+              </div>
+            ) : null}
+            {ai ? (
+              <p className="fine">
+                <Icon name="spark" /> Image analysis runs after submission. AI suggestions are
+                always subject to your review.
+              </p>
+            ) : (
+              <p className="fine">
+                Avoid including identifiable faces, number plates or private information.
+              </p>
+            )}
+          </section>
+
+          <section className="form-section">
+            <div className="form-section-head">
+              <span>
+                <Icon name="pin" />
+              </span>
+              <div>
+                <h2>Put it on the map.</h2>
+                <p>Choose the exact spot, anywhere. We’ll organise the report by its location.</p>
+              </div>
+            </div>
+            <PlaceSearch onPick={place} />
+            <PinPicker lat={lat} lng={lng} onPick={move} />
+            <div className="progress-row">
+              <span>
+                {lat.toFixed(5)}, {lng.toFixed(5)}
+              </span>
+              <button type="button" disabled={locating} className="text-link" onClick={locate}>
+                {locating ? "Locating…" : "Use my location"}
               </button>
             </div>
-          ) : null}
-          {ai ? (
-            <p className="fine">
-              <Icon name="spark" /> Image analysis runs after submission. AI suggestions are always
-              subject to your review.
-            </p>
-          ) : (
-            <p className="fine">
-              Avoid including identifiable faces, number plates or private information.
-            </p>
-          )}
-        </section>
-
-        <section className="form-section">
-          <div className="form-section-head">
-            <span>
+            <p className="location-caption">
               <Icon name="pin" />
-            </span>
-            <div>
-              <h2>Put it on the map.</h2>
-              <p>Choose the exact spot, anywhere. We’ll organise the report by its location.</p>
-            </div>
-          </div>
-          <PlaceSearch onPick={place} />
-          <PinPicker lat={lat} lng={lng} onPick={move} />
-          <div className="progress-row">
-            <span>
-              {lat.toFixed(5)}, {lng.toFixed(5)}
-            </span>
-            <button type="button" disabled={locating} className="text-link" onClick={locate}>
-              {locating ? "Locating…" : "Use my location"}
-            </button>
-          </div>
-          <p className="location-caption">
-            <Icon name="pin" />
-            {area || "Finding this area…"} · Check the pin and address before sharing.
-          </p>
-          <div className="form-row">
-            <label className="field">
-              Neighbourhood
-              <input
-                required
-                maxLength={60}
-                minLength={2}
-                value={neighbourhood}
-                onChange={(e) => setNeighbourhood(e.target.value)}
-                placeholder="Neighbourhood name"
-              />
-            </label>
-            <label className="field">
-              Street or landmark
-              <input
-                required
-                minLength={4}
-                maxLength={120}
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Help someone find this spot"
-              />
-            </label>
-          </div>
-          <label className="check-field">
-            <input type="checkbox" required />
-            I’ve checked that the map pin shows the issue’s location.
-          </label>
-          <details>
-            <summary className="fine">Adjust coordinates manually</summary>
+              {area || "Finding this area…"} · Check the pin and address before sharing.
+            </p>
             <div className="form-row">
               <label className="field">
-                Latitude
+                Neighbourhood
                 <input
-                  type="number"
-                  step="any"
-                  min={-90}
-                  max={90}
-                  value={lat}
-                  onChange={(e) => setLat(Number(e.target.value))}
+                  required
+                  maxLength={60}
+                  minLength={2}
+                  value={neighbourhood}
+                  onChange={(e) => {
+                    dispatchLocation({ type: "neighbourhood", value: e.target.value });
+                  }}
+                  placeholder="Neighbourhood name"
                 />
               </label>
               <label className="field">
-                Longitude
+                Street or landmark
                 <input
-                  type="number"
-                  step="any"
-                  min={-180}
-                  max={180}
-                  value={lng}
-                  onChange={(e) => setLng(Number(e.target.value))}
+                  required
+                  minLength={4}
+                  maxLength={120}
+                  value={address}
+                  onChange={(e) => {
+                    dispatchLocation({ type: "address", value: e.target.value });
+                  }}
+                  placeholder="Help someone find this spot"
                 />
               </label>
             </div>
-          </details>
-        </section>
+            <label className="check-field">
+              <input
+                type="checkbox"
+                required
+                checked={locationConfirmed}
+                onChange={(e) => setLocationConfirmed(e.target.checked)}
+              />
+              I’ve checked that the map pin shows the issue’s location.
+            </label>
+            <details>
+              <summary className="fine">Adjust coordinates manually</summary>
+              <div className="form-row">
+                <label className="field">
+                  Latitude
+                  <input
+                    type="number"
+                    step="any"
+                    min={-90}
+                    max={90}
+                    value={lat}
+                    onChange={(e) => {
+                      move(Number(e.target.value), lng);
+                    }}
+                  />
+                </label>
+                <label className="field">
+                  Longitude
+                  <input
+                    type="number"
+                    step="any"
+                    min={-180}
+                    max={180}
+                    value={lng}
+                    onChange={(e) => {
+                      move(lat, Number(e.target.value));
+                    }}
+                  />
+                </label>
+              </div>
+            </details>
+          </section>
 
-        <section className="form-section">
-          <div className="form-section-head">
-            <span>
-              <Icon name="community" />
-            </span>
-            <div>
-              <h2>Tell the story.</h2>
-              <p>A little context helps your neighbours understand.</p>
+          <section className="form-section">
+            <div className="form-section-head">
+              <span>
+                <Icon name="community" />
+              </span>
+              <div>
+                <h2>Tell the story.</h2>
+                <p>A little context helps your neighbours understand.</p>
+              </div>
             </div>
-          </div>
-          <label className="field">
-            What’s happening?
-            <textarea
-              minLength={20}
-              maxLength={600}
-              required
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder="What did you notice? How does it affect the people around you?"
-            />
-          </label>
-          <div>
-            <button className="btn-quiet btn-small" type="button" onClick={suggest}>
-              Suggest details from description
+            <label className="field">
+              What’s happening?
+              <textarea
+                minLength={20}
+                maxLength={600}
+                required
+                value={summary}
+                onChange={(e) => setSummary(e.target.value)}
+                placeholder="What did you notice? How does it affect the people around you?"
+              />
+            </label>
+            <div className="suggestion-actions">
+              <button
+                className="btn-quiet btn-small"
+                type="button"
+                disabled={suggesting || summary.trim().length < 20}
+                onClick={suggest}
+              >
+                {suggesting ? "Reading your description…" : "Suggest details from description"}
+              </button>
+              {suggesting ? (
+                <button type="button" className="text-link" onClick={cancelSuggestion}>
+                  Cancel suggestion
+                </button>
+              ) : null}
+              {guess ? (
+                <p className="fine" role="status">
+                  {guess}
+                </p>
+              ) : null}
+            </div>
+            <label className="field">
+              Give your report a title
+              <input
+                required
+                minLength={8}
+                maxLength={90}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="For example, litter collecting by the park entrance"
+              />
+            </label>
+            <div className="form-row">
+              <label className="field">
+                Category
+                <Select
+                  aria-label="Category"
+                  required
+                  value={category}
+                  onValueChange={setCategory}
+                  renderOption={(value, label) =>
+                    value ? (
+                      <span className="category-label">
+                        <CategoryIcon category={value} />
+                        {label}
+                      </span>
+                    ) : (
+                      label
+                    )
+                  }
+                >
+                  <option value="">Choose a category</option>
+                  {categories.map((c) => (
+                    <option key={c} value={c}>
+                      {categoryLabels[c]}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              <label className="field">
+                Severity
+                <Select aria-label="Severity" value={severity} onValueChange={setSeverity}>
+                  {severities.map((s) => (
+                    <option key={s} value={s}>
+                      {s[0].toUpperCase() + s.slice(1)}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+            </div>
+          </section>
+
+          {nearby.length ? (
+            <section className="form-section">
+              <h2>Someone nearby noticed, too.</h2>
+              <p className="muted">
+                If one of these is the same issue, confirm their report to bring your voices
+                together.
+              </p>
+              {nearby.map((i) => (
+                <IssueCard key={i.slug} issue={i} />
+              ))}
+            </section>
+          ) : null}
+
+          <div className="panel">
+            <p className="fine">
+              Your report and photo become public after publication checks or admin approval. This
+              is a community report, not an official municipal complaint.
+            </p>
+            {message ? (
+              <p className="banner bad" role="alert">
+                {message}
+              </p>
+            ) : null}
+            <button
+              className="btn full"
+              formNoValidate={!user}
+              disabled={busy || !draft.ready || accountLoading || processingPhoto || !!photoError}
+              style={{ marginTop: 20 }}
+            >
+              {accountLoading
+                ? "Checking your account…"
+                : processingPhoto
+                  ? "Processing your photo…"
+                  : busy
+                    ? "Saving or sharing your report…"
+                    : user
+                      ? "Share with your community"
+                      : "Save draft & create an account"}
             </button>
-            {guess ? (
-              <p className="fine" role="status">
-                {guess}
+            <div className="draft-actions">
+              <button
+                type="button"
+                className="btn-quiet"
+                disabled={processingPhoto || !!photoError}
+                onClick={() => void saveCopy()}
+              >
+                Save draft in this tab
+              </button>
+              {draft.exists ? (
+                <button type="button" className="text-link" onClick={() => void saveCopy(true)}>
+                  Clear saved copy
+                </button>
+              ) : null}
+            </div>
+            <p className="fine">
+              You can save an unfinished report and return to this tab after signing in. Closing the
+              tab may discard its saved draft. Drafts expire after 7 days and are not published.
+            </p>
+            {draft.notice ? (
+              <p className="banner" role="status">
+                {draft.notice}
+              </p>
+            ) : null}
+            {draft.error ? (
+              <p className="banner bad" role="alert">
+                {draft.error}
               </p>
             ) : null}
           </div>
-          <label className="field">
-            Give your report a title
-            <input
-              required
-              minLength={8}
-              maxLength={90}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="For example, litter collecting by the park entrance"
-            />
-          </label>
-          <div className="form-row">
-            <label className="field">
-              Category
-              <Select
-                aria-label="Category"
-                required
-                value={category}
-                onValueChange={setCategory}
-                renderOption={(value, label) =>
-                  value ? (
-                    <span className="category-label">
-                      <CategoryIcon category={value} />
-                      {label}
-                    </span>
-                  ) : (
-                    label
-                  )
-                }
-              >
-                <option value="">Choose a category</option>
-                {categories.map((c) => (
-                  <option key={c} value={c}>
-                    {categoryLabels[c]}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label className="field">
-              Severity
-              <Select aria-label="Severity" value={severity} onValueChange={setSeverity}>
-                {severities.map((s) => (
-                  <option key={s} value={s}>
-                    {s[0].toUpperCase() + s.slice(1)}
-                  </option>
-                ))}
-              </Select>
-            </label>
-          </div>
-        </section>
-
-        {nearby.length ? (
-          <section className="form-section">
-            <h2>Someone nearby noticed, too.</h2>
-            <p className="muted">
-              If one of these is the same issue, confirm their report to bring your voices together.
-            </p>
-            {nearby.map((i) => (
-              <IssueCard key={i.slug} issue={i} />
-            ))}
-          </section>
-        ) : null}
-
-        <div className="panel">
-          <p className="fine">
-            Your report and photo become public after publication checks or admin approval. This is
-            a community report, not an official municipal complaint.
-          </p>
-          {message ? (
-            <p className="banner bad" role="alert">
-              {message}
-            </p>
-          ) : null}
-          <button
-            className="btn full"
-            disabled={busy || processingPhoto || !!photoError}
-            style={{ marginTop: 20 }}
-          >
-            {processingPhoto
-              ? "Processing your photo…"
-              : busy
-                ? "Sharing your report…"
-                : user
-                  ? "Share with your community"
-                  : "Save draft & create an account"}
-          </button>
-        </div>
+        </fieldset>
       </form>
       <aside className="report-sidebar">
         <div className="panel">

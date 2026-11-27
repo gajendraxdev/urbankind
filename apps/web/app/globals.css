@@ -5,6 +5,7 @@
 @import "./report-review.css";
 @import "./discovery.css";
 @import "./map-markers.css";
+@import "./workflow.css";
 :root {
   --bg: #f5f7f2;
   --paper: #fff;
@@ -140,6 +141,12 @@ svg.icon {
   width: 21px;
   height: 21px;
   flex: none;
+}
+svg.icon.inline-arrow {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  vertical-align: -3px;
 }
 .category-icon,
 .module-icon {

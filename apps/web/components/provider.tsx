@@ -5,6 +5,7 @@ import { starterCities, type City } from "@urbankind/shared";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { LocationChoice } from "@/lib/location";
+import { prepareReportDraft } from "@/lib/report-draft";
 type Context = {
   city: City;
   cities: City[];
@@ -35,6 +36,11 @@ export function PlatformProvider({
   const requestVersion = useRef(0);
   const router = useRouter(),
     pathname = usePathname();
+  useEffect(() => {
+    // Claim saved drafts even when a reloaded/duplicated tab starts on another
+    // page. Failure must not block browsing; the report form explains it.
+    void prepareReportDraft().catch(() => {});
+  }, []);
   const refresh = useCallback(async () => {
     const version = ++requestVersion.current;
     try {
