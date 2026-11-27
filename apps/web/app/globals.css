@@ -370,16 +370,6 @@ svg.icon.inline-arrow {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.app-legal {
-  border-top: 1px solid var(--line);
-  padding: 20px 0 0;
-  margin-top: 40px;
-  color: var(--muted);
-}
-.auth-box > .legal-links {
-  margin-top: 18px;
-  color: var(--muted);
-}
 .auth-box .fine a {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -1272,10 +1262,10 @@ select {
   width: 16px !important;
   height: 16px !important;
   color: var(--deep);
-  transform: rotate(90deg);
+  display: block;
 }
 .select-trigger[data-open="true"] .select-chevron {
-  transform: rotate(-90deg);
+  transform: rotate(180deg);
 }
 .select-native {
   position: absolute;
@@ -2260,6 +2250,7 @@ textarea {
   text-align: left;
   min-width: 0;
   max-width: 250px;
+  min-height: 44px;
 }
 .location-trigger:hover {
   border-color: #8eae7c;
@@ -2293,10 +2284,21 @@ textarea {
   white-space: nowrap;
   max-width: 170px;
 }
-.location-chevron {
+.location-trigger > .location-chevron {
+  display: block;
+  width: 16px;
+  height: 16px;
   color: var(--deep);
-  font-size: 18px;
   margin-left: auto;
+  transition: transform 140ms ease;
+}
+.location-trigger[aria-expanded="true"] > .location-chevron {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .location-trigger > .location-chevron {
+    transition: none;
+  }
 }
 .location-field {
   width: 100%;
@@ -2355,7 +2357,10 @@ textarea {
   text-align: left;
   margin-bottom: 22px;
 }
-.locate-button > span:last-child {
+.location-action-arrow {
+  display: block;
+  width: 16px !important;
+  height: 16px !important;
   margin-left: auto;
 }
 .locate-button strong {
@@ -2734,9 +2739,11 @@ html:has(dialog[open]) {
 .navigation-dialog nav a:hover {
   background: #edf3e6;
 }
-.navigation-dialog nav a > span {
+.navigation-dialog nav a > .navigation-arrow {
   margin-left: auto;
   color: #829c74;
+  width: 16px;
+  height: 16px;
 }
 @media (max-width: 959px) {
   .mobile-navigation-trigger {

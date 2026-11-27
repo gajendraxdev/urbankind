@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import { SiteHeader } from "./site-header";
 import { DiscoveryWelcome } from "./discovery-welcome";
-import { LegalLinks } from "./legal-links";
 
 export function VisitorChrome({ children }: { children: React.ReactNode }) {
   const path = usePathname();
@@ -24,7 +23,6 @@ export function VisitorChrome({ children }: { children: React.ReactNode }) {
       </main>
       <footer className="visitor-footer marketing-wrap">
         <p>UrbanKind · Small actions. Shared progress.</p>
-        <LegalLinks />
       </footer>
     </div>
   );

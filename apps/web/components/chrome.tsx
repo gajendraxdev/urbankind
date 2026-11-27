@@ -7,7 +7,6 @@ import { BrowsingLocation } from "./location-switcher";
 import { Brand } from "./ui";
 import { MobileNavigation } from "./mobile-navigation";
 import { mainNavigation as navigation, mobileTabs } from "@/lib/iconography";
-import { LegalLinks } from "./legal-links";
 import { SignOut } from "./sign-out";
 import { VisitorChrome } from "./visitor-chrome";
 export function AppChrome({
@@ -127,9 +126,6 @@ export function AppChrome({
             </div>
           ) : null}
           {children}
-          <div className="app-legal">
-            <LegalLinks />
-          </div>
         </main>
         <nav className="tabs" aria-label="Mobile navigation">
           {mobileTabs.map(([href, label, icon]) => (

@@ -66,7 +66,7 @@ export function MobileNavigation({
                 <Link key={href} href={href} onClick={close}>
                   <Icon name={icon} />
                   {label}
-                  <span aria-hidden="true">↗</span>
+                  <Icon name="chevron" className="navigation-arrow" />
                 </Link>
               ))}
               {user?.organisations.length ? (

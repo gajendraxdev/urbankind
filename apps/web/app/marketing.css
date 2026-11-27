@@ -107,29 +107,44 @@
   align-items: center;
   gap: 15px;
   margin-top: 34px;
-  font-size: 11px;
-  line-height: 1.65;
+  font-size: 12px;
+  line-height: 1.5;
   color: #75816e;
 }
 .hero-people strong {
   color: #354d36;
   font-weight: 600;
 }
-.avatar-stack {
-  display: flex;
-  padding-left: 6px;
+.hero-people-caption {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
 }
-.avatar-stack span {
-  border: 3px solid #fcfdf9;
+.avatar-stack {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.avatar-stack > span {
+  border: 2px solid #fcfdf9;
   border-radius: 50%;
-  height: 35px;
-  width: 35px;
+  height: 36px;
+  width: 36px;
   display: grid;
   place-items: center;
-  margin-left: -6px;
+  flex: none;
+  position: relative;
   background: #e7d2b8;
   color: #73553e;
-  font-size: 21px;
+  line-height: 1;
+}
+.avatar-stack > span + span {
+  margin-left: -6px;
+}
+.avatar-stack .icon {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 .avatar-stack span:nth-child(2) {
   background: #dbe6c1;
@@ -671,7 +686,7 @@
     gap: 36px;
   }
   .landing-hero h1 {
-    font-size: 58px;
+    font-size: clamp(44px, 14.8vw, 58px);
     margin: 23px 0;
     letter-spacing: -0.075em;
   }
@@ -685,7 +700,7 @@
   }
   .hero-people {
     margin-top: 26px;
-    font-size: 10px;
+    font-size: 11px;
   }
   .hero-art {
     height: 385px;
@@ -844,7 +859,8 @@
 .site-bar .location-trigger {
   background: transparent;
   border-color: transparent;
-  padding: 6px 0;
+  padding: 8px;
+  gap: 8px;
 }
 .site-bar .location-trigger small,
 .site-bar .location-symbol {

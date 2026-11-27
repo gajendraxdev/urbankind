@@ -242,7 +242,7 @@ export function Select({
               options[selectedIndex].label)
             : "Choose an option"}
         </span>
-        <Icon name="chevron" className="select-chevron" />
+        <Icon name="chevron-down" className="select-chevron" />
       </button>
       <select
         ref={native}

@@ -33,14 +33,19 @@ export function Landing({ home }: { home: HomePayload | null; campaign?: unknown
               </Link>
             </div>
             <div className="hero-people">
-              <div className="avatar-stack">
-                <span>♡</span>
-                <span>✳</span>
-                <span>◎</span>
+              <div className="avatar-stack" aria-hidden="true">
+                <span>
+                  <Icon name="user" />
+                </span>
+                <span>
+                  <Icon name="volunteer" />
+                </span>
+                <span>
+                  <Icon name="building" />
+                </span>
               </div>
-              <span>
-                Citizens. Volunteers. Organisations.
-                <br />
+              <span className="hero-people-caption">
+                <span>Citizens. Volunteers. Organisations.</span>
                 <strong>One shared purpose.</strong>
               </span>
             </div>

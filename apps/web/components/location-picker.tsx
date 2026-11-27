@@ -108,9 +108,7 @@ export function LocationPicker({
           <small>{field ? "Your starting point" : "Exploring"}</small>
           <strong>{triggerLabel ?? (selected ? city.name : "Choose location")}</strong>
         </span>
-        <span aria-hidden="true" className="location-chevron">
-          ⌄
-        </span>
+        <Icon name="chevron-down" className="location-chevron" />
       </button>
       {open &&
         createPortal(
@@ -159,7 +157,7 @@ export function LocationPicker({
                 <strong>{busy ? "Finding your place…" : "Use my current location"}</strong>
                 <small>Your browser will ask for permission.</small>
               </span>
-              <span aria-hidden="true">↗</span>
+              <Icon name="arrow-up-right" className="location-action-arrow" />
             </button>
             <PlaceSearch onPick={pick} />
             <label className="field location-search">
@@ -200,7 +198,7 @@ export function LocationPicker({
                           .join(" · ")}
                       </small>
                     </span>
-                    <span aria-hidden="true">↗</span>
+                    <Icon name="arrow-up-right" className="location-action-arrow" />
                   </button>
                 ))}
             </div>
