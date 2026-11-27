@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Icon } from "./icons";
 import { SiteHeader } from "./site-header";
 import { Brand, MissionCard } from "./ui";
-import { ModuleIcon, ModuleLinks } from "./civic-icons";
+import { ModuleLinks } from "./civic-icons";
 import { LegalLinks } from "./legal-links";
+import { SocialLinks } from "./social-links";
 export function Landing({ home }: { home: HomePayload | null; campaign?: unknown }) {
   return (
     <>
@@ -97,29 +98,27 @@ export function Landing({ home }: { home: HomePayload | null; campaign?: unknown
             {(
               [
                 [
-                  "report",
                   "Notice something?",
                   "A broken footpath, an overflowing bin, a park that needs care. A photo and a pin give it a place to be heard.",
                 ],
                 [
-                  "connect",
                   "Find your people.",
                   "Connect with neighbours and local organisations who care about the same places you do.",
                 ],
                 [
-                  "together",
                   "Make change happen.",
                   "Join a mission, share your skills, or bring what’s needed. Community action starts with showing up.",
                 ],
                 [
-                  "impact",
                   "See the difference.",
                   "Follow progress, review before-and-after evidence, and help independently verify what changed.",
                 ],
               ] as const
-            ).map(([module, title, body]) => (
+            ).map(([title, body], index) => (
               <article className="how-item" key={title}>
-                <ModuleIcon module={module} />
+                <span className="how-step" aria-label={`Step ${index + 1}`}>
+                  {String(index + 1).padStart(2, "0")}
+                </span>
                 <h3>{title}</h3>
                 <p>{body}</p>
               </article>
@@ -233,7 +232,6 @@ export function Landing({ home }: { home: HomePayload | null; campaign?: unknown
         ) : null}
         <section className="marketing-wrap marketing-section">
           <div className="landing-cta">
-            <span aria-hidden="true">✳</span>
             <p className="kicker">THIS IS YOUR CITY, TOO.</p>
             <h2>
               Care is a good start.
@@ -251,6 +249,7 @@ export function Landing({ home }: { home: HomePayload | null; campaign?: unknown
         <div>
           <Brand />
           <p>Better cities. Built together.</p>
+          <SocialLinks />
         </div>
         <div>
           <Link href="/explore">Explore</Link>
