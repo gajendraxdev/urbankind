@@ -131,7 +131,7 @@ export async function discussionRoutes(app: FastifyInstance) {
       );
       if (recipient && recipient !== user.id)
         await tx.execute(
-          sql`INSERT INTO notifications(user_id,title,href) SELECT user_id,${b.parentId ? "Someone replied to your community comment." : "A new comment was added to your community discussion."},${target.href} FROM profiles WHERE user_id=${recipient} AND discussion_notifications`,
+          sql`INSERT INTO notifications(user_id,title,href) SELECT user_id,${target.demo ? "A new reply was added to your demo discussion." : b.parentId ? "Someone replied to your community comment." : "A new comment was added to your community discussion."},${target.href} FROM profiles WHERE user_id=${recipient} AND discussion_notifications`,
         );
       return Number(created.id);
     });

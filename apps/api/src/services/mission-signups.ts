@@ -1,13 +1,13 @@
 import { missions, missionSignups, type Database } from "@urbankind/db";
 import { and, count, eq } from "drizzle-orm";
 import { conflict, notFound } from "../errors.ts";
+import { requireDemoParticipation } from "./demo-data.ts";
 
 export async function joinMission(db: Database, slug: string, user: { id: string; name: string }) {
   return db.transaction(async (tx) => {
     const [mission] = await tx.select().from(missions).where(eq(missions.slug, slug)).for("update");
     if (!mission) throw notFound("That mission is not scheduled.");
-    if (mission.demo)
-      throw conflict("Demo missions are illustrative and do not accept registrations.");
+    await requireDemoParticipation(tx, mission);
     // Eligibility and capacity must be read after obtaining the same row lock
     // used when completion closes the mission, including requests already waiting.
     if (mission.status !== "open" || mission.startsAt.getTime() <= Date.now())

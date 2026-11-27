@@ -4,7 +4,8 @@ import { parseEnv } from "node:util";
 import { createDb, platformSettings, auditLogs } from "@urbankind/db";
 import { eq } from "drizzle-orm";
 import { seedDemoData } from "./services/demo-seed.ts";
-import { demoSettingKey } from "./services/demo-data.ts";
+import { seedDemoExpansion } from "./services/demo-expansion.ts";
+import { demoSettingKey, interactiveDemoSettingKey } from "./services/demo-data.ts";
 
 const args = process.argv.slice(2);
 if (!args.includes("--confirm-demo")) throw new Error("Explicit --confirm-demo is required.");
@@ -19,16 +20,22 @@ if (expected) {
     throw new Error("Deploy the tested commit before seeding demo data.");
 }
 const action = args.find((arg) => arg.startsWith("--action="))?.slice(9) ?? "seed";
+const batch = args.find((arg) => arg.startsWith("--batch="))?.slice(8) ?? "original";
+if (!["original", "expansion"].includes(batch)) throw new Error("Unknown demo batch.");
+const settingKey = batch === "expansion" ? interactiveDemoSettingKey : demoSettingKey;
 const email = args.find((arg) => arg.startsWith("--email="))?.slice(8) ?? "";
 const db = createDb(settings.DATABASE_URL);
 try {
-  if (action === "seed") console.log(JSON.stringify(await seedDemoData(db, email)));
+  if (action === "seed")
+    console.log(
+      JSON.stringify(await (batch === "expansion" ? seedDemoExpansion : seedDemoData)(db, email)),
+    );
   else if (["show", "hide"].includes(action)) {
     await db.transaction(async (tx) => {
       const [row] = await tx
         .select()
         .from(platformSettings)
-        .where(eq(platformSettings.key, demoSettingKey))
+        .where(eq(platformSettings.key, settingKey))
         .for("update");
       if (!row) throw new Error("Seed the demo dataset first.");
       await tx
@@ -39,10 +46,12 @@ try {
           updatedBy: "demo-seed",
           updatedAt: new Date(),
         })
-        .where(eq(platformSettings.key, demoSettingKey));
-      await tx
-        .insert(auditLogs)
-        .values({ actorId: "demo-seed", action: `demo.${action}`, target: "demo-v1" });
+        .where(eq(platformSettings.key, settingKey));
+      await tx.insert(auditLogs).values({
+        actorId: "demo-seed",
+        action: `demo.${action}`,
+        target: batch === "expansion" ? "demo-v2" : "demo-v1",
+      });
     });
     console.log(`Demo discovery ${action === "show" ? "enabled" : "disabled"}.`);
   } else throw new Error("Unknown demo action.");

@@ -5,6 +5,7 @@ import type { Viewer } from "../app.ts";
 import { config } from "../config.ts";
 import { query, toIso } from "../domain.ts";
 import { AppError, conflict, notFound } from "../errors.ts";
+import { interactiveDemo } from "./demo-data.ts";
 
 export type Executor = Pick<Database, "execute">;
 export type DiscussionTarget = {
@@ -14,6 +15,7 @@ export type DiscussionTarget = {
   href: string;
   recipient: string | null;
   canModerate: boolean;
+  demo?: boolean;
 };
 export type Thread = { id: number; locked: boolean; revision: number };
 export async function discussionTarget(
@@ -24,11 +26,12 @@ export async function discussionTarget(
   lock = false,
 ): Promise<DiscussionTarget> {
   const share = lock ? sql`FOR SHARE OF p` : sql``;
-  let row: { id: number; org_id: number | null; recipient: string | null } | undefined;
+  let row:
+    { id: number; org_id: number | null; recipient: string | null; demo?: boolean } | undefined;
   if (kind === "issue")
     [row] = await query<{ id: number; org_id: number | null; recipient: string | null }>(
       db,
-      sql`SELECT p.id,NULL::bigint AS org_id,p.reporter_id AS recipient FROM issues p WHERE p.slug=${ref} AND p.publication_status='published' AND NOT p.demo ${share}`,
+      sql`SELECT p.id,p.demo,NULL::bigint AS org_id,p.reporter_id AS recipient FROM issues p WHERE p.slug=${ref} AND p.publication_status='published' AND (NOT p.demo OR ${interactiveDemo("p")}) ${share}`,
     );
   else if (kind === "post")
     [row] = await query<{ id: number; org_id: number | null; recipient: string | null }>(
@@ -38,7 +41,7 @@ export async function discussionTarget(
   else
     [row] = await query<{ id: number; org_id: number | null; recipient: string | null }>(
       db,
-      sql`SELECT p.id,p.org_id,o.owner_id AS recipient FROM missions p JOIN organisations o ON o.id=p.org_id WHERE p.slug=${ref} AND NOT p.demo AND NOT o.demo ${share}`,
+      sql`SELECT p.id,p.demo,p.org_id,o.owner_id AS recipient FROM missions p JOIN organisations o ON o.id=p.org_id WHERE p.slug=${ref} AND ((NOT p.demo AND NOT o.demo) OR ${interactiveDemo("p")}) ${share}`,
     );
   if (!row) throw notFound("This discussion is unavailable.");
   const admin = !!viewer && config.admins.includes(viewer.email);
@@ -63,6 +66,7 @@ export async function discussionTarget(
           : `/missions/${ref}#discussion`,
     recipient: row.recipient,
     canModerate: admin || !!manager,
+    demo: row.demo === true,
   };
 }
 export async function discussionThread(

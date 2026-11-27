@@ -9,6 +9,12 @@ on:
         default: seed
         type: choice
         options: [seed, show, hide]
+      batch:
+        description: Original read-only dataset or new interactive issue batch
+        required: true
+        default: original
+        type: choice
+        options: [original, expansion]
 
 permissions:
   contents: read
@@ -35,6 +41,7 @@ jobs:
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           DEMO_SEED_EMAIL: ${{ secrets.DEMO_SEED_EMAIL }}
           DEMO_ACTION: ${{ inputs.action }}
+          DEMO_BATCH: ${{ inputs.batch }}
         run: |
           set -Eeuo pipefail
           : "${DEPLOY_HOST:?Add DEPLOY_HOST}"
@@ -51,6 +58,7 @@ jobs:
           [[ "$DEPLOY_PATH" =~ ^/(var/www|srv|home)/[a-zA-Z0-9_./-]+$ ]]
           [[ "$DEPLOY_PATH/" != *'/../'* && "$DEPLOY_PATH/" != *'/./'* ]]
           [[ "$DEMO_ACTION" =~ ^(seed|show|hide)$ ]]
+          [[ "$DEMO_BATCH" =~ ^(original|expansion)$ ]]
           [[ "$DEMO_SEED_EMAIL" =~ ^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]]
           key_dir="$(mktemp -d)"
           trap 'rm -rf -- "$key_dir"' EXIT
@@ -62,9 +70,9 @@ jobs:
             -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
           # Only the already-deployed, CI-tested runtime is executed on the VM.
           timeout 150s ssh "${ssh_options[@]}" -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
-            "timeout --signal=TERM --kill-after=5s 120s bash -s -- '$DEPLOY_PATH' '$DEMO_ACTION' '$DEMO_SEED_EMAIL' '$GITHUB_SHA'" <<'REMOTE'
+            "timeout --signal=TERM --kill-after=5s 120s bash -s -- '$DEPLOY_PATH' '$DEMO_ACTION' '$DEMO_SEED_EMAIL' '$GITHUB_SHA' '$DEMO_BATCH'" <<'REMOTE'
           set -Eeuo pipefail
-          base="$1"; action="$2"; email="$3"; commit="$4"
+          base="$1"; action="$2"; email="$3"; commit="$4"; batch="$5"
           if ! command -v node >/dev/null && [[ -s "$HOME/.nvm/nvm.sh" ]]; then
             set +u
             source "$HOME/.nvm/nvm.sh"
@@ -75,6 +83,6 @@ jobs:
           exec 9> "$base/.deploy.lock"
           flock -n 9
           node "$base/current/api/dist/seed-demo.js" "$base/shared/.env" \
-            --confirm-demo --action="$action" --email="$email" --expect-commit="$commit"
+            --confirm-demo --action="$action" --batch="$batch" --email="$email" --expect-commit="$commit"
           REMOTE
-          printf 'Completed demo action: `%s` for deployed commit `%s`.\n' "$DEMO_ACTION" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Completed demo action: `%s`, batch `%s`, deployed commit `%s`.\n' "$DEMO_ACTION" "$DEMO_BATCH" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
