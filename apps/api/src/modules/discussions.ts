@@ -10,6 +10,7 @@ import {
 import { query } from "../domain.ts";
 import { AppError, conflict, notFound } from "../errors.ts";
 import { requireViewer } from "./access.ts";
+import { demoVisible } from "../services/demo-data.ts";
 import {
   checkRevision,
   commentDto,
@@ -227,7 +228,7 @@ export async function discussionRoutes(app: FastifyInstance) {
     const id = positiveId.parse((request.params as { id: string }).id);
     const [post] = await query(
       app.db,
-      sql`SELECT p.id,p.body,p.photo_url,p.created_at,o.slug AS org_slug,o.name AS org_name,o.verified FROM posts p JOIN organisations o ON o.id=p.org_id WHERE p.id=${id} AND NOT o.demo`,
+      sql`SELECT p.id,p.body,p.photo_url,p.created_at,o.slug AS org_slug,o.name AS org_name,o.verified,o.demo FROM posts p JOIN organisations o ON o.id=p.org_id WHERE p.id=${id} AND ${demoVisible("o")}`,
     );
     if (!post) throw notFound("Update not found.");
     return reply.data({ post });

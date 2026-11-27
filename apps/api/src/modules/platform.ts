@@ -5,6 +5,7 @@ import { config } from "../config.ts";
 import { listIssues, listMissions, orgFromRow, query } from "../domain.ts";
 import { aiReady, emailReady, integrationSettings } from "../services/integration-settings.ts";
 import { storageProvider } from "../services/storage.ts";
+import { demoVisible } from "../services/demo-data.ts";
 import { requireAdmin, requireViewer, selectedCity, everywhere } from "./access.ts";
 export async function platformRoutes(app: FastifyInstance) {
   app.get("/cities", async (_req, reply) =>
@@ -49,7 +50,7 @@ export async function platformRoutes(app: FastifyInstance) {
     const city = await selectedCity(app, request);
     const posts = await query(
       app.db,
-      sql`SELECT p.id,p.body,p.photo_url,p.created_at,o.slug AS org_slug,o.name AS org_name,o.verified FROM posts p JOIN organisations o ON o.id=p.org_id WHERE ${everywhere(request) ? sql`true` : sql`p.city_slug=${city.slug}`} AND NOT o.demo ORDER BY p.created_at DESC LIMIT 60`,
+      sql`SELECT p.id,p.body,p.photo_url,p.created_at,o.slug AS org_slug,o.name AS org_name,o.verified,o.demo FROM posts p JOIN organisations o ON o.id=p.org_id WHERE ${everywhere(request) ? sql`true` : sql`p.city_slug=${city.slug}`} AND ${demoVisible("o")} ORDER BY p.created_at DESC LIMIT 60`,
     );
     return reply.data({ posts });
   });

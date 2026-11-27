@@ -1,0 +1,56 @@
+// The deployed runtime runs this explicitly; normal startup and migrations never seed data.
+import { readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
+import { createDb, platformSettings, auditLogs } from "@urbankind/db";
+import { eq } from "drizzle-orm";
+import { seedDemoData } from "./services/demo-seed.ts";
+import { demoSettingKey } from "./services/demo-data.ts";
+
+const args = process.argv.slice(2);
+if (!args.includes("--confirm-demo")) throw new Error("Explicit --confirm-demo is required.");
+const envFile = args.find((arg) => !arg.startsWith("--"));
+if (!envFile) throw new Error("Pass the server environment file path.");
+const settings = parseEnv(readFileSync(envFile, "utf8"));
+if (!settings.DATABASE_URL) throw new Error("DATABASE_URL is required.");
+const expected = args.find((arg) => arg.startsWith("--expect-commit="))?.split("=")[1];
+if (expected) {
+  const manifest = JSON.parse(readFileSync(new URL("../../release.json", import.meta.url), "utf8"));
+  if (!/^[a-f0-9]{40}$/.test(expected) || manifest.commit !== expected)
+    throw new Error("Deploy the tested commit before seeding demo data.");
+}
+const action = args.find((arg) => arg.startsWith("--action="))?.slice(9) ?? "seed";
+const email = args.find((arg) => arg.startsWith("--email="))?.slice(8) ?? "";
+const db = createDb(settings.DATABASE_URL);
+try {
+  if (action === "seed") console.log(JSON.stringify(await seedDemoData(db, email)));
+  else if (["show", "hide"].includes(action)) {
+    await db.transaction(async (tx) => {
+      const [row] = await tx
+        .select()
+        .from(platformSettings)
+        .where(eq(platformSettings.key, demoSettingKey))
+        .for("update");
+      if (!row) throw new Error("Seed the demo dataset first.");
+      await tx
+        .update(platformSettings)
+        .set({
+          value: { ...(row.value as object), enabled: action === "show" },
+          revision: row.revision + 1,
+          updatedBy: "demo-seed",
+          updatedAt: new Date(),
+        })
+        .where(eq(platformSettings.key, demoSettingKey));
+      await tx
+        .insert(auditLogs)
+        .values({ actorId: "demo-seed", action: `demo.${action}`, target: "demo-v1" });
+    });
+    console.log(`Demo discovery ${action === "show" ? "enabled" : "disabled"}.`);
+  } else throw new Error("Unknown demo action.");
+} catch {
+  console.error(
+    "Demo operation failed; no credentials are logged. Check the dataset and database configuration.",
+  );
+  process.exitCode = 1;
+} finally {
+  await db.$client.end();
+}

@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { query, slugify } from "../domain.ts";
 import { AppError, badRequest, conflict, notFound } from "../errors.ts";
+import { demoVisible } from "../services/demo-data.ts";
 import { requireOrg, requireViewer, everywhere } from "./access.ts";
 const slug = z
   .string()
@@ -29,7 +30,7 @@ export async function contributionsWorkflows(app: FastifyInstance) {
     return reply.data({
       requests: await query(
         app.db,
-        sql`SELECT r.*,o.slug AS org_slug,o.name AS org_name,COALESCE((SELECT SUM(p.quantity) FROM resource_pledges p WHERE p.request_id=r.id),0)::int AS pledged FROM resource_requests r JOIN organisations o ON o.id=r.org_id WHERE ${everywhere(request) ? sql`true` : sql`r.city_slug=${city.slug}`} AND NOT o.demo ORDER BY r.created_at DESC LIMIT 60`,
+        sql`SELECT r.*,o.slug AS org_slug,o.name AS org_name,o.demo,COALESCE((SELECT SUM(p.quantity) FROM resource_pledges p WHERE p.request_id=r.id),0)::int AS pledged FROM resource_requests r JOIN organisations o ON o.id=r.org_id WHERE ${everywhere(request) ? sql`true` : sql`r.city_slug=${city.slug}`} AND ${demoVisible("o")} ORDER BY r.created_at DESC LIMIT 60`,
       ),
     });
   });
@@ -65,11 +66,12 @@ export async function contributionsWorkflows(app: FastifyInstance) {
         })
         .parse(request.body);
     await app.db.transaction(async (tx) => {
-      const [r] = await query<{ quantity: number; org_id: number }>(
+      const [r] = await query<{ quantity: number; org_id: number; demo: boolean }>(
         tx,
-        sql`SELECT quantity,org_id FROM resource_requests WHERE id=${id} FOR UPDATE`,
+        sql`SELECT r.quantity,r.org_id,o.demo FROM resource_requests r JOIN organisations o ON o.id=r.org_id WHERE r.id=${id} FOR UPDATE OF r`,
       );
       if (!r) throw notFound("This request is unavailable.");
+      if (r.demo) throw conflict("Demo requests do not accept real pledges.");
       const [total] = await query<{ n: number }>(
         tx,
         sql`SELECT COALESCE(SUM(quantity),0)::int AS n FROM resource_pledges WHERE request_id=${id}`,

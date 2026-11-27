@@ -38,6 +38,8 @@ import { ownedMedia } from "./services/media-records.ts";
 import { joinMission } from "./services/mission-signups.ts";
 import { runtimeCommit } from "./services/runtime-release.ts";
 import { config } from "./config.ts";
+import { demoRoutes } from "./modules/demo.ts";
+import { demoVisible } from "./services/demo-data.ts";
 
 const slugSchema = z
   .string()
@@ -58,6 +60,7 @@ function displayName(user: { name: string; email: string }) {
 }
 
 export async function registerRoutes(app: FastifyInstance) {
+  await demoRoutes(app);
   await authRoutes(app);
   await profileRoutes(app);
   await platformRoutes(app);
@@ -91,24 +94,24 @@ export async function registerRoutes(app: FastifyInstance) {
     const row = statsRows[0] ?? {};
     const featuredList = await listIssues(
       app.db,
-      sql`WHERE i.city_slug=${city.slug} AND NOT i.demo ORDER BY (i.status = 'in_progress') DESC, i.created_at DESC LIMIT 1`,
+      sql`WHERE i.city_slug=${city.slug} AND ${demoVisible("i")} ORDER BY (i.status = 'in_progress') DESC, i.created_at DESC LIMIT 1`,
     );
     const featured = featuredList[0] ?? null;
     const issues = (
       await listIssues(
         app.db,
-        sql`WHERE i.city_slug=${city.slug} AND NOT i.demo ORDER BY i.created_at DESC LIMIT 12`,
+        sql`WHERE i.city_slug=${city.slug} AND ${demoVisible("i")} ORDER BY i.created_at DESC LIMIT 12`,
       )
     ).filter((issue) => issue.slug !== featured?.slug);
     const missions = await listMissions(
       app.db,
-      sql`WHERE m.city_slug=${city.slug} AND NOT m.demo ORDER BY m.starts_at ASC LIMIT 6`,
+      sql`WHERE m.city_slug=${city.slug} AND ${demoVisible("m")} ORDER BY m.starts_at ASC LIMIT 6`,
     );
     const orgs = await query<Record<string, unknown>>(
       app.db,
       sql`
       SELECT *
-      FROM organisations WHERE city_slug=${city.slug} AND NOT demo ORDER BY name ASC
+      FROM organisations WHERE city_slug=${city.slug} AND ${demoVisible()} ORDER BY name ASC
     `,
     );
     return reply.data({
@@ -138,7 +141,7 @@ export async function registerRoutes(app: FastifyInstance) {
       .parse(request.query);
     const category = clean(querystring.category, 40);
     const filters = [
-      sql`NOT i.demo`,
+      demoVisible("i"),
       ...(everywhere(request) ? [] : [sql`i.city_slug=${city.slug}`]),
     ];
     if (category && category !== "all") {
@@ -396,7 +399,7 @@ export async function registerRoutes(app: FastifyInstance) {
       app.db,
       sql`
       SELECT *
-      FROM organisations WHERE ${everywhere(request) ? sql`true` : sql`city_slug=${city.slug}`} AND NOT demo ORDER BY name ASC
+      FROM organisations WHERE ${everywhere(request) ? sql`true` : sql`city_slug=${city.slug}`} AND ${demoVisible()} ORDER BY name ASC
     `,
     );
     return reply.data({ organisations: orgs.map(orgFromRow) });
@@ -440,7 +443,7 @@ export async function registerRoutes(app: FastifyInstance) {
     return reply.data({
       missions: await listMissions(
         app.db,
-        sql`WHERE ${everywhere(request) ? sql`true` : sql`m.city_slug=${city.slug}`} AND NOT m.demo ORDER BY m.starts_at ASC`,
+        sql`WHERE ${everywhere(request) ? sql`true` : sql`m.city_slug=${city.slug}`} AND ${demoVisible("m")} ORDER BY m.starts_at ASC`,
       ),
     });
   });
@@ -481,7 +484,7 @@ export async function registerRoutes(app: FastifyInstance) {
       sql`
       SELECT c.id, c.slug, c.title, c.summary, c.target_inr, c.simulated,
              m.slug AS mission_slug, m.title AS mission_title,
-             o.slug AS org_slug, o.name AS org_name
+             o.slug AS org_slug, o.name AS org_name,o.demo
       FROM campaigns c
       JOIN missions m ON m.id = c.mission_id
       JOIN organisations o ON o.id = c.org_id
@@ -532,6 +535,7 @@ export async function registerRoutes(app: FastifyInstance) {
         target: Number(campaign.target_inr),
         raised: Number(total[0]?.raised ?? 0),
         simulated: campaign.simulated !== false,
+        demo: campaign.demo === true,
         mission: { slug: String(campaign.mission_slug), title: String(campaign.mission_title) },
         org: { slug: String(campaign.org_slug), name: String(campaign.org_name) },
         items: items.map((row) => ({
