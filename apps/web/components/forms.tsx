@@ -9,6 +9,7 @@ import { CollectionRefresh } from "./collection-refresh";
 const UploadStatus = createContext<((id: string, pending: boolean) => void) | null>(null);
 export function ActionForm({
   title,
+  ariaLabel,
   description,
   path,
   method = "POST",
@@ -19,8 +20,10 @@ export function ActionForm({
   onConflict,
   redirect,
   disabled = false,
+  stickyActions = false,
 }: {
   title?: string;
+  ariaLabel?: string;
   description?: string;
   path: string;
   method?: string;
@@ -31,6 +34,7 @@ export function ActionForm({
   onConflict?: () => void;
   redirect?: string;
   disabled?: boolean;
+  stickyActions?: boolean;
 }) {
   const [busy, setBusy] = useState(false),
     [uploads, setUploads] = useState<Set<string>>(new Set()),
@@ -106,9 +110,31 @@ export function ActionForm({
       setBusy(false);
     }
   }
+  const submitButton = (
+    <button type="submit" className="btn" disabled={busy || disabled || uploads.size > 0}>
+      {busy ? "Saving…" : uploads.size ? "Uploading photos…" : button}
+    </button>
+  );
+  const feedbackMessage = message ? (
+    <div
+      ref={feedback}
+      tabIndex={error ? -1 : undefined}
+      className={`banner ${error ? "bad" : ""}`}
+      role={error ? "alert" : "status"}
+    >
+      <p>{message}</p>
+      {fieldMessages.length ? (
+        <ul>
+          {fieldMessages.map((field, index) => (
+            <li key={index}>{field}</li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  ) : null;
   return (
     <UploadStatus.Provider value={uploadStatus}>
-      <form className="panel form-stack" onSubmit={submit}>
+      <form className="panel form-stack" aria-label={ariaLabel ?? title} onSubmit={submit}>
         {title ? (
           <div className="form-heading">
             <Icon name="spark" />
@@ -126,27 +152,16 @@ export function ActionForm({
         ) : null}
         <fieldset disabled={busy || disabled} style={{ display: "contents" }}>
           {children}
-          <button type="submit" className="btn" disabled={busy || disabled || uploads.size > 0}>
-            {busy ? "Saving…" : uploads.size ? "Uploading photos…" : button}
-          </button>
+          {!stickyActions ? submitButton : null}
         </fieldset>
-        {message ? (
-          <div
-            ref={feedback}
-            tabIndex={error ? -1 : undefined}
-            className={`banner ${error ? "bad" : ""}`}
-            role={error ? "alert" : "status"}
-          >
-            <p>{message}</p>
-            {fieldMessages.length ? (
-              <ul>
-                {fieldMessages.map((field, index) => (
-                  <li key={index}>{field}</li>
-                ))}
-              </ul>
-            ) : null}
+        {stickyActions ? (
+          <div className="profile-save-bar">
+            {submitButton}
+            {feedbackMessage}
           </div>
-        ) : null}
+        ) : (
+          feedbackMessage
+        )}
       </form>
     </UploadStatus.Provider>
   );

@@ -1,12 +1,18 @@
 export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details?: { fieldErrors?: Record<string, string[]>; formErrors?: string[] };
   constructor(
-    readonly status: number,
-    readonly code: string,
+    status: number,
+    code: string,
     message: string,
-    readonly details?: { fieldErrors?: Record<string, string[]>; formErrors?: string[] },
+    details?: { fieldErrors?: Record<string, string[]>; formErrors?: string[] },
   ) {
     super(message);
     this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
   }
 }
 
