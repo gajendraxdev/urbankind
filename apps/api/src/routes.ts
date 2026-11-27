@@ -40,6 +40,7 @@ import { runtimeCommit } from "./services/runtime-release.ts";
 import { config } from "./config.ts";
 import { demoRoutes } from "./modules/demo.ts";
 import { demoVisible } from "./services/demo-data.ts";
+import { issueDiscoveryRoutes } from "./modules/issue-discovery.ts";
 
 const slugSchema = z
   .string()
@@ -69,6 +70,7 @@ export async function registerRoutes(app: FastifyInstance) {
   await insightRoutes(app);
   await locationRoutes(app);
   await integrationRoutes(app);
+  await issueDiscoveryRoutes(app);
   app.get("/health", async (_request, reply) => {
     const stats = homeStatsSchema.parse({
       issues: 0,
@@ -80,43 +82,44 @@ export async function registerRoutes(app: FastifyInstance) {
   });
 
   app.get("/home", async (request, reply) => {
-    const city = await selectedCity(app, request);
+    const city = everywhere(request) ? null : await selectedCity(app, request);
+    const local = city ? sql`city_slug=${city.slug}` : sql`true`;
     const statsRows = await query<Record<string, unknown>>(
       app.db,
       sql`
       SELECT
-        (SELECT COUNT(*)::int FROM issues WHERE city_slug=${city.slug} AND NOT demo AND publication_status='published') AS issues,
-        (SELECT COUNT(*)::int FROM issues WHERE city_slug=${city.slug} AND NOT demo AND publication_status='published' AND status = 'verified_resolved') AS resolved,
-        (SELECT COUNT(*)::int FROM mission_signups s JOIN missions m ON m.id=s.mission_id WHERE m.city_slug=${city.slug} AND NOT m.demo) AS volunteers,
-        (SELECT COUNT(*)::int FROM organisations WHERE city_slug=${city.slug} AND NOT demo AND verified) AS organisations
+        (SELECT COUNT(*)::int FROM issues WHERE ${local} AND NOT demo AND publication_status='published') AS issues,
+        (SELECT COUNT(*)::int FROM issues WHERE ${local} AND NOT demo AND publication_status='published' AND status = 'verified_resolved') AS resolved,
+        (SELECT COUNT(*)::int FROM mission_signups s JOIN missions m ON m.id=s.mission_id WHERE ${city ? sql`m.city_slug=${city.slug}` : sql`true`} AND NOT m.demo) AS volunteers,
+        (SELECT COUNT(*)::int FROM organisations WHERE ${local} AND NOT demo AND verified) AS organisations
     `,
     );
     const row = statsRows[0] ?? {};
     const featuredList = await listIssues(
       app.db,
-      sql`WHERE i.city_slug=${city.slug} AND ${demoVisible("i")} ORDER BY (i.status = 'in_progress') DESC, i.created_at DESC LIMIT 1`,
+      sql`WHERE ${city ? sql`i.city_slug=${city.slug}` : sql`true`} AND ${demoVisible("i")} ORDER BY i.created_at DESC,i.id DESC LIMIT 1`,
     );
     const featured = featuredList[0] ?? null;
     const issues = (
       await listIssues(
         app.db,
-        sql`WHERE i.city_slug=${city.slug} AND ${demoVisible("i")} ORDER BY i.created_at DESC LIMIT 12`,
+        sql`WHERE ${city ? sql`i.city_slug=${city.slug}` : sql`true`} AND ${demoVisible("i")} ORDER BY i.created_at DESC,i.id DESC LIMIT 12`,
       )
     ).filter((issue) => issue.slug !== featured?.slug);
     const missions = await listMissions(
       app.db,
-      sql`WHERE m.city_slug=${city.slug} AND ${demoVisible("m")} ORDER BY m.starts_at ASC LIMIT 6`,
+      sql`WHERE ${city ? sql`m.city_slug=${city.slug}` : sql`true`} AND ${demoVisible("m")} AND m.status='open' AND m.starts_at>now() ORDER BY m.starts_at ASC LIMIT 6`,
     );
     const orgs = await query<Record<string, unknown>>(
       app.db,
       sql`
       SELECT *
-      FROM organisations WHERE city_slug=${city.slug} AND ${demoVisible()} ORDER BY name ASC
+      FROM organisations WHERE ${local} AND ${demoVisible()} ORDER BY name ASC
     `,
     );
     return reply.data({
-      city: city.name,
-      citySlug: city.slug,
+      city: city?.name ?? "Everywhere",
+      citySlug: city?.slug ?? null,
       stats: homeStatsSchema.parse({
         issues: Number(row.issues) || 0,
         resolved: Number(row.resolved) || 0,
@@ -128,33 +131,6 @@ export async function registerRoutes(app: FastifyInstance) {
       missions,
       organisations: orgs.map(orgFromRow),
     });
-  });
-
-  app.get("/issues", async (request, reply) => {
-    const city = await selectedCity(app, request);
-    const querystring = z
-      .object({
-        city: z.string().optional(),
-        category: z.string().optional(),
-        state: z.enum(["open", "resolved", "all"]).optional(),
-      })
-      .parse(request.query);
-    const category = clean(querystring.category, 40);
-    const filters = [
-      demoVisible("i"),
-      ...(everywhere(request) ? [] : [sql`i.city_slug=${city.slug}`]),
-    ];
-    if (category && category !== "all") {
-      if (!knownCategory(category)) throw badRequest("Unknown category.");
-      filters.push(sql`i.category = ${category}`);
-    }
-    if (querystring.state === "open")
-      filters.push(sql`i.status NOT IN ('verified_resolved', 'duplicate', 'rejected')`);
-    if (querystring.state === "resolved") filters.push(sql`i.status = 'verified_resolved'`);
-    const where = filters.length
-      ? sql`WHERE ${sql.join(filters, sql` AND `)} ORDER BY i.created_at DESC LIMIT 60`
-      : sql`ORDER BY i.created_at DESC LIMIT 60`;
-    return reply.data({ issues: await listIssues(app.db, where) });
   });
 
   app.get("/issues/nearby", async (request, reply) => {
