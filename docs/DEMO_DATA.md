@@ -13,6 +13,14 @@ payments or AI analysis are claimed. Demo activity remains excluded from impact 
 hotspots and civic intelligence. Real records continue to appear alongside clearly marked
 examples. Login email addresses are excluded from public profile serializers.
 
+Demo remarks belong to the seeded records; there is no page-wide demo announcement. Sample
+comments use the regular comment presentation while retaining their read-only behaviour.
+
+Migration `0013_demo_report_cities` corrects the earlier seed's default-Pune city assignments.
+It matches only the twelve exact versioned demo report slugs and the version marker, preserves
+report IDs, photos and history, and leaves ordinary reports untouched. Future seeds explicitly
+save each report's city. Tests and the packaged-runtime smoke test check each city separately.
+
 ## Operations
 
 1. Add the private base email as the repository secret `DEMO_SEED_EMAIL`. Do not commit it or
