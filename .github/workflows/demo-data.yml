@@ -1,0 +1,80 @@
+name: Manage demo data
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Seed the small versioned dataset, or show/hide its discovery cards
+        required: true
+        default: seed
+        type: choice
+        options: [seed, show, hide]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: urbankind-production
+  cancel-in-progress: false
+
+jobs:
+  demo:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - name: Run the deployed demo command
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEMO_SEED_EMAIL: ${{ secrets.DEMO_SEED_EMAIL }}
+          DEMO_ACTION: ${{ inputs.action }}
+        run: |
+          set -Eeuo pipefail
+          : "${DEPLOY_HOST:?Add DEPLOY_HOST}"
+          : "${DEPLOY_USER:?Add DEPLOY_USER}"
+          : "${DEPLOY_PATH:?Add DEPLOY_PATH}"
+          : "${DEPLOY_SSH_KEY:?Add DEPLOY_SSH_KEY}"
+          : "${DEPLOY_KNOWN_HOSTS:?Add DEPLOY_KNOWN_HOSTS}"
+          : "${DEMO_SEED_EMAIL:?Add DEMO_SEED_EMAIL using your private base email}"
+          DEPLOY_PORT="${DEPLOY_PORT:-22}"
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$DEPLOY_PORT" =~ ^[0-9]{1,5}$ ]]
+          (( 10#$DEPLOY_PORT >= 1 && 10#$DEPLOY_PORT <= 65535 ))
+          [[ "$DEPLOY_PATH" =~ ^/(var/www|srv|home)/[a-zA-Z0-9_./-]+$ ]]
+          [[ "$DEPLOY_PATH/" != *'/../'* && "$DEPLOY_PATH/" != *'/./'* ]]
+          [[ "$DEMO_ACTION" =~ ^(seed|show|hide)$ ]]
+          [[ "$DEMO_SEED_EMAIL" =~ ^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]]
+          key_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$key_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$key_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$key_dir/known_hosts"
+          chmod 600 "$key_dir/key" "$key_dir/known_hosts"
+          ssh_options=(-i "$key_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$key_dir/known_hosts"
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+          # Only the already-deployed, CI-tested runtime is executed on the VM.
+          timeout 150s ssh "${ssh_options[@]}" -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "timeout --signal=TERM --kill-after=5s 120s bash -s -- '$DEPLOY_PATH' '$DEMO_ACTION' '$DEMO_SEED_EMAIL' '$GITHUB_SHA'" <<'REMOTE'
+          set -Eeuo pipefail
+          base="$1"; action="$2"; email="$3"; commit="$4"
+          if ! command -v node >/dev/null && [[ -s "$HOME/.nvm/nvm.sh" ]]; then
+            set +u
+            source "$HOME/.nvm/nvm.sh"
+            set -u
+          fi
+          command -v node >/dev/null
+          [[ "$base" == "$(realpath -m -- "$base")" && -d "$base" ]]
+          exec 9> "$base/.deploy.lock"
+          flock -n 9
+          node "$base/current/api/dist/seed-demo.js" "$base/shared/.env" \
+            --confirm-demo --action="$action" --email="$email" --expect-commit="$commit"
+          REMOTE
+          printf 'Completed demo action: `%s` for deployed commit `%s`.\n' "$DEMO_ACTION" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

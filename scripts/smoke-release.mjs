@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { request as httpRequest } from "node:http";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -144,6 +144,37 @@ try {
     200,
   );
   assert.equal(worker.exitCode, null, "Compiled worker must remain running.");
+  // Exercise the explicit production command from the sealed runtime artifact.
+  const demoEnv = path.join(directory, "demo.env");
+  await writeFile(demoEnv, `DATABASE_URL=${JSON.stringify(database.toString())}\n`, {
+    mode: 0o600,
+  });
+  const demoCommand = path.join(api, "dist/seed-demo.js");
+  const demoArgs = [demoCommand, demoEnv, "--confirm-demo", `--expect-commit=${manifest.commit}`];
+  await complete(
+    start(
+      process.execPath,
+      [...demoArgs, "--action=seed", "--email=demo-operator@example.test"],
+      api,
+    ),
+  );
+  await complete(
+    start(
+      process.execPath,
+      [...demoArgs, "--action=seed", "--email=demo-operator@example.test"],
+      api,
+    ),
+  );
+  const demoDirectory = await (
+    await fetch("http://127.0.0.1:4000/organisations?scope=everywhere")
+  ).json();
+  assert.equal(demoDirectory.data.organisations.filter((org) => org.demo).length, 6);
+  await complete(start(process.execPath, [...demoArgs, "--action=hide"], api));
+  assert.equal(
+    (await (await fetch("http://127.0.0.1:4000/demo/status")).json()).data.enabled,
+    false,
+  );
+  assert.equal(worker.exitCode, null, "Demo seeding must not disturb the worker.");
   console.log(
     "Sealed runtime artifact passed: migrations, API, worker, web, proxy and static assets.",
   );

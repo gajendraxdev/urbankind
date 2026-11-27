@@ -18,6 +18,8 @@ pnpm --filter @urbankind/api seed
 pnpm dev
 ```
 
+For the smaller, labelled dataset on a deployed instance, see [Demo data](docs/DEMO_DATA.md).
+
 Open [the local app](http://localhost:3000) and [API health](http://localhost:4000/health). `pnpm dev` runs the Next.js frontend, Fastify API and separate PostgreSQL-backed image worker. The worker idles until OpenAI is configured (temporary upload cleanup still runs).
 
 Local signup works with explicitly labelled development codes when `DEV_AUTH=true`. Production ignores development auth and requires a configured email provider or Google credentials. Set your existing account email in `ADMIN_EMAILS` to manage reviews and additional cities. Provider setup is documented in [INTEGRATIONS.md](docs/INTEGRATIONS.md).
