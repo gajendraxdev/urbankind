@@ -5,6 +5,7 @@ import { usePlatform } from "./provider";
 import { BrowsingLocation } from "./location-switcher";
 import { Brand } from "./ui";
 import { Icon } from "./icons";
+import { SignOut } from "./sign-out";
 export function SiteHeader() {
   const [open, setOpen] = useState(false),
     { user } = usePlatform();
@@ -18,6 +19,7 @@ export function SiteHeader() {
           </a>
           <Link href="/explore">Explore communities</Link>
           <a href="/#organisations">For organisations</a>
+          {user ? <SignOut /> : null}
         </nav>
         <div className="end">
           <BrowsingLocation />

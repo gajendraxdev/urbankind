@@ -566,8 +566,8 @@ export function ReportForm() {
 
         <div className="panel">
           <p className="fine">
-            Your report and photo will be public. This is a community report, not an official
-            municipal complaint.
+            Your report and photo become public after publication checks or admin approval. This is
+            a community report, not an official municipal complaint.
           </p>
           {message ? (
             <p className="banner bad" role="alert">

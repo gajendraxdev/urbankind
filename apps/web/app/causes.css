@@ -1,0 +1,98 @@
+.cause-picker,
+.cause-group {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.cause-picker > legend {
+  padding: 0;
+  margin-bottom: 7px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.cause-group {
+  margin-top: 22px;
+}
+.cause-group > legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--muted);
+}
+.cause-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.cause-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  min-height: 44px;
+  border: 1px solid #dce4dd;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.4;
+  cursor: pointer;
+  user-select: none;
+}
+.cause-chip:hover {
+  border-color: #87ab8a;
+  background: #f4f8ef;
+}
+.cause-chip[data-selected="true"] {
+  background: #edf5e5;
+  border-color: #83a56e;
+  color: var(--forest);
+}
+.cause-chip[data-disabled="true"],
+.cause-chip:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.cause-chip:has(input:focus-visible) {
+  outline: 3px solid #83b46e;
+  outline-offset: 3px;
+}
+.cause-chip > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.cause-chip > .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--deep);
+}
+.cause-chip > .cause-toggle {
+  width: 16px;
+  height: 16px;
+  margin-left: 3px;
+}
+.cause-additional {
+  margin-top: 22px;
+  margin-bottom: 10px;
+}
+@media (max-width: 480px) {
+  .cause-chip {
+    padding: 10px 11px;
+    gap: 7px;
+  }
+}
+@media (forced-colors: active) {
+  .cause-chip[data-selected="true"] {
+    border: 2px solid Highlight;
+  }
+}

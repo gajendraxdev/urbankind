@@ -28,6 +28,9 @@ test("review migrations preserve existing identity, verification history and civ
     sql`INSERT INTO resolution_verifications(issue_id,user_id,note) VALUES(${Number(issue.id)},'verifier@example.test','A verification recorded before the upgrade.')`,
   );
   const [schema] = await db.execute(sql`SELECT current_schema() AS name`);
+  await db.execute(
+    sql`INSERT INTO issues(slug,title,summary,category,severity,status,neighbourhood,address,lat,lng,photo_url,reporter_name,analysis) SELECT 'legacy-irrelevant',title,summary,category,severity,status,neighbourhood,address,lat,lng,photo_url,reporter_name,'{"relevant":false}'::jsonb FROM issues WHERE id=${Number(issue.id)}`,
+  );
   assert.match(String(schema.name), /^uk_test_[a-f0-9]{16}$/);
   const folder = fileURLToPath(new URL("../../../packages/db/drizzle/", import.meta.url));
   for (const name of (await readdir(folder))
@@ -49,6 +52,16 @@ test("review migrations preserve existing identity, verification history and civ
   );
   assert.equal(organisation.profile_revision, 1);
   assert.equal(organisation.review_revision, 0);
+  const publications = await db.execute(
+    sql`SELECT slug,publication_status FROM issues ORDER BY slug`,
+  );
+  assert.deepEqual(
+    publications.map((row) => [row.slug, row.publication_status]),
+    [
+      ["legacy-irrelevant", "review"],
+      ["legacy-report", "published"],
+    ],
+  );
   const [image] = await db.execute(
     sql`SELECT retained,deleting,cleanup_after FROM media WHERE key=${key}`,
   );

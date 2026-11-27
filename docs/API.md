@@ -4,6 +4,8 @@ The API listens on port 4000 locally. Browser calls go through the Next.js `/bac
 
 ## Context and access
 
+Reports include `publicationStatus`: `pending`, `review`, `published` or `rejected`. `POST /issues` saves a private submission and returns 201, which does not mean publication succeeded. The worker publishes suitable evidence, or leaves it for manual review; missing/failed AI never publishes automatically. Guests and other users receive 404 for unpublished report details and report-only photos. Reporters find their private submissions in `/activity`; admins see the review queue at `/admin`. `POST /admin/issues/:slug/moderate` accepts `status: published|rejected|reopened` and a reason of at least 10 characters. Approval is a publication decision, not official verification. The frontend animates pending checks and shows published, not-published or awaiting-review results.
+
 Pass `x-city: mumbai` or `?city=mumbai` for city-scoped reads. The default is the `uk_city` cookie, then Pune. Unknown area slugs return 400; resolve a point first to register an area. Details addressed by slug remain globally accessible. Writes that require an account use the `uk_session` HttpOnly cookie. The browser sends credentials and the server renderer forwards them. Mutations reject a mismatched Origin header. Limits are 10 OTP requests/verifications per IP/minute and 60 other mutations per IP/minute, plus a per-email resend cooldown and per-code attempt counter.
 
 | Status    | Meaning                                                                   |

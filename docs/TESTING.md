@@ -34,13 +34,17 @@ The active OpenAI and R2 mocks are hand-written contract subsets based on offici
 
 ## Browser checks
 
+`report-publication.test.ts` checks private submission ownership, guest/other-account denial for details and both image routes, discovery/totals exclusion, manual approval/rejection and self-confirmation denial. With the local provider simulation it exercises actual worker HTTP calls for matching evidence, irrelevant evidence, personal-data flags, provider failure and late results after admin rejection. The mock's context check rejects a worker request missing the submitted title/description/address. These prove application routing and publication policy, not live model accuracy or factual image location. Upgrade coverage preserves existing valid reports and withholds previously flagged irrelevant evidence.
+
+Disposable browser checks at desktop and 390px mobile verified the icon category dropdown, pending animation, irrelevant-report message, publication success, absent owner confirmation prompts, and logout through mobile navigation followed by guest-only account content. Cause choices were saved, changed and reloaded with the existing custom entry preserved. Test previews and their schemas were stopped and removed after verification.
+
 The second review adds `review-safety.test.ts` to the existing isolated suite. It proves stale public-profile snapshots cannot undo a newer private setting, concurrent profile saves conflict, multiple campaigns preserve one mission row and correct signup totals, and a signup actually waiting on another database session's row lock is rejected after completion. Cleanup tests hold three permanently failing file deletions ahead of a fourth eligible image, verify the fourth progresses, then make the failed images retryable and verify recovery. Upgrade tests check the additive profile revision and cleanup schedule defaults on pre-existing records.
 
 Browser checks with disposable accounts and synthetic photos confirmed: submit and file controls are disabled during photo processing; an invalid replacement preserves the old preview and blocks sharing; explicit discard restores submission; an old public-profile tab receives a visible conflict after another tab makes it private; and explicit reload restores the saved private settings and clears stale edits. No report was submitted to production. The fixture schema and owned files were removed afterward.
 
 Check desktop, 850px tablet and 390px mobile widths. Verify the custom picker search, map/coordinate fallback, permission-denial message, Escape/focus return, persistent location, optional onboarding and Everywhere discovery; confirm headers/content share inner edges at 1920px and grids have no staggered panel margin; navigation remains available; signup returns through onboarding; report steps remain in reading order; organisation forms surface API permission errors; and empty/unavailable states are understandable. Real Google consent, email delivery, Google Maps billing/key restrictions and S3 connectivity require configured accounts and remain separate live acceptance checks.
 
-## Location and layout verification — 26 November 2026
+## Location and layout verification â€” 26 November 2026
 
 - Isolated API/database tests cover reports outside the browsing area, new coordinate areas, invalid coordinates, unchanged profile home, cross-base adoption/mission creation, Everywhere discovery, demo exclusion and derived hotspots. Google response-component extraction and provider failure use a synthetic fetch fixture; no live Google call is claimed.
 - Browser checks completed at 1920px, 1280px, 850px and 390px: equal header/content edges; custom community search and coordinate lookup; focus entering search and returning on Escape; persistent choice after reload; email signup through location onboarding; Chennai home preference retained while browsing Mumbai; reporting layout; role-aware navigation; mobile access to all public sections; and clean support/settings screens. The disposable browser-check account was removed after sign-out.
@@ -61,25 +65,25 @@ Admin route guard verification (27 November 2026): unauthenticated and forged-se
 
 Admin onboarding regression verification (27 November 2026): isolated OTP sign-in returned `/admin` for a verified allowlisted first-time admin while leaving `onboarded=false`; a submitted client admin flag did not grant privileges. A separate built preview confirmed HTTP 307 from admin `/onboarding` to `/admin`, HTTP 200 for admin `/admin`, HTTP 200 for explicitly selected `/onboarding?mode=community`, and citizen onboarding plus HTTP 403 on `/admin`. Both Google and OTP use the shared destination policy. Preview fixtures were removed after checking.
 
-## Custom dropdowns and scrollbars — 27 November 2026
+## Custom dropdowns and scrollbars â€” 27 November 2026
 
 All 15 application selects use a shared accessible combobox/listbox component; a clipped native backing field preserves form names, required validation and disabled fieldsets. Menus render outside panels, stay within viewport edges and scroll internally without moving the page. Page, navigation, dialog and dropdown scrollbars share the green theme; forced-colour preferences retain system colours.
 
 Browser verification covered mouse selection, arrow/End navigation, type-to-search, Enter, Escape, Tab and outside-click dismissal. At 1280px and 390px, report and admin menus fit the viewport without horizontal overflow. An isolated admin fixture saved and reloaded model/image-detail choices; a community form submitted and retained the volunteer role. No live provider settings were changed. The disposable schema and upload fixture were removed after verification. Web/API/shared/database type checks, formatting, the 11 lifecycle checks and an isolated production build passed.
 
-## Local validation pipeline — 27 November 2026
+## Local validation pipeline â€” 27 November 2026
 
 `pnpm check` (also `node scripts/check.mjs`) now runs formatting, all four configured TypeScript projects, the local Postman simulation, every API test and an isolated Next.js production build. The first full local run passed all eight gates in approximately 59 seconds: 26 tests passed, none skipped, and the simulation recorded 7 OpenAI plus 20 R2 requests. Synthetic schemas/uploads were cleaned by the suites; the owned simulation stopped before the build. Unknown arguments and an overlapping check returned nonzero without disturbing the active run. A temporary malformed formatting fixture returned exit 1 and stopped before any type/database/build gates; the fixture was removed. Hook line endings were checked as LF and Git for Windows accepted its shell syntax. The documented `pnpm check:quick` entry point passed as well. No hosted workflow, Git repository, remote or hook activation was created.
 
 See [LOCAL_CHECKS.md](LOCAL_CHECKS.md) for prerequisites, reports, the optional pre-push hook and the distinction between local checks and centrally enforced CI. The proposed community/profile/government features remain planned in [COMMUNITY_AND_PROFILES_PLAN.md](COMMUNITY_AND_PROFILES_PLAN.md).
 
-## Deployment preparation — 27 November 2026
+## Deployment preparation â€” 27 November 2026
 
 The full local pipeline passed 27 tests with no skips, all configured TypeScript projects, formatting and the production build after adding loopback-only trusted-proxy handling. The new regression covers IPv4/IPv6 loopback forwarding, rejection of forwarding from untrusted peers and forged address chains. The deployment Bash script and Actions shell block passed Ubuntu Bash syntax checks; workflow structure checks confirmed manual/main-only execution, read-only contents permission, serial deployment and strict SSH host verification. PM2 configuration was evaluated against a synthetic environment and verified to define three processes with production defaults and the expected ports/build directory. Staged files excluded real environment files, uploads, installed dependencies and build artifacts; configured credential values were checked without printing them.
 
 The workflow and server release script have not yet been run against the real server. Live SSH, migrations, PM2 activation/rollback, Nginx/TLS, provider credentials and public-domain acceptance require the prepared server and Actions secrets. The workflow was prepared as described in [DEPLOYMENT.md](DEPLOYMENT.md); no automated deployment is triggered by pushing it.
 
-## Artifact-only delivery correction — 27 November 2026
+## Artifact-only delivery correction â€” 27 November 2026
 
 The source-building VM deployment has been replaced by independent CI and manual artifact activation workflows. Local validation passed formatting, all configured types, 27 application/provider tests with no skips, the normal production web build, compiled API/library builds and four delivery-contract tests. The contract tests reject runtime/architecture/glibc mismatches and unsafe production settings, ensure no package install/build/test commands exist in VM activation, and ensure deployment remains manual and consumes successful trusted CI output. YAML structure and embedded Bash syntax were checked locally.
 
@@ -89,7 +93,7 @@ Observed Linux verification: [CI run 45900504941](https://github.com/gajendraxde
 
 No VM activation was tested or requested. The latest deployment run remains the previously cancelled run `45894220516`; this correction ran CI only. Architecture/glibc compatibility with the recovered VM, live migrations, PM2 activation/rollback and public-domain acceptance remain deployment-time checks.
 
-## Profile publication phase — 27 November 2026
+## Profile publication phase â€” 27 November 2026
 
 The full local pipeline passed formatting, all configured TypeScript projects, 36 application/provider tests with no skips, and the production Next.js build. The nine added profile checks cover private defaults, exact public response allowlists, account/location privacy, explicit link publishing, unsafe/misleading link destinations, avatar ownership, both `/media` and legacy `/uploads` authorization, organisation owner/member boundaries, complete profile/contact editing, identity-review invalidation/audits, and compatibility for referenced legacy civic photos. Provider tests recorded 27 local simulated OpenAI/R2 requests; no live provider credentials or deliveries were used. The compiled API/library builds and four deployment-contract checks also passed.
 
@@ -97,7 +101,7 @@ An isolated browser fixture verified personal publication with keyboard selectio
 
 The additive migration is `0005_groovy_solo.sql`, generated with Drizzle alongside its schema snapshot/journal. It was applied only inside disposable test/preview schemas. Apply it through a future tested release before using these profile features in a normal environment. This phase remains local and has not been pushed or deployed; Linux artifact packaging for this new revision is not claimed by these local checks. Comments, abuse/link moderation and government workflows remain planned in the delivery document.
 
-## Review regression fixes — 27 November 2026
+## Review regression fixes â€” 27 November 2026
 
 Regression coverage exercises bounded unauthenticated validation, stale organisation edits, stale identity approvals after resubmission, repeat verification after reopening, old-orphan cleanup, private-avatar/draft retention, failed deletion retry, and a two-connection attachment/cleanup race. An upgrade test starts at migration 0005 with existing profiles, organisation data, civic image metadata and a verification row, then applies the new migrations and checks preserved public IDs, private defaults, review counters, retained images and independent history across two resolution rounds. Release-retention tests protect current/previous targets and unrelated folders.
 

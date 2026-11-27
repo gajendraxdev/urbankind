@@ -71,6 +71,13 @@
       "when": 1795763027323,
       "tag": "0009_profile_revision_cleanup_retry",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795766487842,
+      "tag": "0010_report_publication",
+      "breakpoints": true
     }
   ]
 }

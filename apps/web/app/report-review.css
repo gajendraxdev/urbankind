@@ -1,0 +1,88 @@
+.category-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.rail-sign-out {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 1px solid #557565;
+  border-radius: 12px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.sign-out-control button {
+  min-height: 44px;
+}
+@media (max-width: 1100px) {
+  .top-log-out {
+    display: none;
+  }
+}
+.sign-out-control button svg {
+  width: 18px;
+  height: 18px;
+}
+.review-lead {
+  margin-bottom: 24px;
+}
+.report-review {
+  display: grid;
+  gap: 14px;
+}
+.report-review h2,
+.report-review p {
+  margin: 0;
+}
+.review-symbol {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  color: var(--forest);
+  background: #edf4e7;
+}
+.review-symbol svg {
+  width: 28px;
+  height: 28px;
+}
+.review-symbol[data-pending="true"] {
+  animation: review-breathe 1.8s ease-in-out infinite;
+}
+.review-progress {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #edf2eb;
+}
+.review-progress span {
+  display: block;
+  width: 35%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--forest);
+  animation: review-scan 2s ease-in-out infinite alternate;
+}
+@keyframes review-breathe {
+  50% {
+    transform: scale(0.92);
+    opacity: 0.6;
+  }
+}
+@keyframes review-scan {
+  to {
+    transform: translateX(190%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .review-symbol[data-pending="true"],
+  .review-progress span {
+    animation: none;
+  }
+}

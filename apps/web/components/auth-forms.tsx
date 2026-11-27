@@ -11,6 +11,7 @@ import { LocationPicker } from "./location-picker";
 import type { LocationChoice } from "@/lib/location";
 import { safeReturnPath as safeNext } from "@urbankind/shared";
 import { LegalLinks } from "./legal-links";
+import { CausePicker } from "./cause-picker";
 export function AuthScreen({ signup = false }: { signup?: boolean }) {
   const router = useRouter(),
     { refresh } = usePlatform();
@@ -183,8 +184,8 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
             </Link>
           </p>
           <p className="fine">
-            Your account is private. Photos and reports you submit are public so your community can
-            help.
+            Your account is private. Reports and photos become public after publication checks or
+            admin approval, so your community can help.
           </p>
           <p className="fine">
             By continuing, you agree to our <Link href="/terms">Terms of use</Link>. Read our{" "}
@@ -240,77 +241,71 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
     );
   return (
     <form className="panel form-stack" onSubmit={save}>
-      <div className="form-heading">
-        <Icon name="user" />
-        <div>
-          <h2>{onboarding ? "Make yourself at home." : "Your profile"}</h2>
-          <p className="muted">A few details help us connect you with your community.</p>
+      <fieldset disabled={busy} style={{ display: "contents" }}>
+        <div className="form-heading">
+          <Icon name="user" />
+          <div>
+            <h2>{onboarding ? "Make yourself at home." : "Your profile"}</h2>
+            <p className="muted">A few details help us connect you with your community.</p>
+          </div>
         </div>
-      </div>
-      <label className="field">
-        Your name
-        <input
-          name="name"
-          minLength={2}
-          maxLength={80}
-          required
-          defaultValue={user.name}
-          autoComplete="name"
-        />
-      </label>
-      <div className="onboarding-location">
-        <p className="kicker">{onboarding ? "FIND YOUR COMMUNITY" : "YOUR STARTING POINT"}</p>
-        <LocationPicker
-          field
-          city={homeCity}
-          cities={cities}
-          selected={!!home || !!location || !onboarding}
-          onSelect={setHome}
-        />
-        <input type="hidden" name="city" value={homeCity.slug} />
-        <p className="fine">
-          Use your location or search for a place. This helps you discover nearby activity; you can
-          report and volunteer anywhere.
-        </p>
         <label className="field">
-          Neighbourhood
+          Your name
           <input
-            name="neighbourhood"
+            name="name"
+            minLength={2}
             maxLength={80}
-            key={home?.neighbourhood ?? "initial"}
-            defaultValue={home?.neighbourhood || user.neighbourhood || ""}
-            placeholder="Your neighbourhood (optional)"
+            required
+            defaultValue={user.name}
+            autoComplete="name"
           />
         </label>
-      </div>
-      <label className="field">
-        I’m here as a
-        <Select aria-label="Participation role" name="role" defaultValue={user.role}>
-          <option value="citizen">Citizen — report and follow local issues</option>
-          <option value="volunteer">Volunteer — give my time and skills</option>
-          <option value="organisation">Organisation — bring people together</option>
-        </Select>
-      </label>
-      <label className="field">
-        Causes you care about
-        <input
-          name="interests"
-          maxLength={200}
-          defaultValue={user.interests}
-          placeholder="Environment, accessibility, education…"
-        />
-      </label>
-      <button disabled={busy} className="btn">
-        {busy ? "Saving…" : onboarding ? "Let’s get involved" : "Save profile"}
-      </button>
-      {onboarding && !home && !location ? (
-        <p className="fine">Prefer to explore first? Continue now and set your location later.</p>
-      ) : null}
-      {message ? (
-        <p className="banner" role="status">
-          {message}
-        </p>
-      ) : null}
+        <div className="onboarding-location">
+          <p className="kicker">{onboarding ? "FIND YOUR COMMUNITY" : "YOUR STARTING POINT"}</p>
+          <LocationPicker
+            field
+            city={homeCity}
+            cities={cities}
+            selected={!!home || !!location || !onboarding}
+            onSelect={setHome}
+          />
+          <input type="hidden" name="city" value={homeCity.slug} />
+          <p className="fine">
+            Use your location or search for a place. This helps you discover nearby activity; you
+            can report and volunteer anywhere.
+          </p>
+          <label className="field">
+            Neighbourhood
+            <input
+              name="neighbourhood"
+              maxLength={80}
+              key={home?.neighbourhood ?? "initial"}
+              defaultValue={home?.neighbourhood || user.neighbourhood || ""}
+              placeholder="Your neighbourhood (optional)"
+            />
+          </label>
+        </div>
+        <label className="field">
+          I’m here as a
+          <Select aria-label="Participation role" name="role" defaultValue={user.role}>
+            <option value="citizen">Citizen — report and follow local issues</option>
+            <option value="volunteer">Volunteer — give my time and skills</option>
+            <option value="organisation">Organisation — bring people together</option>
+          </Select>
+        </label>
+        <CausePicker key={user.id} defaultValue={user.interests} />
+        <button disabled={busy} className="btn">
+          {busy ? "Saving…" : onboarding ? "Let’s get involved" : "Save profile"}
+        </button>
+        {onboarding && !home && !location ? (
+          <p className="fine">Prefer to explore first? Continue now and set your location later.</p>
+        ) : null}
+        {message ? (
+          <p className="banner" role="status">
+            {message}
+          </p>
+        ) : null}
+      </fieldset>
     </form>
   );
 }

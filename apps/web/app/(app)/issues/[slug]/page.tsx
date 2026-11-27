@@ -6,6 +6,7 @@ import { api } from "@/lib/server-api";
 import type { Issue, Mission } from "@/lib/types";
 import Link from "next/link";
 import { CategoryIcon } from "@/components/civic-icons";
+import { ReportReview } from "@/components/report-review";
 
 export default async function IssuePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -30,16 +31,25 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
         <h1>{i.title}</h1>
         <div className="pills">
           <span className="pill" data-status={i.status}>
-            {i.statusLabel}
+            {i.publicationStatus === "published" ? i.statusLabel : "Private submission"}
           </span>
           <span className="pill" data-severity={i.severity}>
             {i.severity} priority
           </span>
           {i.demo ? <span className="demo-label">Demo report · Illustrative evidence</span> : null}
-          <span className="fine">{i.confirms} community confirmations</span>
+          <span className="fine">
+            {i.publicationStatus === "published"
+              ? `${i.confirms} community confirmations`
+              : "Visible only to the reporter and admins"}
+          </span>
         </div>
         <p className="lede">{i.summary}</p>
       </div>
+      {i.publicationStatus !== "published" ? (
+        <div className="review-lead">
+          <ReportReview issue={i} />
+        </div>
+      ) : null}
       <div className="detail-columns">
         <div className="detail">
           {i.photo ? (
@@ -48,7 +58,7 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
           <p className="fine">
             {i.demo
               ? "Sample scene, not original evidence from this location."
-              : `Shared by ${i.reporter} · ${when(i.createdAt)}`}
+              : `${i.publicationStatus === "published" ? "Shared" : "Submitted"} by ${i.reporter} · ${when(i.createdAt)}`}
           </p>
           {i.riskNote ? <p className="note">{i.riskNote}</p> : null}
           {i.afterPhoto && i.photo ? (

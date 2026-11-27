@@ -8,6 +8,7 @@ import type { Issue } from "@/lib/types";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { ReportReview } from "@/components/report-review";
 export function IssueWorkflow({ issue, owns = false }: { issue: Issue; owns?: boolean }) {
   const { user } = usePlatform(),
     router = useRouter(),
@@ -26,26 +27,24 @@ export function IssueWorkflow({ issue, owns = false }: { issue: Issue; owns?: bo
     }, 5000);
     return () => clearInterval(id);
   }, [issue.analysisStatus, router]);
+  if (issue.publicationStatus !== "published") return null;
   return (
     <div className="detail-actions">
-      <div className="panel form-stack">
-        <span className="feature-icon">
-          <Icon name="community" />
-        </span>
-        <h2>Seen this too?</h2>
-        <p className="muted">
-          Add your voice to this report. More context helps your community understand.
-        </p>
-        {owns ? (
-          <p className="fine">
-            You shared this report. Other neighbours can add their confirmations.
+      {owns ? <ReportReview issue={issue} /> : null}
+      {!owns ? (
+        <div className="panel form-stack">
+          <span className="feature-icon">
+            <Icon name="community" />
+          </span>
+          <h2>Seen this too?</h2>
+          <p className="muted">
+            Add your voice to this report. More context helps your community understand.
           </p>
-        ) : (
           <MutationButton path="/issues/confirm" body={{ slug: issue.slug }}>
             Confirm this issue
           </MutationButton>
-        )}
-      </div>
+        </div>
+      ) : null}
       {!issue.org &&
       ["reported", "community_verified", "under_review", "reopened"].includes(issue.status) ? (
         <div className="panel">
@@ -109,12 +108,12 @@ export function IssueWorkflow({ issue, owns = false }: { issue: Issue; owns?: bo
           {issue.analysis ? (
             <>
               <span className="pill">
-                {issue.analysis.provider === "openai" ? "OpenAI" : "AI"} suggestion · Review
+                {issue.analysis.provider === "openai" ? "OpenAI" : "AI"} suggestion Â· Review
                 required
               </span>
               <p>{issue.analysis.description}</p>
               <p className="fine">
-                Suggested category: {issue.analysis.category} · Severity: {issue.analysis.severity}
+                Suggested category: {issue.analysis.category} Â· Severity: {issue.analysis.severity}
               </p>
               {!issue.analysis.relevant ? (
                 <p className="banner">

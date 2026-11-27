@@ -13,7 +13,9 @@ export async function processNextJob(db: Database) {
       sql`UPDATE image_jobs SET status='failed',error='Worker lease expired after the final attempt.' WHERE status='processing' AND locked_at<now()-interval '2 minutes' AND attempts>=3 RETURNING issue_id`,
     );
     for (const row of stale)
-      await tx.execute(sql`UPDATE issues SET analysis_status='failed' WHERE id=${row.issue_id}`);
+      await tx.execute(
+        sql`UPDATE issues SET analysis_status='failed',publication_status=CASE WHEN publication_status='pending' THEN 'review' ELSE publication_status END WHERE id=${row.issue_id}`,
+      );
   });
   // One atomic claim; stale leases recover after a crashed worker.
   const [job] = await query<{ id: number; issue_id: number; attempts: number }>(
@@ -26,30 +28,63 @@ export async function processNextJob(db: Database) {
   );
   if (!job) return false;
   try {
-    const [image] = await query<{ key: string; mime: string; provider: string }>(
+    const [image] = await query<{
+      key: string;
+      mime: string;
+      provider: string;
+      title: string;
+      summary: string;
+      category: string;
+      address: string;
+      neighbourhood: string;
+    }>(
       db,
-      sql`SELECT m.* FROM media m JOIN issues i ON i.photo_url=m.key WHERE i.id=${job.issue_id}`,
+      sql`SELECT m.*,i.title,i.summary,i.category,i.address,i.neighbourhood FROM media m JOIN issues i ON i.photo_url=m.key WHERE i.id=${job.issue_id}`,
     );
     if (!image) throw new Error("Image metadata is missing.");
     const result = await analyseImage(
       await getImage(image.key, image.provider),
       image.mime,
       settings.ai,
+      {
+        title: image.title,
+        summary: image.summary,
+        category: image.category,
+        address: image.address,
+        neighbourhood: image.neighbourhood,
+      },
     );
     await db.transaction(async (tx) => {
+      const claim = await query(
+        tx,
+        sql`UPDATE image_jobs SET status='completed',error=NULL WHERE id=${job.id} AND status='processing' AND attempts=${job.attempts} RETURNING id`,
+      );
+      if (!claim.length) return;
+      const publication = result.relevant && !result.containsPersonalData ? "published" : "review";
+      const changed = await query(
+        tx,
+        sql`UPDATE issues SET publication_status=${publication} WHERE id=${job.issue_id} AND publication_status='pending' RETURNING id`,
+      );
       await tx.execute(
         sql`UPDATE issues SET analysis=${JSON.stringify({ ...result, provider: "openai", model: settings.ai.model, settingsRevision: revision, analysedAt: new Date().toISOString() })}::jsonb,analysis_status='completed' WHERE id=${job.issue_id}`,
       );
-      await tx.execute(sql`UPDATE image_jobs SET status='completed',error=NULL WHERE id=${job.id}`);
+      if (changed.length)
+        await tx.execute(
+          sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${job.issue_id},${publication === "published" ? "Published" : "Needs review"},${publication === "published" ? "Photo and description passed the automated relevance check. This does not verify the location or physical outcome." : "The automated check could not approve publication. An administrator can review this submission."},now())`,
+        );
     });
   } catch {
     const failed = job.attempts >= 3;
-    await db.execute(
-      sql`UPDATE image_jobs SET status=${failed ? "failed" : "queued"},error='Analysis failed. Check provider configuration or retry later.',available_at=now()+interval '30 seconds' WHERE id=${job.id}`,
-    );
-    await db.execute(
-      sql`UPDATE issues SET analysis_status=${failed ? "failed" : "queued"} WHERE id=${job.issue_id}`,
-    );
+    await db.transaction(async (tx) => {
+      const claim = await query(
+        tx,
+        sql`UPDATE image_jobs SET status=${failed ? "failed" : "queued"},error='Analysis failed. Check provider configuration or retry later.',available_at=now()+interval '30 seconds' WHERE id=${job.id} AND status='processing' AND attempts=${job.attempts} RETURNING id`,
+      );
+      if (claim.length)
+        await tx.execute(
+          sql`UPDATE issues SET analysis_status=${failed ? "failed" : "queued"},publication_status=CASE WHEN ${failed} AND publication_status='pending' THEN 'review' ELSE publication_status END WHERE id=${job.issue_id}`,
+        );
+    });
   }
   return true;
 }

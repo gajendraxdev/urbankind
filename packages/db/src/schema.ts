@@ -73,6 +73,7 @@ export const issues = pgTable(
     citySlug: text("city_slug").notNull().default("pune"),
     demo: boolean("demo").notNull().default(false),
     analysisStatus: text("analysis_status").notNull().default("not_requested"),
+    publicationStatus: text("publication_status").notNull().default("pending"),
     analysis: jsonb("analysis"),
     completionNote: text("completion_note"),
     completedBy: text("completed_by"),

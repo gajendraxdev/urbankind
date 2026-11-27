@@ -225,7 +225,7 @@ const issueFrom = sql`
 SELECT i.slug, i.title, i.summary, i.category, i.severity, i.status,
        i.neighbourhood, i.address, i.lat, i.lng,
        i.photo_url, i.after_photo_url, i.reporter_name, i.risk_note, i.created_at, i.city_slug, i.demo, i.analysis_status, i.analysis, i.completion_note,
-       i.base_confirms + COALESCE(c.confirms, 0) AS confirms,
+       i.publication_status, i.base_confirms + COALESCE(c.confirms, 0) AS confirms,
        o.slug AS org_slug, o.name AS org_name
 FROM issues i
 LEFT JOIN organisations o ON o.id = i.org_id
@@ -246,7 +246,7 @@ SELECT m.slug, m.title, m.summary, m.neighbourhood, m.address,
        c.campaigns
 FROM missions m
 JOIN organisations o ON o.id = m.org_id
-LEFT JOIN issues i ON i.id = m.issue_id
+LEFT JOIN issues i ON i.id = m.issue_id AND i.publication_status='published'
 LEFT JOIN LATERAL (
   SELECT COALESCE(jsonb_agg(jsonb_build_object('slug',slug,'title',title,'simulated',simulated)
     ORDER BY created_at DESC,id DESC),'[]'::jsonb) AS campaigns
@@ -288,6 +288,7 @@ export function issueFromRow(row: IssueRow) {
     city: String(row.city_slug),
     demo: row.demo === true,
     analysisStatus: String(row.analysis_status),
+    publicationStatus: String(row.publication_status),
     analysis: row.analysis ?? null,
     completionNote: row.completion_note ?? null,
   };
@@ -358,8 +359,12 @@ export function orgFromRow(row: IssueRow) {
   };
 }
 
-export async function listIssues(db: Database, where: SQL = sql``) {
-  const found = await query<IssueRow>(db, sql`${issueFrom} ${where}`);
+export async function listIssues(db: Database, where: SQL = sql``, includePrivate = false) {
+  // Filter before ordering/limits; private callers must enforce ownership/admin access.
+  const source = includePrivate
+    ? issueFrom
+    : sql`${issueFrom} INNER JOIN issues publication ON publication.id=i.id AND publication.publication_status='published'`;
+  const found = await query<IssueRow>(db, sql`${source} ${where}`);
   return found.map(issueFromRow);
 }
 

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "./marketing.css";
+@import "./causes.css";
+@import "./report-review.css";
 :root {
   --bg: #f5f7f2;
   --paper: #fff;

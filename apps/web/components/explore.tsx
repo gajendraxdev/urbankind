@@ -6,6 +6,7 @@ import type { Issue } from "@/lib/types";
 import { categories, categoryLabels } from "@urbankind/shared";
 import { useMemo, useState } from "react";
 import { CategoryIcon } from "./civic-icons";
+import { Select } from "./select";
 
 export function ExploreBoard({ issues }: { issues: Issue[] }) {
   const [category, setCategory] = useState("all");
@@ -57,6 +58,7 @@ export function ExploreBoard({ issues }: { issues: Issue[] }) {
             key={item}
             className="chip"
             data-on={state === item}
+            aria-pressed={state === item}
             type="button"
             onClick={() => setState(item)}
           >
@@ -64,29 +66,27 @@ export function ExploreBoard({ issues }: { issues: Issue[] }) {
           </button>
         ))}
       </div>
-      <div className="chips">
-        <button
-          className="chip"
-          data-on={category === "all"}
-          type="button"
-          onClick={() => setCategory("all")}
+      <label className="field" style={{ maxWidth: 360, margin: "16px 0" }}>
+        Report category
+        <Select
+          aria-label="Report category"
+          value={category}
+          onValueChange={setCategory}
+          renderOption={(value, label) => (
+            <span className="category-option">
+              {value !== "all" ? <CategoryIcon category={value} /> : null}
+              {label}
+            </span>
+          )}
         >
-          All
-        </button>
-        {categories.map((item) => (
-          <button
-            key={item}
-            className="chip"
-            data-on={category === item}
-            type="button"
-            onClick={() => setCategory(item)}
-            aria-pressed={category === item}
-          >
-            <CategoryIcon category={item} />
-            {categoryLabels[item]}
-          </button>
-        ))}
-      </div>
+          <option value="all">All categories</option>
+          {categories.map((item) => (
+            <option key={item} value={item}>
+              {categoryLabels[item]}
+            </option>
+          ))}
+        </Select>
+      </label>
       {!shown.length ? (
         <EmptyState
           title="A fresh view of your city."

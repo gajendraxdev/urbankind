@@ -40,17 +40,20 @@ export async function moderationWorkflows(app: FastifyInstance) {
   app.post("/admin/issues/:slug/moderate", async (request, reply) => {
     const user = requireAdmin(request),
       b = z
-        .object({ status: z.enum(["rejected", "reopened"]), note: z.string().min(10).max(2000) })
+        .object({
+          status: z.enum(["rejected", "reopened", "published"]),
+          note: z.string().min(10).max(2000),
+        })
         .parse(request.body),
       issueSlug = (request.params as { slug: string }).slug;
     await app.db.transaction(async (tx) => {
       const [issue] = await query<{ id: number }>(
         tx,
-        sql`UPDATE issues SET resolution_round=CASE WHEN ${b.status}='reopened' AND status<>'reopened' THEN resolution_round+1 ELSE resolution_round END,status=${b.status} WHERE slug=${issueSlug} RETURNING id`,
+        sql`UPDATE issues SET publication_status=${b.status === "rejected" ? "rejected" : "published"},resolution_round=CASE WHEN ${b.status}='reopened' AND status<>'reopened' THEN resolution_round+1 ELSE resolution_round END,status=CASE WHEN ${b.status}='published' THEN CASE WHEN status='rejected' THEN 'reported' ELSE status END ELSE ${b.status} END WHERE slug=${issueSlug} RETURNING id`,
       );
       if (!issue) throw notFound("Report not found.");
       await tx.execute(
-        sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${issue.id},${b.status === "reopened" ? "Reopened" : "Moderated"},${b.note},now())`,
+        sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${issue.id},${b.status === "published" ? "Published after review" : b.status === "reopened" ? "Reopened" : "Not published"},${b.note},now())`,
       );
       await tx.execute(
         sql`INSERT INTO audit_logs(actor_id,action,target,detail) VALUES(${user.id},'issue.moderate',${issueSlug},${b.note})`,

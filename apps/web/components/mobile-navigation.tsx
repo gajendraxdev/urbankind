@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePlatform } from "./provider";
 import { Icon, type IconName } from "./icons";
+import { SignOut } from "./sign-out";
 
 export function MobileNavigation({
   items,
@@ -87,6 +88,7 @@ export function MobileNavigation({
                 </Link>
               ) : null}
             </nav>
+            {user ? <SignOut /> : null}
           </dialog>,
           document.body,
         )}

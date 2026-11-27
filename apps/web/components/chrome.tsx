@@ -8,6 +8,7 @@ import { Brand } from "./ui";
 import { MobileNavigation } from "./mobile-navigation";
 import { mainNavigation as navigation, mobileTabs } from "@/lib/iconography";
 import { LegalLinks } from "./legal-links";
+import { SignOut } from "./sign-out";
 export function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname(),
     { user, location } = usePlatform(),
@@ -69,6 +70,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
             </span>
             <Icon name="chevron" />
           </Link>
+          {user ? <SignOut className="rail-sign-out" /> : null}
         </div>
       </aside>
       <div className="app-body">
@@ -79,6 +81,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
             </div>
             <BrowsingLocation />
             <div className="top-actions">
+              {user ? <SignOut className="btn-quiet top-log-out" /> : null}
               <MobileNavigation items={navigation} />
               {user ? (
                 <Link href="/notifications" aria-label="Notifications" className="icon-button">

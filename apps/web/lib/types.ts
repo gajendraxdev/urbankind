@@ -4,6 +4,7 @@ export type Issue = {
   city: string;
   demo: boolean;
   analysisStatus: string;
+  publicationStatus: "pending" | "review" | "published" | "rejected";
   analysis: {
     provider?: string;
     model?: string;

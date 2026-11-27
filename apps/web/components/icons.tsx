@@ -42,11 +42,17 @@ import {
   Wind,
   X,
   Construction,
+  GraduationCap,
+  HeartPulse,
+  PawPrint,
   type LucideIcon,
 } from "lucide-react";
 
 // Explicit imports keep the same small, reviewed icon set on every screen.
 const icons = {
+  education: GraduationCap,
+  health: HeartPulse,
+  animals: PawPrint,
   menu: Menu,
   home: House,
   explore: Compass,

@@ -19,7 +19,7 @@ export async function ownedMedia(
 export function mediaReferences(key: string | SQL, publicOnly = false) {
   const legacyPath = typeof key === "string" ? `/uploads/${key}` : sql`('/uploads/' || ${key})`;
   return sql`(
-    EXISTS(SELECT 1 FROM issues WHERE photo_url IN (${key},${legacyPath}) OR after_photo_url IN (${key},${legacyPath}))
+    EXISTS(SELECT 1 FROM issues WHERE (photo_url IN (${key},${legacyPath}) OR after_photo_url IN (${key},${legacyPath})) ${publicOnly ? sql`AND publication_status='published'` : sql``})
     OR EXISTS(SELECT 1 FROM missions WHERE photo_url IN (${key},${legacyPath}))
     OR EXISTS(SELECT 1 FROM organisations WHERE cover_url IN (${key},${legacyPath}) OR logo_url=${key})
     OR EXISTS(SELECT 1 FROM posts WHERE photo_url IN (${key},${legacyPath}))
@@ -27,12 +27,18 @@ export function mediaReferences(key: string | SQL, publicOnly = false) {
   )`;
 }
 
-export async function readableMedia(db: Pick<Database, "execute">, key: string, viewerId: string) {
+export async function readableMedia(
+  db: Pick<Database, "execute">,
+  key: string,
+  viewerId: string,
+  admin = false,
+) {
   const published = mediaReferences(key, true);
+  const reviewable = sql`${admin} AND EXISTS(SELECT 1 FROM issues WHERE photo_url IN (${key},${`/uploads/${key}`}) OR after_photo_url IN (${key},${`/uploads/${key}`}))`;
   const [image] = await query<{ mime: string; provider: string }>(
     db,
     sql`
-    SELECT mime,provider FROM media WHERE key=${key} AND NOT deleting AND (owner_id=${viewerId} OR ${published})
+    SELECT mime,provider FROM media WHERE key=${key} AND NOT deleting AND (owner_id=${viewerId} OR ${published} OR (${reviewable}))
   `,
   );
   if (image) return image;
@@ -41,7 +47,7 @@ export async function readableMedia(db: Pick<Database, "execute">, key: string, 
   const [legacy] = await query(
     db,
     sql`
-    SELECT 1 WHERE NOT EXISTS(SELECT 1 FROM media WHERE key=${key}) AND ${published}
+    SELECT 1 WHERE NOT EXISTS(SELECT 1 FROM media WHERE key=${key}) AND (${published} OR (${reviewable}))
   `,
   );
   return legacy ? { mime: "image/jpeg", provider: "local" } : null;

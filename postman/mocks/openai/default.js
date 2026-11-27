@@ -11,5 +11,8 @@ http.createServer((req, res) => {
   if (path.includes("refusal")) return send(200, {status:"completed", output:[{type:"message",content:[{type:"refusal",refusal:"Unable to analyse"}]}]});
   if (path.includes("incomplete")) return send(200, {status:"incomplete",output:[]});
   const value = path.includes("invalid-output") ? {category:"invented"} : {relevant:true,category:"waste",severity:"medium",title:"Waste beside a public path",description:"Bags of waste are visible beside a public path.",safetyNote:"Avoid hazardous materials.",containsPersonalData:false};
+  if (path.includes("require-context") && !body.input[0].content.some(c => c.type === "input_text" && c.text.includes('"title":"Litter beside the community park"') && c.text.includes('"summary":') && c.text.includes('"address":'))) return send(400, {error:"Report context missing"});
+  if (path.includes("irrelevant")) { value.relevant = false; value.description = "A scenic photo does not show the reported civic problem."; }
+  if (path.includes("personal-data")) value.containsPersonalData = true;
   send(200, {status:"completed",output:[{type:"message",content:[{type:"output_text",text:JSON.stringify(value)}]}]});
 }).listen(process.env.PORT || 9084);

@@ -40,12 +40,16 @@ export async function missionsWorkflows(app: FastifyInstance) {
       const photo = await ownedMedia({ db: tx }, user.id, b.photo);
       let issueId: number | null = null;
       if (b.issue) {
-        const [issue] = await query<{ id: number; org_id: number; status: string }>(
-          tx,
-          sql`SELECT * FROM issues WHERE slug=${b.issue} FOR UPDATE`,
-        );
+        const [issue] = await query<{
+          id: number;
+          org_id: number;
+          status: string;
+          publication_status: string;
+        }>(tx, sql`SELECT * FROM issues WHERE slug=${b.issue} FOR UPDATE`);
         if (!issue || Number(issue.org_id) !== Number(org.id))
           throw badRequest("Adopt this issue before creating its mission.");
+        if (issue.publication_status !== "published")
+          throw conflict("This report is not published.");
         if (!["action_planned", "in_progress", "reopened"].includes(issue.status))
           throw conflict("This issue is not open for a new mission.");
         issueId = issue.id;

@@ -21,9 +21,10 @@ const sections: LegalSection[] = [
           contributions, protect the service and record progress.
         </p>
         <p>
-          Your login email is not part of your public profile. Reports and their submitted photos
-          and locations are public. Optional personal profiles start private; you choose whether to
-          publish them.
+          Your login email is not part of your public profile. Reports, photos and locations become
+          public after publication checks or admin approval. Pending submissions are visible only to
+          their reporter and authorised administrators. Optional personal profiles start private;
+          you choose whether to publish them.
         </p>
       </>
     ),
@@ -66,7 +67,7 @@ const sections: LegalSection[] = [
     content: (
       <>
         <p>
-          Submitted reports include public evidence, their precise location, description, status and
+          Published reports include public evidence, their precise location, description, status and
           the reporter display name. Public missions, organisation profiles, updates and
           contribution requests are visible to visitors. Avoid including home addresses, personal
           contact details, faces or vehicle plates unless appropriate and you have permission.
@@ -96,11 +97,13 @@ const sections: LegalSection[] = [
           Cloudflare R2 or compatible storage keep application data and photos.
         </p>
         <p>
-          When image analysis is enabled, a processed report photo is sent to the OpenAI API for
-          suggestions. The request asks OpenAI not to store the response, but this does not itself
-          guarantee that all provider-side retention is disabled. Provider terms and processing
-          settings also apply. AI is assistive and does not certify accuracy or automatically redact
-          faces and plates.
+          When image analysis is enabled, a processed report photo and the submitted title,
+          description, category, address and neighbourhood are sent to the OpenAI API for a
+          relevance and consistency check. Results help decide whether to publish or request admin
+          review; they cannot verify where a photo was taken. The request asks OpenAI not to store
+          the response, but this does not itself guarantee that all provider-side retention is
+          disabled. Provider terms and processing settings also apply. AI is assistive and does not
+          certify accuracy or automatically redact faces and plates.
         </p>
         <p>
           Maps, external fonts and linked community services can receive browser connection details.

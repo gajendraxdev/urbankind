@@ -51,7 +51,7 @@ Reference: [Nodemailer SMTP transport](https://nodemailer.com/smtp).
 ```json
 [
   {
-    "AllowedOrigins": ["http://localhost:3000"],
+    "AllowedOrigins": ["http://localhost:3000", "https://urbankind.thesudoer.com"],
     "AllowedMethods": ["PUT", "GET", "HEAD"],
     "AllowedHeaders": ["Content-Type"],
     "ExposeHeaders": ["ETag"],
@@ -63,6 +63,8 @@ Reference: [Nodemailer SMTP transport](https://nodemailer.com/smtp).
 4. Add a bucket lifecycle rule deleting objects under `incoming/` after one day. A signed PUT can be replayed until it expires; the server deletes staging objects after completion and the worker cleans expired tickets, but the lifecycle catches late reuploads and cleanup outages. Keep the worker running even with AI disabled.
 5. Restart the API and worker. Under **Admin → Integrations**, enable direct uploads and choose bounded upload/download lifetimes (60–300 and 60–900 seconds respectively).
 6. Test upload, server completion and download with your real bucket/origin. The bucket must permit object read, write and delete for the server token. CORS permits browser access; it does not replace signature validation.
+
+If a browser PUT fails with a network/CORS error, check that the exact frontend origin is allowed, `PUT` is included, and `AllowedHeaders` explicitly includes `Content-Type`. An empty Allowed Headers field blocks the JPEG upload preflight. Save the policy and try a fresh upload rather than replaying an old signed URL. A valid bucket credential check does not prove browser CORS is configured, and a server-side upload simulation does not test the browser's CORS enforcement.
 
 The browser receives only a short-lived PUT for a random temporary key. Content type and length are signed; the browser supplies its native Content-Length automatically. Completion validates and normalizes bytes before returning a final owned key. Reports, organisation images and completion evidence all use this shared path. Image requests for referenced public evidence redirect to a short-lived signed GET. Unpublished R2 images require the uploading account. Do not use civic media endpoints for private identity documents.
 

@@ -136,6 +136,7 @@ export function Admin() {
                       Action
                       <Select aria-label="Moderation action" name="status">
                         <option value="rejected">Reject inappropriate report</option>
+                        <option value="published">Approve and publish after review</option>
                         <option value="reopened">Reopen for community review</option>
                       </Select>
                     </label>

@@ -8,7 +8,7 @@ import { api } from "@/lib/api";
 import { rupee, when } from "@/lib/format";
 import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { SignOut } from "@/components/sign-out";
 import { useEffect, useState } from "react";
 type Activity = {
   reports: Issue[];
@@ -17,8 +17,7 @@ type Activity = {
   organisations: Org[];
 };
 export function Account() {
-  const { user, cities, loading, refresh } = usePlatform(),
-    router = useRouter(),
+  const { user, cities, loading } = usePlatform(),
     [data, setData] = useState<Activity | null>(null),
     [error, setError] = useState("");
   useEffect(() => {
@@ -45,19 +44,7 @@ export function Account() {
         eyebrow="YOUR PERSONAL IMPACT"
         title="Good to have you here."
         description="Every report, every hour and every small act of care adds to your community."
-        action={
-          <button
-            className="btn-quiet"
-            onClick={async () => {
-              await api("/auth/sign-out", { method: "POST" });
-              await refresh();
-              router.push("/");
-              router.refresh();
-            }}
-          >
-            Sign out
-          </button>
-        }
+        action={<SignOut />}
       />
       <div className="profile-hero">
         {user.profile.avatarUrl ? (

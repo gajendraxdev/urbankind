@@ -37,6 +37,13 @@ assumptions:
     verification: Pending deployment acceptance of provider authentication, SMTP TLS/delivery, R2 CORS and model behaviour.
     source: docs/INTEGRATIONS.md; docs/TESTING.md
     updated_at: "2026-11-26"
+  - id: report-publication-checks
+    status: supported
+    claim: The application withholds irrelevant or personal-data flagged reports and keeps failed checks private under controlled provider responses.
+    reason: The real worker calls the local Responses mock with report text and image data; publication, detail access and photo access are asserted afterward. Late worker results preserve an admin rejection.
+    verification: On 2026-11-27 the full local check recorded 34 provider requests and all application tests passed, including matching, irrelevant, personal-data and 503 scenarios. The context scenario rejects missing report fields. Live model classification accuracy and factual photo location are not established.
+    source: apps/api/test/report-publication.test.ts; apps/api/src/services/image-queue.ts; postman/mocks/openai/default.js
+    updated_at: "2026-11-27"
 fingerprints:
   - id: local-implementation
     date: "2026-11-26"

@@ -139,6 +139,16 @@ test("multi-city civic lifecycle and permission boundaries", { timeout: 90000 },
         },
         payload: Buffer.concat(chunks),
       });
+      if (response.statusCode == 201) {
+        const slug = response.json().data.issue.slug;
+        const approved = await call(
+          "POST",
+          `/admin/issues/${slug}/moderate`,
+          { status: "published", note: "Synthetic civic evidence reviewed for lifecycle testing." },
+          admin,
+        );
+        assert.equal(approved.status, 200, JSON.stringify(approved));
+      }
       return { status: response.statusCode, ...response.json() };
     }
     let issueSlug = "",
@@ -654,6 +664,19 @@ test("multi-city civic lifecycle and permission boundaries", { timeout: 90000 },
           remoteAddress: ip,
           payload: code === undefined ? { email } : { email, code },
         });
+        if (response.statusCode == 201) {
+          const slug = response.json().data.issue.slug;
+          const approved = await call(
+            "POST",
+            `/admin/issues/${slug}/moderate`,
+            {
+              status: "published",
+              note: "Synthetic civic evidence reviewed for lifecycle testing.",
+            },
+            admin,
+          );
+          assert.equal(approved.status, 200, JSON.stringify(approved));
+        }
         return { status: response.statusCode, ...response.json() };
       }
       const email = "lockout@example.test",

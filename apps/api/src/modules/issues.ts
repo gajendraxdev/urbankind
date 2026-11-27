@@ -22,8 +22,10 @@ export async function issuesWorkflows(app: FastifyInstance) {
         city_slug: string;
         category: string;
         status: string;
+        publication_status: string;
       }>(tx, sql`SELECT * FROM issues WHERE slug=${issueSlug} FOR UPDATE`);
       if (!issue) throw notFound("Report not found.");
+      if (issue.publication_status !== "published") throw conflict("This report is not published.");
       if (issue.org_id) throw conflict("An organisation has already adopted this report.");
       if (!["reported", "community_verified", "under_review", "reopened"].includes(issue.status))
         throw conflict("This report cannot be adopted in its current state.");
@@ -57,6 +59,7 @@ export async function issuesWorkflows(app: FastifyInstance) {
         id: number;
         org_id: number;
         reporter_id: string;
+        publication_status: string;
         status: string;
       }>(
         tx,
@@ -64,6 +67,7 @@ export async function issuesWorkflows(app: FastifyInstance) {
       );
       if (!issue || Number(issue.org_id) !== Number(org.id))
         throw new AppError(403, "forbidden", "Your organisation does not manage this issue.");
+      if (issue.publication_status !== "published") throw conflict("This report is not published.");
       if (!["in_progress", "action_planned", "reopened"].includes(issue.status))
         throw conflict("This report is not ready for completion evidence.");
       await tx.execute(
@@ -88,6 +92,7 @@ export async function issuesWorkflows(app: FastifyInstance) {
         org_id: number | null;
         reporter_id: string | null;
         completed_by: string | null;
+        publication_status: string;
         resolution_round: number;
         status: string;
       }>(
@@ -95,6 +100,7 @@ export async function issuesWorkflows(app: FastifyInstance) {
         sql`SELECT * FROM issues WHERE slug=${(request.params as { slug: string }).slug} FOR UPDATE`,
       );
       if (!issue) throw notFound("Report not found.");
+      if (issue.publication_status !== "published") throw conflict("This report is not published.");
       if (issue.status !== "resolution_submitted")
         throw conflict("Completion evidence must be submitted before verification.");
       const members = await query(

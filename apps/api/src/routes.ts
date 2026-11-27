@@ -36,6 +36,7 @@ import { putImage, removeImage } from "./services/storage.ts";
 import { ownedMedia } from "./services/media-records.ts";
 import { joinMission } from "./services/mission-signups.ts";
 import { runtimeCommit } from "./services/runtime-release.ts";
+import { config } from "./config.ts";
 
 const slugSchema = z
   .string()
@@ -80,8 +81,8 @@ export async function registerRoutes(app: FastifyInstance) {
       app.db,
       sql`
       SELECT
-        (SELECT COUNT(*)::int FROM issues WHERE city_slug=${city.slug} AND NOT demo) AS issues,
-        (SELECT COUNT(*)::int FROM issues WHERE city_slug=${city.slug} AND NOT demo AND status = 'verified_resolved') AS resolved,
+        (SELECT COUNT(*)::int FROM issues WHERE city_slug=${city.slug} AND NOT demo AND publication_status='published') AS issues,
+        (SELECT COUNT(*)::int FROM issues WHERE city_slug=${city.slug} AND NOT demo AND publication_status='published' AND status = 'verified_resolved') AS resolved,
         (SELECT COUNT(*)::int FROM mission_signups s JOIN missions m ON m.id=s.mission_id WHERE m.city_slug=${city.slug} AND NOT m.demo) AS volunteers,
         (SELECT COUNT(*)::int FROM organisations WHERE city_slug=${city.slug} AND NOT demo AND verified) AS organisations
     `,
@@ -187,7 +188,12 @@ export async function registerRoutes(app: FastifyInstance) {
 
   app.get("/issues/:slug", async (request, reply) => {
     const slug = requireSlug((request.params as { slug: string }).slug, "Unknown report.");
-    const found = await listIssues(app.db, sql`WHERE i.slug = ${slug}`);
+    const isAdmin = !!request.viewer && config.admins.includes(request.viewer.email);
+    const found = await listIssues(
+      app.db,
+      sql`WHERE i.slug = ${slug} AND (i.publication_status='published' OR i.reporter_id=${request.viewer?.id ?? ""} OR ${isAdmin})`,
+      true,
+    );
     const issue = found[0];
     if (!issue) throw notFound("This report could not be found.");
     const events = await query<Record<string, unknown>>(
@@ -298,10 +304,10 @@ export async function registerRoutes(app: FastifyInstance) {
           sql`
       INSERT INTO issues (
         slug, title, summary, category, severity, status, neighbourhood, address,
-        lat, lng, photo_url, reporter_name, reporter_id, base_confirms, risk_note, city_slug, analysis_status
+        lat, lng, photo_url, reporter_name, reporter_id, base_confirms, risk_note, city_slug, analysis_status, publication_status
       ) VALUES (
         ${nextSlug}, ${title}, ${summary}, ${category}, ${severity}, 'reported', ${neighbourhood}, ${address},
-        ${lat}, ${lng}, ${key}, ${name}, ${user.id}, 0, ${riskFor(category)}, ${city.slug}, ${analyse ? "queued" : "not_configured"}
+        ${lat}, ${lng}, ${key}, ${name}, ${user.id}, 0, ${riskFor(category)}, ${city.slug}, ${analyse ? "queued" : "not_configured"}, ${analyse ? "pending" : "review"}
       )
       RETURNING id, slug
     `,
@@ -313,7 +319,7 @@ export async function registerRoutes(app: FastifyInstance) {
         await tx.execute(sql`UPDATE media SET retained=true WHERE key=${key}`);
         if (analyse) await tx.execute(sql`INSERT INTO image_jobs(issue_id) VALUES(${rows[0].id})`);
         await tx.execute(
-          sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${rows[0].id},'Reported','Report submitted by a community member.',now())`,
+          sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${rows[0].id},'Submitted for review','Private submission received; publication checks are pending.',now())`,
         );
         return rows;
       });
@@ -331,7 +337,7 @@ export async function registerRoutes(app: FastifyInstance) {
     }
     const row = inserted[0];
     if (!row) throw new AppError(500, "internal", "The report was not saved.");
-    const issue = (await listIssues(app.db, sql`WHERE i.slug = ${row.slug}`))[0];
+    const issue = (await listIssues(app.db, sql`WHERE i.slug = ${row.slug}`, true))[0];
     const nearby = await nearbyIssues(app.db, { lat, lng, category, exceptSlug: row.slug });
     return reply.data({ issue, nearby }, 201);
   });
@@ -344,14 +350,16 @@ export async function registerRoutes(app: FastifyInstance) {
       base_confirms: number;
       status: string;
       reporter_id: string | null;
+      publication_status: string;
     }>(
       app.db,
       sql`
-      SELECT id, base_confirms, status, reporter_id FROM issues WHERE slug = ${body.slug}
+      SELECT id, base_confirms, status, reporter_id, publication_status FROM issues WHERE slug = ${body.slug}
     `,
     );
     const issue = found[0];
     if (!issue) throw notFound("This report could not be found.");
+    if (issue.publication_status !== "published") throw conflict("This report is not published.");
     if (issue.reporter_id === user.id)
       throw conflict(
         "Your report already records your observation. Other neighbours can confirm it.",

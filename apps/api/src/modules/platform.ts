@@ -27,6 +27,7 @@ export async function platformRoutes(app: FastifyInstance) {
     const reports = await listIssues(
       app.db,
       sql`WHERE i.reporter_id=${user.id} ORDER BY i.created_at DESC LIMIT 100`,
+      true,
     );
     const missions = await listMissions(
       app.db,
@@ -73,7 +74,11 @@ export async function platformRoutes(app: FastifyInstance) {
         app.db,
         sql`SELECT slug,name,city,verification_status,registration_number,website,verification_note,review_revision FROM organisations WHERE NOT demo ORDER BY created_at DESC LIMIT 100`,
       ),
-      issues: await listIssues(app.db, sql`WHERE NOT i.demo ORDER BY i.created_at DESC LIMIT 50`),
+      issues: await listIssues(
+        app.db,
+        sql`WHERE NOT i.demo ORDER BY (i.publication_status IN ('pending','review')) DESC,i.created_at DESC LIMIT 100`,
+        true,
+      ),
       audit: await query(
         app.db,
         sql`SELECT action,target,detail,created_at FROM audit_logs ORDER BY created_at DESC LIMIT 40`,

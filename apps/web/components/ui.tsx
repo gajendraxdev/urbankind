@@ -35,7 +35,15 @@ export function IssueCard({ issue }: { issue: Issue }) {
         <h3>{issue.title}</h3>
         <span className="pills">
           {issue.demo ? <span className="demo-label">Demo report</span> : null}
-          <Pill status={issue.status}>{issue.statusLabel}</Pill>
+          <Pill status={issue.status}>
+            {issue.publicationStatus === "published"
+              ? issue.statusLabel
+              : issue.publicationStatus === "pending"
+                ? "Checking report"
+                : issue.publicationStatus === "rejected"
+                  ? "Not accepted"
+                  : "Awaiting review"}
+          </Pill>
           <span className="pill" data-severity={issue.severity}>
             {issue.severity[0]?.toUpperCase()}
             {issue.severity.slice(1)}

@@ -21,6 +21,7 @@ import {
 import { integrationSettings } from "../services/integration-settings.ts";
 import { requireViewer } from "./access.ts";
 import { readableMedia } from "../services/media-records.ts";
+import { config } from "../config.ts";
 export async function mediaRoutes(app: FastifyInstance) {
   app.get("/media/options", async (_request, reply) => {
     const { settings } = await integrationSettings(app.db);
@@ -138,7 +139,12 @@ export async function mediaRoutes(app: FastifyInstance) {
   });
   async function serveImage(request: FastifyRequest, reply: FastifyReply) {
     const key = (request.params as { "*": string })["*"];
-    const image = await readableMedia(app.db, key, request.viewer?.id ?? "");
+    const image = await readableMedia(
+      app.db,
+      key,
+      request.viewer?.id ?? "",
+      !!request.viewer && config.admins.includes(request.viewer.email),
+    );
     if (!image) throw notFound("That image is unavailable.");
     if (image.provider === "r2" || image.provider === "s3") {
       const { settings } = await integrationSettings(app.db);

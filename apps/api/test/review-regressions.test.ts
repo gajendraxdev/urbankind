@@ -91,6 +91,20 @@ test("review regression boundaries", { timeout: 90000 }, async (t) => {
     );
     assert.equal(created.status, 201, created.response.body);
     const issueSlug = created.body.data.issue.slug;
+    assert.equal(
+      (
+        await call(
+          "POST",
+          `/admin/issues/${issueSlug}/moderate`,
+          {
+            status: "published",
+            note: "Synthetic evidence manually reviewed for regression testing.",
+          },
+          admin,
+        )
+      ).status,
+      200,
+    );
     const detail = await call("GET", `/issues/${issueSlug}`);
     assert.equal(detail.body.data.issue.category, "noise");
     assert.equal(detail.body.data.issue.categoryLabel, "Noise");
@@ -207,6 +221,20 @@ test("review regression boundaries", { timeout: 90000 }, async (t) => {
       );
       assert.equal(issue.status, 201, issue.response.body);
       const issueSlug = issue.body.data.issue.slug;
+      assert.equal(
+        (
+          await call(
+            "POST",
+            `/admin/issues/${issueSlug}/moderate`,
+            {
+              status: "published",
+              note: "Synthetic evidence manually reviewed for regression testing.",
+            },
+            admin,
+          )
+        ).status,
+        200,
+      );
       await call("POST", `/issues/${issueSlug}/adopt`, { organisation: slug }, owner);
       const after = await uploadImage(owner);
       const complete = () =>
