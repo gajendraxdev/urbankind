@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./icons";
+import { PhotoCredit } from "./photo-credit";
 
 export function EvidencePhoto({ src, alt }: { src: string; alt: string }) {
   const [open, setOpen] = useState(false);
@@ -37,6 +38,7 @@ export function EvidencePhoto({ src, alt }: { src: string; alt: string }) {
           View full photo
         </span>
       </button>
+      <PhotoCredit src={src} />
       {open
         ? createPortal(
             <dialog
@@ -63,6 +65,7 @@ export function EvidencePhoto({ src, alt }: { src: string; alt: string }) {
                 </button>
               </header>
               <img src={src} alt={alt} />
+              <PhotoCredit src={src} />
             </dialog>,
             document.body,
           )
