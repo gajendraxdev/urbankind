@@ -9,7 +9,7 @@ import {
   verify,
 } from "node:crypto";
 import { z } from "zod";
-import { postSignInDestination } from "@urbankind/shared";
+import { postSignInDestination, authPageHref } from "@urbankind/shared";
 import { config, safeNext, unavailable } from "../config.ts";
 import { query } from "../domain.ts";
 import { AppError, badRequest, unauthorized } from "../errors.ts";
@@ -152,11 +152,13 @@ export async function authRoutes(app: FastifyInstance) {
     return reply.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
   });
   app.get("/auth/google/callback", async (request, reply) => {
+    let returnTo = "";
     try {
-      const q = z.object({ code: z.string(), state: z.string() }).parse(request.query);
       const saved = z
         .object({ state: z.string(), nonce: z.string(), verifier: z.string(), next: z.string() })
         .parse(JSON.parse(request.cookies.uk_oauth ?? "{}"));
+      returnTo = saved.next;
+      const q = z.object({ code: z.string(), state: z.string() }).parse(request.query);
       reply.clearCookie("uk_oauth", cookieOptions());
       if (q.state !== saved.state) throw unauthorized("Invalid sign-in state.");
       const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
@@ -212,7 +214,10 @@ export async function authRoutes(app: FastifyInstance) {
       return reply.redirect(`${config.webOrigin}${postSignInDestination(user, saved.next)}`);
     } catch {
       reply.clearCookie("uk_oauth", cookieOptions());
-      return reply.redirect(`${config.webOrigin}/login?error=google`);
+      const login = authPageHref("/login", returnTo);
+      return reply.redirect(
+        `${config.webOrigin}${login}${login.includes("?") ? "&" : "?"}error=google`,
+      );
     }
   });
 }

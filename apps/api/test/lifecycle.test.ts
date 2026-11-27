@@ -161,6 +161,20 @@ test("multi-city civic lifecycle and permission boundaries", { timeout: 90000 },
         assert.equal(safeNext("/\\evil.example"), "/city");
         assert.equal(safeNext("/report"), "/report");
         assert.equal(safeNext("/\t/evil.example"), "/city");
+        for (const next of ["/report", "//evil.example"]) {
+          const callback = await service.inject({
+            method: "GET",
+            url: "/auth/google/callback?error=access_denied",
+            headers: {
+              cookie: `uk_oauth=${encodeURIComponent(JSON.stringify({ state: "cancelled", nonce: "test", verifier: "test", next }))}`,
+            },
+          });
+          assert.equal(callback.statusCode, 302);
+          const destination = new URL(callback.headers.location!);
+          assert.equal(destination.pathname, "/login");
+          assert.equal(destination.searchParams.get("next"), next === "/report" ? "/report" : null);
+          assert.equal(destination.searchParams.get("error"), "google");
+        }
         const { postSignInDestination } = await import("@urbankind/shared");
         assert.equal(
           postSignInDestination({ admin: true, onboarded: false }, "//evil.example"),

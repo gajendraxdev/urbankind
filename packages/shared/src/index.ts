@@ -1,7 +1,12 @@
 import { z } from "zod";
 export { starterCities, validCoordinates, type City } from "./cities.ts";
 export { integrationSettingsSchema, type IntegrationSettings } from "./integrations.ts";
-export { safeReturnPath, postSignInDestination } from "./auth.ts";
+export {
+  safeReturnPath,
+  postSignInDestination,
+  authPageHref,
+  postOnboardingDestination,
+} from "./auth.ts";
 export * from "./profiles.ts";
 export * from "./community.ts";
 

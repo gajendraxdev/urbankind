@@ -17,3 +17,14 @@ export function postSignInDestination(
     ? destination
     : `/onboarding?next=${encodeURIComponent(destination)}`;
 }
+
+export function authPageHref(page: "/login" | "/signup", next?: unknown) {
+  const destination = safeReturnPath(next, "");
+  return `${page}${destination ? `?next=${encodeURIComponent(destination)}` : ""}`;
+}
+
+export function postOnboardingDestination(role: string, next?: unknown) {
+  const destination = safeReturnPath(next);
+  // A saved action takes priority over the default welcome destination.
+  return destination === "/city" && role === "organisation" ? "/organisations/new" : destination;
+}

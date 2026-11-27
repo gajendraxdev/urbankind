@@ -3,14 +3,17 @@ import { Select } from "@/components/select";
 import { api } from "@/lib/api";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { usePlatform } from "./provider";
 import { Brand } from "./ui";
 import { LocationPicker } from "./location-picker";
 import type { LocationChoice } from "@/lib/location";
-import { safeReturnPath as safeNext } from "@urbankind/shared";
-import { LegalLinks } from "./legal-links";
+import {
+  safeReturnPath as safeNext,
+  authPageHref,
+  postOnboardingDestination,
+} from "@urbankind/shared";
 import { CausePicker } from "./cause-picker";
 export function AuthScreen({ signup = false }: { signup?: boolean }) {
   const router = useRouter(),
@@ -21,30 +24,80 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(""),
     [devCode, setDevCode] = useState("");
+  const [next, setNext] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [resendAt, setResendAt] = useState(0),
+    [seconds, setSeconds] = useState(0);
+  const pending = useRef(false);
   const [options, setOptions] = useState<{
     google: boolean;
     email: boolean;
     development: boolean;
   } | null>(null);
   useEffect(() => {
-    api<{ google: boolean; email: boolean; development: boolean }>("/auth/options")
-      .then(setOptions)
-      .catch(() =>
-        setMessage("Account services are currently unavailable. Please try again shortly."),
-      );
+    const params = new URLSearchParams(window.location.search);
+    setNext(safeNext(params.get("next"), ""));
+    if (params.get("error") === "google")
+      setMessage("Google sign-in could not finish. Try again or continue with email.");
   }, []);
+  useEffect(() => {
+    let alive = true;
+    api<{ google: boolean; email: boolean; development: boolean }>("/auth/options")
+      .then((value) => {
+        if (alive) setOptions(value);
+      })
+      .catch(() => {
+        if (alive)
+          setMessage("Account services are currently unavailable. Please try again shortly.");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [retry]);
+  useEffect(() => {
+    if (!sent) {
+      setSeconds(0);
+      return;
+    }
+    const tick = () => setSeconds(Math.max(0, Math.ceil((resendAt - Date.now()) / 1000)));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [resendAt, sent]);
+  async function requestCode() {
+    const result = await api<{ devCode?: string }>("/auth/request", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+    setDevCode(result.devCode ?? "");
+    setSent(true);
+    setCode("");
+    setResendAt(Date.now() + 60000);
+  }
+  async function resend() {
+    if (pending.current || seconds) return;
+    pending.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      await requestCode();
+      setMessage("");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not send a new code.");
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (pending.current) return;
+    pending.current = true;
     setBusy(true);
     setMessage("");
     try {
       if (!sent) {
-        const result = await api<{ devCode?: string }>("/auth/request", {
-          method: "POST",
-          body: JSON.stringify({ email }),
-        });
-        setDevCode(result.devCode ?? "");
-        setSent(true);
+        await requestCode();
       } else {
         const next = new URLSearchParams(window.location.search).get("next") ?? undefined;
         const result = await api<{ redirectTo: string }>("/auth/verify", {
@@ -58,6 +111,7 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Please try again.");
     } finally {
+      pending.current = false;
       setBusy(false);
     }
   }
@@ -105,7 +159,7 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
             <>
               <button
                 className="google-button"
-                disabled={!options?.google}
+                disabled={busy || !options?.google}
                 onClick={() => {
                   const next = safeNext(
                     new URLSearchParams(window.location.search).get("next"),
@@ -122,36 +176,38 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
             </>
           ) : null}
           <form onSubmit={submit}>
-            <label className="field">
-              {sent ? "Verification code" : "Email address"}
-              {sent ? (
-                <input
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  pattern="[0-9]{6}"
-                  required
-                  placeholder="000000"
-                  className="code-input"
-                />
-              ) : (
-                <input
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                />
-              )}
-            </label>
-            <button
-              className="btn full"
-              disabled={busy || !options || (!options.email && !options.development)}
-            >
-              {busy ? "Just a moment…" : sent ? "Verify & continue" : "Continue with email"}
-            </button>
+            <fieldset disabled={busy} style={{ display: "contents" }}>
+              <label className="field">
+                {sent ? "Verification code" : "Email address"}
+                {sent ? (
+                  <input
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    required
+                    placeholder="000000"
+                    className="code-input"
+                  />
+                ) : (
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                  />
+                )}
+              </label>
+              <button
+                className="btn full"
+                disabled={busy || !options || (!options.email && !options.development)}
+              >
+                {busy ? "Just a moment…" : sent ? "Verify & continue" : "Continue with email"}
+              </button>
+            </fieldset>
           </form>
           {devCode ? (
             <p className="banner">
@@ -159,17 +215,40 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
             </p>
           ) : null}
           {sent ? (
+            <div className="auth-recovery">
+              <button
+                className="text-link"
+                type="button"
+                disabled={busy || seconds > 0}
+                onClick={() => void resend()}
+              >
+                {seconds ? `Resend code in ${seconds}s` : "Send a new code"}
+              </button>
+              <button
+                className="text-link"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setSent(false);
+                  setCode("");
+                  setDevCode("");
+                  setMessage("");
+                }}
+              >
+                Use a different email
+              </button>
+            </div>
+          ) : null}
+          {!options && message ? (
             <button
-              className="text-link"
               type="button"
-              disabled={busy}
+              className="btn-quiet"
               onClick={() => {
-                setSent(false);
-                setCode("");
-                setDevCode("");
+                setMessage("");
+                setRetry((value) => value + 1);
               }}
             >
-              Use a different email or request a new code
+              Retry account connection
             </button>
           ) : null}
           {message ? (
@@ -179,7 +258,7 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
           ) : null}
           <p className="auth-switch">
             {signup ? "Already part of the community?" : "New around here?"}{" "}
-            <Link href={signup ? "/login" : "/signup"}>
+            <Link href={authPageHref(signup ? "/login" : "/signup", next)}>
               {signup ? "Sign in" : "Create an account"}
             </Link>
           </p>
@@ -192,7 +271,6 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
             <Link href="/privacy">Privacy notice</Link> to understand how your information is
             handled.
           </p>
-          <LegalLinks />
         </div>
       </section>
     </main>
@@ -218,8 +296,12 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
       if (home) selectLocation(home);
       await refresh();
       if (onboarding) {
-        const next = safeNext(new URLSearchParams(window.location.search).get("next"));
-        router.push(body.role === "organisation" ? "/organisations/new" : next);
+        router.push(
+          postOnboardingDestination(
+            String(body.role),
+            new URLSearchParams(window.location.search).get("next"),
+          ),
+        );
       } else setMessage("Your profile is up to date.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not save your profile.");
