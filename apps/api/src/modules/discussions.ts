@@ -26,7 +26,7 @@ import {
 
 const commentParams = discussionParamsSchema.extend({ id: positiveId });
 const revisionBody = z.object({ expectedRevision: z.number().int().positive() }).strict();
-const commentSelect = sql`SELECT c.*,p.display_name,CASE WHEN p.visibility='public' THEN p.public_id::text ELSE NULL END AS public_id,(SELECT count(*)::int FROM discussion_comments r WHERE r.parent_id=c.id) AS reply_count FROM discussion_comments c JOIN profiles p ON p.user_id=c.author_id`;
+const commentSelect = sql`SELECT c.*,p.display_name,p.avatar_key,p.visibility,CASE WHEN p.visibility='public' THEN p.public_id::text ELSE NULL END AS public_id,(SELECT count(*)::int FROM discussion_comments r WHERE r.parent_id=c.id) AS reply_count FROM discussion_comments c JOIN profiles p ON p.user_id=c.author_id`;
 
 export async function discussionRoutes(app: FastifyInstance) {
   app.get("/discussions/:kind/:ref", async (request, reply) => {
@@ -59,7 +59,7 @@ export async function discussionRoutes(app: FastifyInstance) {
       const children = ids.length
         ? await query<CommentRow>(
             tx,
-            sql`SELECT * FROM (SELECT c.*,p.display_name,CASE WHEN p.visibility='public' THEN p.public_id::text ELSE NULL END AS public_id,row_number() OVER(PARTITION BY c.parent_id ORDER BY c.id) AS reply_rank FROM discussion_comments c JOIN profiles p ON p.user_id=c.author_id WHERE c.parent_id IN (${sql.join(
+            sql`SELECT * FROM (SELECT c.*,p.display_name,p.avatar_key,p.visibility,CASE WHEN p.visibility='public' THEN p.public_id::text ELSE NULL END AS public_id,row_number() OVER(PARTITION BY c.parent_id ORDER BY c.id) AS reply_rank FROM discussion_comments c JOIN profiles p ON p.user_id=c.author_id WHERE c.parent_id IN (${sql.join(
               ids.map((id) => sql`${id}`),
               sql`,`,
             )}) AND c.thread_id=${thread.id}) r WHERE reply_rank<=5 ORDER BY id`,

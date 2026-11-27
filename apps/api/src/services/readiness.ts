@@ -8,4 +8,5 @@ export async function databaseReady(db: Database) {
   await db.execute(sql`SELECT status,revision FROM resource_pledges LIMIT 0`);
   await db.execute(sql`SELECT id FROM privacy_requests LIMIT 0`);
   await db.execute(sql`SELECT team_revision FROM organisations LIMIT 0`);
+  await db.execute(sql`SELECT avatar_source FROM profiles LIMIT 0`);
 }

@@ -108,6 +108,8 @@ export type CommentRow = Record<string, unknown> & {
   edited_at: Date | null;
   display_name?: string;
   public_id?: string | null;
+  avatar_key?: string;
+  visibility?: string;
   reply_count?: number;
 };
 export function commentDto(
@@ -127,7 +129,14 @@ export function commentDto(
     editedAt: toIso(row.edited_at),
     author:
       row.state === "visible"
-        ? { name: row.display_name ?? "Community member", publicId: row.public_id ?? null }
+        ? {
+            name: row.display_name ?? "Community member",
+            publicId: row.public_id ?? null,
+            avatarUrl:
+              row.avatar_key && (row.visibility === "public" || row.author_id === viewer?.id)
+                ? `/media/${row.avatar_key}`
+                : null,
+          }
         : null,
     owns: !!viewer && row.author_id === viewer.id,
     replies: [],

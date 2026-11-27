@@ -21,7 +21,7 @@ export type DiscussionComment = {
   revision: number;
   createdAt: string;
   editedAt: string | null;
-  author: { name: string; publicId: string | null } | null;
+  author: { name: string; publicId: string | null; avatarUrl: string | null } | null;
   owns: boolean;
   replies: DiscussionComment[];
   replyCount: number;

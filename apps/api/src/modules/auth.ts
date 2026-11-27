@@ -15,6 +15,7 @@ import { query } from "../domain.ts";
 import { AppError, badRequest, unauthorized } from "../errors.ts";
 import { sendSignInCode } from "../services/email.ts";
 import { integrationSettings, emailReady } from "../services/integration-settings.ts";
+import { importGoogleProfilePhoto } from "../services/google-profile-photo.ts";
 
 const emailSchema = z
   .string()
@@ -211,6 +212,7 @@ export async function authRoutes(app: FastifyInstance) {
         email,
         typeof claims.name === "string" ? claims.name.slice(0, 80) : undefined,
       );
+      await importGoogleProfilePhoto(app.db, email, claims.picture);
       return reply.redirect(`${config.webOrigin}${postSignInDestination(user, saved.next)}`);
     } catch {
       reply.clearCookie("uk_oauth", cookieOptions());

@@ -99,6 +99,12 @@ export async function profileRoutes(app: FastifyInstance) {
           revision: current.revision + 1,
           bio: body.bio,
           avatarKey: body.avatar,
+          avatarSource:
+            body.avatar === current.avatarKey
+              ? current.avatarSource
+              : body.avatar
+                ? "manual"
+                : "none",
           skills: body.skills,
           languages: body.languages,
           availability: body.availability,
