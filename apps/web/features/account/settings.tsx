@@ -10,6 +10,7 @@ import { SectionNavigation } from "@/components/section-navigation";
 import { usePlatform } from "@/components/provider";
 import { Icon } from "@/components/icons";
 import { PrivacyRequests } from "./privacy-requests";
+import { Avatar } from "@/components/avatar";
 
 const sections = ["Profile", "Public profile", "Notifications", "Privacy", "About"] as const;
 export function SettingsExperience() {
@@ -35,7 +36,7 @@ export function SettingsExperience() {
         description="Manage your profile, privacy and notification preferences."
       />
       <div className="settings-summary">
-        <span className="avatar">{user.name[0]?.toUpperCase()}</span>
+        <Avatar name={user.name} src={user.profile.avatarUrl} />
         <div>
           <strong>{user.name}</strong>
           <p>{user.profile.visibility === "public" ? "Public profile" : "Private profile"}</p>

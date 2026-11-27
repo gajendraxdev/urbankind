@@ -6,6 +6,8 @@ UrbanKind is a multi-city civic impact network. Citizens report and confirm loca
 
 ## Workspace
 
+After Google ID-token signature, issuer, audience, expiry and nonce checks, the optional `picture` claim can initialize an empty account photo. The server accepts only HTTPS Google image CDN URLs without credentials or alternate ports, rejects redirects, limits download size/time, and uses the existing decode/metadata-stripping/storage pipeline. Imported photos are owned media and retain profile visibility. Atomic assignment preserves concurrent manual uploads; an explicit removal suppresses future imports. Photo failures do not fail authentication. The shared Avatar component provides consistent display and an initial fallback; comment photos are exposed only for public profiles or to their own author.
+
 | Location                     | Responsibility                                                                    |
 | ---------------------------- | --------------------------------------------------------------------------------- |
 | `apps/web/app`               | Next.js routes, server data loading, loading/error boundaries                     |

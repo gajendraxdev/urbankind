@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { when } from "@/lib/format";
+import { Avatar } from "@/components/avatar";
 
 export function CommentAuthor({
   name,
+  avatarUrl,
   profile,
   createdAt,
   edited = false,
   pinned = false,
 }: {
   name: string;
+  avatarUrl?: string | null;
   profile?: string | null;
   createdAt: string | null;
   edited?: boolean;
@@ -16,9 +19,7 @@ export function CommentAuthor({
 }) {
   return (
     <div className="comment-meta">
-      <span className="avatar" aria-hidden="true">
-        {name[0]?.toUpperCase() ?? "·"}
-      </span>
+      <Avatar name={name} src={avatarUrl} />
       <div>
         <strong>{profile ? <Link href={profile}>{name}</Link> : name}</strong>
         <small>

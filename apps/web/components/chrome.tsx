@@ -10,6 +10,7 @@ import { mainNavigation as navigation, mobileTabs, navigationGroups } from "@/li
 import { SignOut } from "./sign-out";
 import { VisitorChrome } from "./visitor-chrome";
 import { AccountMenu } from "./account-menu";
+import { Avatar } from "./avatar";
 export function AppChrome({
   children,
   signedIn,
@@ -79,7 +80,7 @@ export function AppChrome({
             </div>
           ) : null}
           <Link href="/you" className="rail-account">
-            <span className="avatar">{user?.name?.[0]?.toUpperCase() ?? "U"}</span>
+            <Avatar name={user?.name ?? "Your account"} src={user?.profile.avatarUrl} />
             <span>
               <strong>{user?.name ?? "Your account"}</strong>
               <small>{user ? "Your activity" : "Loading account…"}</small>

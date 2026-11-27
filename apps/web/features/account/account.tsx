@@ -1,5 +1,6 @@
 "use client";
 import { Icon } from "@/components/icons";
+import { Avatar } from "@/components/avatar";
 import { usePlatform } from "@/components/provider";
 import { EmptyState, PageHeading } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -54,11 +55,7 @@ export function Account() {
         }
       />
       <div className="profile-hero">
-        {user.profile.avatarUrl ? (
-          <img className="avatar" src={user.profile.avatarUrl} alt="Your profile photo" />
-        ) : (
-          <span className="avatar">{user.name[0]?.toUpperCase()}</span>
-        )}
+        <Avatar name={user.name} src={user.profile.avatarUrl} />
         <div>
           <h2>{user.name}</h2>
           <p>

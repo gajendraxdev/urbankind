@@ -37,7 +37,9 @@ const sections: LegalSection[] = [
         <li>
           <strong>Accounts:</strong> email, display name, sign-in records and session information
           let you access your account. Google sign-in, when enabled, supplies identity information
-          such as your verified email and name.
+          such as your verified email, name and available profile photo. When your account has no
+          photo and you have not removed one, we may copy the Google photo into UrbanKind’s image
+          storage. You can replace or remove it in Settings; later sign-ins preserve that choice.
         </li>
         <li>
           <strong>Location:</strong> a browsing location helps show nearby activity. Device location

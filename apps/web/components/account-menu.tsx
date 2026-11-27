@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { usePlatform } from "./provider";
 import { Icon } from "./icons";
 import { SignOut } from "./sign-out";
+import { Avatar } from "./avatar";
 
 export function AccountMenu() {
   const { user } = usePlatform();
@@ -34,7 +35,7 @@ export function AccountMenu() {
       }}
     >
       <summary aria-label="Account menu" className="account-menu-trigger">
-        <span className="avatar">{user.name[0]?.toUpperCase()}</span>
+        <Avatar name={user.name} src={user.profile.avatarUrl} />
         <Icon name="chevron-down" />
       </summary>
       <div

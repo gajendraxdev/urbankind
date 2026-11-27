@@ -2,6 +2,7 @@ import Link from "next/link";
 import { availabilityLabels, type PublicProfile } from "@urbankind/shared";
 import { api } from "@/lib/server-api";
 import { ExternalLinks } from "@/features/profiles/external-links";
+import { Avatar } from "@/components/avatar";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -21,11 +22,7 @@ export default async function PublicProfilePage({
       </Link>
       <div className="panel public-profile-hero">
         <span className="kicker">ONE NEIGHBOUR. MANY POSSIBILITIES.</span>
-        {profile.avatarUrl ? (
-          <img className="profile-portrait" src={profile.avatarUrl} alt={profile.name} />
-        ) : (
-          <span className="avatar profile-portrait">{profile.name[0]?.toUpperCase()}</span>
-        )}
+        <Avatar name={profile.name} src={profile.avatarUrl} className="profile-portrait" />
         <h1>{profile.name}</h1>
         {profile.community ? (
           <p className="muted">

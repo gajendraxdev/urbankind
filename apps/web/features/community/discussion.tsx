@@ -182,6 +182,7 @@ export function Discussion({ kind, targetRef }: { kind: DiscussionKind; targetRe
       >
         <CommentAuthor
           name={comment.author?.name ?? "Community comment"}
+          avatarUrl={comment.author?.avatarUrl}
           profile={comment.author?.publicId ? `/people/${comment.author.publicId}` : null}
           createdAt={comment.createdAt}
           edited={!!comment.editedAt}
