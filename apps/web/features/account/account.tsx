@@ -163,16 +163,16 @@ export function Account() {
         <Link href="/settings">
           <Icon name="settings" />
           <span>
-            <strong>Profile & settings</strong>
+            <strong>Edit profile</strong>
             <small>Personal details, interests and location</small>
           </span>
           <Icon name="chevron" />
         </Link>
-        <Link href="/settings?section=Public+profile">
+        <Link href="/settings?section=Privacy">
           <Icon name="shield" />
           <span>
-            <strong>Public profile & privacy</strong>
-            <small>Choose what you share with the community</small>
+            <strong>Privacy</strong>
+            <small>Manage profile visibility and sharing</small>
           </span>
           <Icon name="chevron" />
         </Link>

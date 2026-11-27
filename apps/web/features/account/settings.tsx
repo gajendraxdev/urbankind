@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ProfileForm } from "@/components/auth-forms";
 import { PersonalProfileForm } from "@/features/profiles/personal-profile-form";
 import { DiscussionNotificationPreferences } from "@/features/community/notification-preferences";
 import { PageHeading } from "@/components/ui";
@@ -10,15 +9,15 @@ import { SectionNavigation } from "@/components/section-navigation";
 import { usePlatform } from "@/components/provider";
 import { Icon } from "@/components/icons";
 import { PrivacyRequests } from "./privacy-requests";
-import { Avatar } from "@/components/avatar";
+import { ProfilePrivacyForm } from "@/features/profiles/profile-privacy-form";
+import { settingsSection, settingsSections as sections } from "@/lib/settings-navigation";
 
-const sections = ["Profile", "Public profile", "Notifications", "Privacy", "About"] as const;
 export function SettingsExperience() {
   const { user, loading } = usePlatform();
   const params = useSearchParams();
   const router = useRouter();
   const path = usePathname();
-  const requested = sections.find((section) => section === params.get("section")) ?? "Profile";
+  const requested = settingsSection(params.get("section"));
   const [section, setSection] = useState<string>(requested);
   useEffect(() => setSection(requested), [requested]);
   function change(next: string) {
@@ -34,17 +33,12 @@ export function SettingsExperience() {
         icon="settings"
         title="Settings"
         description="Manage your profile, privacy and notification preferences."
+        action={
+          <Link className="text-link" href="/you/preview">
+            Preview profile <Icon name="arrow-up-right" className="inline-arrow" />
+          </Link>
+        }
       />
-      <div className="settings-summary">
-        <Avatar name={user.name} src={user.profile.avatarUrl} />
-        <div>
-          <strong>{user.name}</strong>
-          <p>{user.profile.visibility === "public" ? "Public profile" : "Private profile"}</p>
-        </div>
-        <Link className="text-link" href="/you">
-          Your activity <Icon name="arrow-up-right" className="inline-arrow" />
-        </Link>
-      </div>
       <SectionNavigation
         options={sections}
         value={section}
@@ -53,16 +47,14 @@ export function SettingsExperience() {
         panelId="settings-content"
       />
       <div className="settings-content" id="settings-content" role="tabpanel" aria-label={section}>
-        <div hidden={section !== "Profile"}>
-          <ProfileForm />
-        </div>
-        <div hidden={section !== "Public profile"}>
+        <div hidden={section !== "Edit profile"}>
           <PersonalProfileForm />
         </div>
         <div hidden={section !== "Notifications"}>
           <DiscussionNotificationPreferences />
         </div>
         <div hidden={section !== "Privacy"}>
+          <ProfilePrivacyForm key={user.id} />
           <PrivacyRequests />
         </div>
         <div hidden={section !== "About"}>
