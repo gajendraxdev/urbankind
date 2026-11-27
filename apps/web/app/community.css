@@ -21,6 +21,18 @@
   color: var(--muted);
   margin-top: 0.25rem;
 }
+.comment-meta > .avatar {
+  flex: none;
+}
+.comment-meta > div {
+  min-width: 0;
+}
+.comment-meta strong {
+  overflow-wrap: anywhere;
+}
+.discussion-comment:last-child {
+  padding-bottom: 0;
+}
 .comment-body,
 .reported-snapshot {
   white-space: pre-wrap;

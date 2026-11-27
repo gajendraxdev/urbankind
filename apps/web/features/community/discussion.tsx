@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { DiscussionComment, DiscussionKind, DiscussionPage } from "@urbankind/shared";
 import { api, ApiError } from "@/lib/api";
-import { when } from "@/lib/format";
+import { CommentAuthor } from "./comment-author";
 import { usePlatform } from "@/components/provider";
 import { Select } from "@/components/select";
 import { ActionForm, TextArea } from "@/components/forms";
@@ -181,23 +181,13 @@ export function Discussion({ kind, targetRef }: { kind: DiscussionKind; targetRe
         key={comment.id}
         id={`comment-${comment.id}`}
       >
-        <div className="comment-meta">
-          <span className="avatar">{comment.author?.name[0]?.toUpperCase() ?? "·"}</span>
-          <div>
-            <strong>
-              {comment.author?.publicId ? (
-                <Link href={`/people/${comment.author.publicId}`}>{comment.author.name}</Link>
-              ) : (
-                (comment.author?.name ?? "Community comment")
-              )}
-            </strong>
-            <small>
-              {when(comment.createdAt)}
-              {comment.editedAt ? " · Edited" : ""}
-              {comment.pinned ? " · Pinned announcement" : ""}
-            </small>
-          </div>
-        </div>
+        <CommentAuthor
+          name={comment.author?.name ?? "Community comment"}
+          profile={comment.author?.publicId ? `/people/${comment.author.publicId}` : null}
+          createdAt={comment.createdAt}
+          edited={!!comment.editedAt}
+          pinned={comment.pinned}
+        />
         {comment.state === "visible" ? (
           <p className="comment-body">{comment.body}</p>
         ) : (

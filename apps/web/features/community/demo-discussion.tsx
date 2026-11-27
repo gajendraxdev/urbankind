@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { api } from "@/lib/server-api";
-import { when } from "@/lib/format";
+import { CommentAuthor } from "./comment-author";
 
 export async function DemoDiscussion({
   kind,
@@ -14,20 +13,19 @@ export async function DemoDiscussion({
   }>(`/demo/discussions/${kind}/${encodeURIComponent(targetRef)}`).catch(() => null);
   if (!data?.comments.length) return null;
   return (
-    <section className="panel form-stack" id="discussion">
-      <h2>Example comments</h2>
-      <p className="fine">Fictional, read-only conversation. No real participation is claimed.</p>
+    <section className="panel discussion" id="discussion" aria-labelledby="sample-comments-title">
+      <div className="section-head">
+        <h2 id="sample-comments-title">Comments</h2>
+        <span className="muted">{data.comments.length}</span>
+      </div>
       {data.comments.map((comment, index) => (
-        <article key={index} className="form-stack">
-          {comment.profile ? (
-            <Link className="text-link" href={comment.profile}>
-              {comment.name}
-            </Link>
-          ) : (
-            <strong>{comment.name}</strong>
-          )}
+        <article key={index} className="discussion-comment">
+          <CommentAuthor
+            name={comment.name}
+            profile={comment.profile}
+            createdAt={comment.createdAt}
+          />
           <p className="comment-body">{comment.body}</p>
-          <small className="muted">{when(comment.createdAt)}</small>
         </article>
       ))}
     </section>
