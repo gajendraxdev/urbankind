@@ -169,6 +169,14 @@ try {
     await fetch("http://127.0.0.1:4000/organisations?scope=everywhere")
   ).json();
   assert.equal(demoDirectory.data.organisations.filter((org) => org.demo).length, 6);
+  for (const city of ["pune", "mumbai", "bengaluru", "delhi", "hyderabad", "chennai"]) {
+    const local = await (await fetch(`http://127.0.0.1:4000/issues?city=${city}`)).json();
+    const examples = local.data.issues.filter((issue) => issue.demo);
+    assert.equal(examples.length, 2, `${city} must have its own seeded reports.`);
+    assert.ok(examples.every((issue) => issue.city === city));
+    const home = await (await fetch(`http://127.0.0.1:4000/home?city=${city}`)).json();
+    assert.equal(home.data.featured.city, city);
+  }
   await complete(start(process.execPath, [...demoArgs, "--action=hide"], api));
   assert.equal(
     (await (await fetch("http://127.0.0.1:4000/demo/status")).json()).data.enabled,

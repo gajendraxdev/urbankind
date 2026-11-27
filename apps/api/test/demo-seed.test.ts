@@ -3,6 +3,43 @@ import assert from "node:assert/strict";
 import { sql } from "drizzle-orm";
 import { civicFixture } from "./helpers/fixture.ts";
 import { demoEmail, seedDemoData } from "../src/services/demo-seed.ts";
+import { starterCities } from "@urbankind/shared";
+import { readFile } from "node:fs/promises";
+
+test(
+  "city repair updates only versioned demo reports and preserves report identity",
+  { timeout: 90000 },
+  async (t) => {
+    const f = await civicFixture(t, { throughMigration: 12 });
+    await seedDemoData(f.db, "operator@example.test");
+    await f.db.execute(sql`UPDATE issues SET city_slug='pune' WHERE demo`);
+    await f.db.execute(
+      sql`UPDATE issues SET demo=false WHERE slug='uk-demo-v1-bengaluru-report-2'`,
+    );
+    const before = Array.from(
+      await f.db.execute(sql`SELECT id,slug,lat,lng,photo_url,title FROM issues ORDER BY id`),
+    );
+    const repair = await readFile(
+      new URL("../../../packages/db/drizzle/0013_demo_report_cities.sql", import.meta.url),
+      "utf8",
+    );
+    await f.db.execute(sql.raw(repair));
+    await f.db.execute(sql.raw(repair));
+    const after = Array.from(
+      await f.db.execute(sql`SELECT id,slug,lat,lng,photo_url,title FROM issues ORDER BY id`),
+    );
+    assert.deepEqual(after, before);
+    const rows = Array.from(await f.db.execute(sql`SELECT slug,city_slug,demo FROM issues`));
+    for (const row of rows) {
+      const expected = row.demo
+        ? String(row.slug)
+            .replace("uk-demo-v1-", "")
+            .replace(/-report-\d$/, "")
+        : "pune";
+      assert.equal(row.city_slug, expected, String(row.slug));
+    }
+  },
+);
 
 test(
   "small demo seed is connected, labelled, idempotent and separate from real activity",
@@ -83,6 +120,16 @@ test(
     assert.equal((await f.call("GET", "/organisations")).body.data.organisations.length, 2);
     assert.equal((await f.call("GET", "/issues?scope=everywhere")).body.data.issues.length, 13);
     assert.equal((await f.call("GET", "/missions?scope=everywhere")).body.data.missions.length, 6);
+    for (const city of starterCities.slice(0, 6)) {
+      const local = (await f.call("GET", `/issues?city=${city.slug}`)).body.data.issues;
+      assert.equal(local.filter((issue: { demo: boolean }) => issue.demo).length, 2, city.slug);
+      assert.ok(
+        local.every((issue: { city: string }) => issue.city === city.slug),
+        city.slug,
+      );
+      const home = (await f.call("GET", `/home?city=${city.slug}`)).body.data;
+      assert.equal(home.featured.city, city.slug);
+    }
     assert.deepEqual((await f.call("GET", "/home")).body.data.stats, {
       issues: 1,
       resolved: 0,

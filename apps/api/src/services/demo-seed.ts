@@ -176,6 +176,7 @@ export async function seedDemoData(db: Database, email: string, now = new Date()
             address: `Illustrative meeting area, ${city.name}`,
             lat: city.lat + (j + 1) * 0.002,
             lng: city.lng + (j + 1) * 0.002,
+            citySlug: city.slug,
             photoUrl: `/media/${j === 0 ? "park-litter.jpg" : "bags.jpg"}`,
             reporterName: `${names[i * 3 + 1]} (Demo)`,
             reporterId: neighbours[0],
