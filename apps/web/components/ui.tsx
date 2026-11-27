@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Icon, type IconName } from "./icons";
 import { CategoryIcon, ModuleIcon } from "./civic-icons";
 import { civicModules, type CivicModule } from "@/lib/iconography";
+import { missionAvailability } from "@/lib/discovery-content";
 
 export function Brand() {
   return (
@@ -55,6 +56,7 @@ export function IssueCard({ issue }: { issue: Issue }) {
 }
 
 export function MissionCard({ mission }: { mission: Mission }) {
+  const availability = missionAvailability(mission);
   return (
     <Link className="tile" href={`/missions/${mission.slug}`}>
       {mission.photo ? <img src={mission.photo} alt="" /> : null}
@@ -69,12 +71,16 @@ export function MissionCard({ mission }: { mission: Mission }) {
           <Icon name="volunteer" />
           {when(mission.startsAt)}
         </div>
-        <div className="meter">
-          <span style={{ width: `${Math.min(100, (mission.volunteers / mission.goal) * 100)}%` }} />
-        </div>
+        {availability.open ? (
+          <div className="meter">
+            <span
+              style={{ width: `${Math.min(100, (mission.volunteers / mission.goal) * 100)}%` }}
+            />
+          </div>
+        ) : null}
         <div className="progress-row">
           <span>{mission.volunteers} volunteers joined</span>
-          <strong>{Math.max(0, mission.goal - mission.volunteers)} spots left</strong>
+          <strong>{availability.label}</strong>
         </div>
       </span>
     </Link>

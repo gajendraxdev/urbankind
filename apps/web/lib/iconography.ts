@@ -63,7 +63,7 @@ export type CivicModule = keyof typeof civicModules;
 
 export const mainNavigation = [
   ["/city", "Overview", "home"],
-  ["/explore", "Explore places", "explore"],
+  ["/explore", "Issues", "explore"],
   ["/report", "Report an issue", "report"],
   ["/feed", "Community", "community"],
   ["/missions", "Volunteer missions", "mission"],
@@ -74,7 +74,7 @@ export const mainNavigation = [
 
 export const mobileTabs = [
   ["/city", "Home", "home"],
-  ["/explore", "Explore", "explore"],
+  ["/explore", "Issues", "explore"],
   ["/report", "Report", "report"],
   ["/feed", "Community", "community"],
   ["/you", "You", "user"],

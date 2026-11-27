@@ -17,7 +17,7 @@ export function SiteHeader({ browse = false }: { browse?: boolean }) {
           {browse ? (
             <>
               <Link href="/explore" onClick={() => setOpen(false)}>
-                Explore
+                Issues
               </Link>
               <Link href="/missions" onClick={() => setOpen(false)}>
                 Volunteer

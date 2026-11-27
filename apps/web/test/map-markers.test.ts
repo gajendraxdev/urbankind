@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clusterLabel, clusterReports, pinTone } from "../lib/map-markers.ts";
+import { clusterLabel, clusterReports, pinTone, clusterTone } from "../lib/map-markers.ts";
 import type { Issue } from "../lib/types.ts";
 
 function report(slug: string, lat = 19.076, lng = 72.8777): Issue {
@@ -15,6 +15,22 @@ function report(slug: string, lat = 19.076, lng = 72.8777): Issue {
     severity: "medium",
   } as Issue;
 }
+
+test("cluster priority considers every report regardless of list order", () => {
+  const resolved = { ...report("resolved"), status: "verified_resolved" };
+  const urgent = { ...report("urgent"), severity: "high" };
+  const open = report("open");
+  for (const reports of [
+    [resolved, urgent],
+    [urgent, resolved],
+  ])
+    assert.equal(clusterTone(clusterReports(reports, 12)[0]), "urgent");
+  assert.equal(clusterTone(clusterReports([resolved, open], 12)[0]), "open");
+  assert.equal(
+    clusterTone(clusterReports([resolved, { ...resolved, slug: "another" }], 12)[0]),
+    "resolved",
+  );
+});
 
 test("nearby reports group at low zoom and separate at street zoom without losing records", () => {
   const reports = [report("one"), report("two", 19.077, 72.8787)];

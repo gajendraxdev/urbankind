@@ -8,6 +8,29 @@ export function isUpcomingMission(
   return mission.status === "open" && !!mission.startsAt && Date.parse(mission.startsAt) > now;
 }
 
+export function missionAvailability(
+  mission: {
+    status: string;
+    startsAt: string | null;
+    goal: number;
+    volunteers: number;
+    demo: boolean;
+  },
+  now = Date.now(),
+) {
+  if (mission.demo) return { open: false, label: "Demo event" };
+  if (mission.status === "completed") return { open: false, label: "Completed" };
+  if (mission.status === "cancelled") return { open: false, label: "Cancelled" };
+  if (mission.status !== "open") return { open: false, label: "Registration closed" };
+  if (!mission.startsAt || !Number.isFinite(Date.parse(mission.startsAt)))
+    return { open: false, label: "Date to be confirmed" };
+  if (Date.parse(mission.startsAt) <= now) return { open: false, label: "Registration closed" };
+  const remaining = Math.max(0, mission.goal - mission.volunteers);
+  return remaining
+    ? { open: true, label: `${remaining} ${remaining === 1 ? "spot" : "spots"} left` }
+    : { open: false, label: "Fully booked" };
+}
+
 export function canManageOrganisation(
   user: { organisations: { role: string }[] } | null | undefined,
 ) {

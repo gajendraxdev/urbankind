@@ -39,12 +39,18 @@ export function pinTone(issue: Issue) {
       : "open";
 }
 
+export function clusterTone(cluster: ReportCluster) {
+  if (cluster.issues.every((issue) => pinTone(issue) === "resolved")) return "resolved";
+  return cluster.issues.some((issue) => pinTone(issue) === "urgent") ? "urgent" : "open";
+}
+
 /** Native DOM content is shared by both map SDKs. No submitted text is parsed as HTML. */
 export function createPhotoPin(cluster: ReportCluster) {
   const issue = cluster.issues[0];
+  const tone = clusterTone(cluster);
   const pin = document.createElement("span");
   pin.className = "map-photo-pin";
-  pin.dataset.tone = pinTone(issue);
+  pin.dataset.tone = tone;
   const fallback = document.createElement("span");
   fallback.className = "map-photo-fallback";
   fallback.textContent = "⌖";
@@ -66,9 +72,9 @@ export function createPhotoPin(cluster: ReportCluster) {
   badge.textContent =
     cluster.issues.length > 1
       ? String(cluster.issues.length)
-      : pinTone(issue) === "resolved"
+      : tone === "resolved"
         ? "✓"
-        : pinTone(issue) === "urgent"
+        : tone === "urgent"
           ? "!"
           : "•";
   badge.setAttribute("aria-hidden", "true");

@@ -9,6 +9,9 @@ import { api, publicViewer } from "@/lib/server-api";
 
 import type { HomePayload } from "@/lib/types";
 import { GuestHome } from "@/features/discovery/guest-home";
+import { discoveryQuery } from "@/lib/discovery";
+import { DiscoveryScope } from "@/components/discovery-scope";
+import { DiscoveryWelcome } from "@/components/discovery-welcome";
 
 import Link from "next/link";
 
@@ -19,16 +22,18 @@ export default async function CityPage({
 }) {
   const signedIn = !!(await publicViewer());
   if (!signedIn) return <GuestHome scope={(await searchParams).scope} />;
-  const home = await api<HomePayload>("/home");
+  const scope = await discoveryQuery((await searchParams).scope);
+  const home = await api<HomePayload>(`/home${scope}`);
   const places = [home.featured, ...home.issues].filter((i) => i != null);
   const hasActivity = places.length || home.missions.length || home.organisations.length;
   return (
     <>
+      <DiscoveryScope />
       <PageHeading
-        icon="home"
-        eyebrow={`${home.city.toUpperCase()} · YOUR COMMUNITY`}
-        title="Your community."
-        description="Local reports, volunteer missions and organisations."
+        icon="report"
+        eyebrow={`${home.city.toUpperCase()} · COMMUNITY REPORTS`}
+        title="Issues in your community."
+        description="See what needs attention and follow progress on local issues."
         action={
           hasActivity ? (
             <Link className="btn" href="/report">
@@ -38,6 +43,32 @@ export default async function CityPage({
           ) : undefined
         }
       />
+      <DiscoveryWelcome />
+
+      <div className="section-head">
+        <div>
+          <h2>Latest issues</h2>
+        </div>
+        <Link href={`/explore${scope}`}>View all issues</Link>
+      </div>
+
+      {places.length ? (
+        <div className="split">
+          <div>
+            {places.slice(0, 4).map((i) => (
+              <IssueCard key={i.slug} issue={i} />
+            ))}
+          </div>
+          <CityMap issues={places} />
+        </div>
+      ) : (
+        <>
+          <CityMap issues={places} />
+          {!hasActivity ? (
+            <DiscoveryEmpty kind="community" everywhereHref="/explore?scope=everywhere" />
+          ) : null}
+        </>
+      )}
 
       {Object.values(home.stats).some((n) => n > 0) ? (
         <div className="stat-cards">
@@ -61,38 +92,13 @@ export default async function CityPage({
         </div>
       ) : null}
 
-      <div className="section-head">
-        <div>
-          <h2>Local reports</h2>
-        </div>
-        <Link href="/explore">View city map</Link>
-      </div>
-
-      {places.length ? (
-        <div className="split">
-          <div>
-            {places.slice(0, 4).map((i) => (
-              <IssueCard key={i.slug} issue={i} />
-            ))}
-          </div>
-          <CityMap issues={places} />
-        </div>
-      ) : (
-        <>
-          <CityMap issues={places} />
-          {!hasActivity ? (
-            <DiscoveryEmpty kind="community" everywhereHref="/explore?scope=everywhere" />
-          ) : null}
-        </>
-      )}
-
       {home.missions.length ? (
         <>
           <div className="section-head">
             <div>
               <h2>Volunteer missions</h2>
             </div>
-            <Link href="/missions">All missions</Link>
+            <Link href={`/missions${scope}`}>All missions</Link>
           </div>
           <div className="grid-2">
             {home.missions.slice(0, 2).map((m) => (
@@ -106,7 +112,7 @@ export default async function CityPage({
         <>
           <div className="section-head">
             <h2>Local organisations</h2>
-            <Link href="/organisations">All organisations</Link>
+            <Link href={`/organisations${scope}`}>All organisations</Link>
           </div>
           <div className="grid-3">
             {home.organisations.map((o) => (

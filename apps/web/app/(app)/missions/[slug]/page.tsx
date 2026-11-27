@@ -6,14 +6,15 @@ import { api } from "@/lib/server-api";
 import type { Mission } from "@/lib/types";
 import Link from "next/link";
 import { PlaceMap } from "@/components/place-map";
+import { missionAvailability } from "@/lib/discovery-content";
 
 export default async function MissionPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { mission: m, viewer } = await api<{ mission: Mission; viewer: { joined: boolean } }>(
     `/missions/${slug}`,
   );
-  const open =
-    m.status === "open" && m.volunteers < m.goal && new Date(m.startsAt ?? 0) > new Date();
+  const availability = missionAvailability(m);
+  const open = availability.open;
   return (
     <>
       <div className="detail-header">
@@ -23,13 +24,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
         <p className="kicker">{m.neighbourhood} · COMMUNITY MISSION</p>
         <h1>{m.title}</h1>
         <div className="pills">
-          <span className="pill">
-            {m.status === "completed"
-              ? "Completed"
-              : open
-                ? "Open for volunteers"
-                : "Registration closed"}
-          </span>
+          <span className="pill">{open ? "Open for volunteers" : availability.label}</span>
           {m.demo ? <span className="demo-label">Demo mission</span> : null}
         </div>
         <p className="lede">{m.summary}</p>
@@ -81,8 +76,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
           </span>
           <h2>A spot for you?</h2>
           <p className="muted">
-            {m.volunteers} people have joined. {Math.max(0, m.goal - m.volunteers)} places
-            remaining.
+            {m.volunteers} people have registered.{open ? ` ${availability.label}.` : ""}
           </p>
           <div className="meter">
             <span style={{ width: `${Math.min(100, (m.volunteers / m.goal) * 100)}%` }} />

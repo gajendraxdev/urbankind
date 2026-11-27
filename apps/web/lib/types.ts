@@ -39,6 +39,8 @@ export type Issue = {
   meters?: number;
 };
 
+export type IssuePage = { issues: Issue[]; total: number; nextCursor: string | null };
+
 export type Mission = {
   city: string;
   status: string;

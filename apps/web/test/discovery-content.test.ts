@@ -4,7 +4,31 @@ import {
   canManageOrganisation,
   discoveryEmptyContent,
   isUpcomingMission,
+  missionAvailability,
 } from "../lib/discovery-content.ts";
+
+test("mission availability never advertises places for closed, past, full or demo events", () => {
+  const now = Date.parse("2026-11-27T10:00:00Z");
+  const base = {
+    status: "open",
+    startsAt: "2026-11-28T10:00:00Z",
+    volunteers: 1,
+    goal: 8,
+    demo: false,
+  };
+  assert.deepEqual(missionAvailability(base, now), { open: true, label: "7 spots left" });
+  assert.equal(missionAvailability({ ...base, volunteers: 7 }, now).label, "1 spot left");
+  for (const [change, label] of [
+    [{ status: "completed" }, "Completed"],
+    [{ status: "cancelled" }, "Cancelled"],
+    [{ status: "closed" }, "Registration closed"],
+    [{ startsAt: "2026-11-26T10:00:00Z" }, "Registration closed"],
+    [{ startsAt: null }, "Date to be confirmed"],
+    [{ volunteers: 8 }, "Fully booked"],
+    [{ demo: true }, "Demo event"],
+  ] as const)
+    assert.deepEqual(missionAvailability({ ...base, ...change }, now), { open: false, label });
+});
 
 test("upcoming missions exclude past, closed and unscheduled activities", () => {
   const now = Date.parse("2026-11-27T10:00:00Z");

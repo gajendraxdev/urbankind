@@ -2,44 +2,31 @@ import { discoveryQuery } from "@/lib/discovery";
 import { DiscoveryScope } from "@/components/discovery-scope";
 import { ExploreBoard } from "@/components/explore";
 import { api } from "@/lib/server-api";
-import type { Issue } from "@/lib/types";
-import { Icon } from "@/components/icons";
+import type { IssuePage } from "@/lib/types";
+import { Suspense } from "react";
+import { cookies } from "next/headers";
+import { issueFilters, setIssueFilters } from "@/lib/issue-query";
+import { HotspotSummary } from "@/features/discovery/hotspot-summary";
 
 export default async function ExplorePage({
   searchParams,
 }: {
-  searchParams: Promise<{ scope?: string }>;
+  searchParams: Promise<{ scope?: string; category?: string; state?: string; q?: string }>;
 }) {
-  const scope = await discoveryQuery((await searchParams).scope);
-  const [data, { hotspots }] = await Promise.all([
-    api<{ issues: Issue[] }>(`/issues${scope}`),
-    api<{ hotspots: { x: number; y: number; reports: number; neighbourhood: string }[] }>(
-      `/hotspots${scope}`,
-    ),
-  ]);
+  const input = await searchParams;
+  const scope = await discoveryQuery(input.scope);
+  const filters = issueFilters(input);
+  const query = setIssueFilters(new URLSearchParams(scope), filters);
+  const city = (await cookies()).get("uk_city")?.value;
+  if (!scope && city) query.set("city", city);
+  const data = await api<IssuePage>(`/issues?${query}`);
   return (
     <>
       <DiscoveryScope />
-      {hotspots.length ? (
-        <section className="hotspot-strip">
-          <span className="feature-icon">
-            <Icon name="community" />
-          </span>
-          <div>
-            <p className="kicker">PLACES WE’RE PAYING ATTENTION TO</p>
-            <p className="fine">Nearby open reports, grouped by approximate map area.</p>
-          </div>
-          <div className="hotspot-pills">
-            {hotspots.slice(0, 3).map((h) => (
-              <span key={`${h.x}:${h.y}`}>
-                <strong>{h.neighbourhood}</strong>
-                <small>{h.reports} open reports</small>
-              </span>
-            ))}
-          </div>
-        </section>
-      ) : null}
-      <ExploreBoard issues={data.issues} />
+      <ExploreBoard initial={data} filters={filters} queryString={query.toString()} />
+      <Suspense fallback={null}>
+        <HotspotSummary query={scope} />
+      </Suspense>
     </>
   );
 }

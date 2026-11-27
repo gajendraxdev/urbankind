@@ -1,0 +1,119 @@
+.issue-browser-controls {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(140px, 0.55fr) minmax(180px, 0.75fr);
+  gap: 16px;
+  align-items: end;
+}
+.issue-search-input {
+  display: flex;
+  gap: 8px;
+}
+.issue-search-input input {
+  min-width: 0;
+  flex: 1;
+}
+.issue-search-input button {
+  flex: none;
+}
+.issue-browser-pagination {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin-top: 24px;
+}
+.mission-archive {
+  margin-top: 32px;
+}
+.mission-archive summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 16px 0;
+}
+.issue-browser-controls > *,
+.issue-browser-results > * {
+  min-width: 0;
+}
+.issue-browser-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 18px 0;
+}
+.issue-browser-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.issue-browser-list .discovery-empty {
+  margin-top: 0;
+}
+.issue-browser-map {
+  position: sticky;
+  top: 104px;
+}
+.issue-browser-map .map-frame {
+  height: 440px;
+}
+.issue-browser-view-switch {
+  display: none;
+}
+@media (max-width: 800px) {
+  .issue-browser-controls {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .issue-browser-controls > :first-child {
+    grid-column: 1/-1;
+  }
+  .issue-browser-results {
+    display: block;
+  }
+  .issue-browser-map {
+    position: static;
+  }
+  .issue-browser-map .map-frame {
+    height: 360px;
+  }
+  .issue-browser-results[data-mobile-view="list"] > .issue-browser-map,
+  .issue-browser-results[data-mobile-view="map"] > .issue-browser-list {
+    display: none;
+  }
+  .issue-browser-view-switch {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin-left: auto;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #edf2e7;
+  }
+  .issue-browser-view-switch button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    min-height: 40px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .issue-browser-view-switch button[aria-pressed="true"] {
+    background: var(--paper);
+    box-shadow: 0 1px 4px #173e3112;
+  }
+}
+@media (max-width: 420px) {
+  .issue-browser-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .issue-browser-controls .select-trigger > span {
+    overflow-wrap: normal;
+  }
+}

@@ -7,23 +7,32 @@ import { CityMap } from "@/components/map";
 import { DiscoveryScope } from "@/components/discovery-scope";
 import { DiscoveryEmpty } from "@/components/discovery-empty";
 import { DiscoveryWelcome } from "@/components/discovery-welcome";
+import { isUpcomingMission } from "@/lib/discovery-content";
 
 export async function GuestHome({ scope }: { scope?: string }) {
   const query = await discoveryQuery(scope);
-  const [{ issues }, { missions }, { organisations }] = await Promise.all([
+  const [{ issues }, missionData, { organisations }] = await Promise.all([
     api<{ issues: Issue[] }>(`/issues${query}`),
     api<{ missions: Mission[] }>(`/missions${query}`),
     api<{ organisations: Org[] }>(`/organisations${query}`),
   ]);
+  const missions = missionData.missions.filter((mission) => isUpcomingMission(mission));
   const hasActivity = issues.length || missions.length || organisations.length;
   return (
     <>
       <DiscoveryScope />
       <PageHeading
-        icon="community"
-        eyebrow="SMALL ACTIONS. SHARED POSSIBILITIES."
-        title="Around your community."
-        description="Explore reports, volunteer missions and organisations."
+        icon="report"
+        eyebrow="COMMUNITY REPORTS"
+        title="Issues in your community."
+        description="See what needs attention and follow progress on local issues."
+        action={
+          hasActivity ? (
+            <Link className="btn" href="/report">
+              Report an issue
+            </Link>
+          ) : undefined
+        }
       />
       <DiscoveryWelcome />
       {!issues.length ? <CityMap issues={issues} /> : null}
@@ -32,9 +41,9 @@ export async function GuestHome({ scope }: { scope?: string }) {
         <>
           <div className="section-head">
             <div>
-              <h2>Community reports</h2>
+              <h2>Latest issues</h2>
             </div>
-            <Link href={`/explore${query}`}>View all reports</Link>
+            <Link href={`/explore${query}`}>View all issues</Link>
           </div>
           <div className="split">
             <div>
