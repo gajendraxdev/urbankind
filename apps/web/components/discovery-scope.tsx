@@ -22,11 +22,6 @@ export function DiscoveryScope() {
           Everywhere
         </Link>
       </div>
-      <p className="fine">
-        {everywhere
-          ? "Discover communities beyond your neighbourhood."
-          : "Your starting point is just the beginning."}
-      </p>
     </div>
   );
 }

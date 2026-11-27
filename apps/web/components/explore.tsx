@@ -43,7 +43,7 @@ export function ExploreBoard({ issues }: { issues: Issue[] }) {
       />
       <CityMap issues={shown} />
       {!issues.length ? (
-        <DiscoveryEmpty compact />
+        <DiscoveryEmpty kind="reports" />
       ) : (
         <>
           <p className="muted" style={{ margin: "10px 0" }}>

@@ -4,50 +4,48 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { usePlatform } from "./provider";
 import { Icon } from "./icons";
+import {
+  canManageOrganisation,
+  discoveryEmptyContent,
+  type DiscoveryKind,
+} from "@/lib/discovery-content";
 
 export function DiscoveryEmpty({
-  title = "A little care could start something here.",
-  description = "No published reports are available in this view yet. Your first report could help neighbours notice what needs attention.",
-  compact = false,
+  kind,
+  everywhereHref,
 }: {
-  title?: string;
-  description?: string;
-  compact?: boolean;
+  kind: DiscoveryKind;
+  everywhereHref?: string;
 }) {
-  const { locationChosen } = usePlatform();
+  const { locationChosen, user } = usePlatform();
   const path = usePathname();
   const params = useSearchParams();
   const local = locationChosen && params.get("scope") !== "everywhere";
   const all = new URLSearchParams(params);
   all.set("scope", "everywhere");
+  const content = discoveryEmptyContent(kind, local, canManageOrganisation(user));
   return (
-    <section className={`discovery-empty${compact ? " discovery-empty-compact" : ""}`}>
-      {!compact ? (
-        <div className="empty-map-art" aria-hidden="true">
-          <span>
-            <Icon name="report" />
-          </span>
-          <i />
-          <i />
-        </div>
-      ) : null}
+    <section className="discovery-empty">
+      <span className="discovery-empty-icon">
+        <Icon name={content.icon} />
+      </span>
       <div>
-        <p className="kicker">ROOM FOR SOMETHING GOOD</p>
-        <h2>{title}</h2>
-        <p>{description}</p>
+        <h2>{content.title}</h2>
+        <p>{content.description}</p>
         <div className="actions">
-          <Link className="btn" href="/report">
-            Report an issue
-          </Link>
+          {content.primary ? (
+            <Link className="btn btn-small" href={content.primary.href}>
+              {content.primary.label}
+            </Link>
+          ) : null}
           {local ? (
-            <Link className="text-link" href={`${path}?${all}`}>
+            <Link
+              className={content.primary ? "text-link" : "btn btn-small"}
+              href={everywhereHref ?? `${path}?${all}`}
+            >
               Explore everywhere <Icon name="arrow-up-right" className="inline-arrow" />
             </Link>
-          ) : (
-            <Link className="text-link" href="/#how">
-              How UrbanKind works <Icon name="arrow-up-right" className="inline-arrow" />
-            </Link>
-          )}
+          ) : null}
         </div>
       </div>
     </section>

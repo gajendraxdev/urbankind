@@ -19,12 +19,14 @@ export default async function Organisations({
       <PageHeading
         module="connect"
         eyebrow="YOUR LOCAL CHANGEMAKERS"
-        title="Good people. Shared purpose."
-        description="Meet the NGOs, trusts, community groups and public authorities turning care into action in communities near and far."
+        title="Organisations in your community."
+        description="Find NGOs, trusts, community groups and public authorities."
         action={
-          <Link className="btn" href="/organisations/new">
-            Register an organisation
-          </Link>
+          organisations.length ? (
+            <Link className="btn" href="/organisations/new">
+              Create organisation
+            </Link>
+          ) : undefined
         }
       />
       {organisations.length ? (
@@ -34,10 +36,7 @@ export default async function Organisations({
           ))}
         </div>
       ) : (
-        <DiscoveryEmpty
-          title="Help build your city’s circle."
-          description="No organisations have joined this community yet. Give your group a home here."
-        />
+        <DiscoveryEmpty kind="organisations" />
       )}
     </>
   );

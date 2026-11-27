@@ -1,8 +1,10 @@
 import { discoveryQuery } from "@/lib/discovery";
 import { DiscoveryScope } from "@/components/discovery-scope";
-import { EmptyState, IssueCard, MissionCard, PageHeading } from "@/components/ui";
+import { IssueCard, MissionCard, PageHeading } from "@/components/ui";
+import { DiscoveryEmpty } from "@/components/discovery-empty";
+import { canManageOrganisation, isUpcomingMission } from "@/lib/discovery-content";
 import { when } from "@/lib/format";
-import { api } from "@/lib/server-api";
+import { api, publicViewer } from "@/lib/server-api";
 import type { Issue, Mission } from "@/lib/types";
 import Link from "next/link";
 
@@ -22,26 +24,31 @@ export default async function Community({
   searchParams: Promise<{ scope?: string }>;
 }) {
   const scope = await discoveryQuery((await searchParams).scope);
-  const [feed, issues, missions] = await Promise.all([
+  const [feed, issues, missions, user] = await Promise.all([
     api<{ posts: Post[] }>(`/feed${scope}`),
     api<{ issues: Issue[] }>(`/issues${scope}`),
     api<{ missions: Mission[] }>(`/missions${scope}`),
+    publicViewer(),
   ]);
+  const now = Date.now();
+  const upcoming = missions.missions.filter((mission) => isUpcomingMission(mission, now));
   return (
     <>
       <DiscoveryScope />
       <PageHeading
         icon="community"
         eyebrow="YOUR CITY’S GOOD SIDE"
-        title="A community worth showing up for."
-        description="Stories, progress and opportunities from the people making your city a little better."
+        title="Community updates."
+        description="News and progress shared by organisations."
         action={
-          <Link className="btn" href="/workspace">
-            Share organisation news
-          </Link>
+          feed.posts.length && canManageOrganisation(user) ? (
+            <Link className="btn" href="/workspace">
+              Share organisation news
+            </Link>
+          ) : undefined
         }
       />
-      <div className="split">
+      <div className={upcoming.length ? "split" : ""}>
         <div>
           {feed.posts.length ? (
             feed.posts.map((p) => (
@@ -67,41 +74,31 @@ export default async function Community({
               </article>
             ))
           ) : (
-            <EmptyState
-              icon="community"
-              title="Start a conversation through action."
-              description="Organisation updates will appear here. Share a mission, a milestone or a little community progress."
-              href="/workspace"
-              label="Share your organisation’s work"
-            />
+            <DiscoveryEmpty kind="updates" />
           )}
-          <div className="section-head">
-            <h2>What neighbours have noticed.</h2>
-          </div>
-          {issues.issues.slice(0, 8).map((i) => (
-            <IssueCard key={i.slug} issue={i} />
-          ))}
+          {issues.issues.length ? (
+            <>
+              <div className="section-head">
+                <h2>Community reports</h2>
+              </div>
+              {issues.issues.slice(0, 8).map((i) => (
+                <IssueCard key={i.slug} issue={i} />
+              ))}
+            </>
+          ) : null}
         </div>
-        <aside>
-          <div className="panel">
-            <p className="kicker">A LITTLE LOCAL GOOD</p>
-            <h2>There’s a place for everyone.</h2>
-            <p className="section-subtitle">
-              Report what needs attention. Support the people helping. Show up when you can.
-            </p>
-            <Link className="text-link" href="/report">
-              Share a local issue
-            </Link>
-          </div>
-          <div className="section-head">
-            <h2>Coming together soon.</h2>
-          </div>
-          <div className="detail">
-            {missions.missions.slice(0, 2).map((m) => (
-              <MissionCard key={m.slug} mission={m} />
-            ))}
-          </div>
-        </aside>
+        {upcoming.length ? (
+          <aside>
+            <div className="section-head">
+              <h2>Upcoming volunteer missions</h2>
+            </div>
+            <div className="detail">
+              {upcoming.slice(0, 2).map((m) => (
+                <MissionCard key={m.slug} mission={m} />
+              ))}
+            </div>
+          </aside>
+        ) : null}
       </div>
     </>
   );

@@ -1,6 +1,7 @@
 import { discoveryQuery } from "@/lib/discovery";
 import { DiscoveryScope } from "@/components/discovery-scope";
-import { EmptyState, MissionCard, PageHeading } from "@/components/ui";
+import { MissionCard, PageHeading } from "@/components/ui";
+import { DiscoveryEmpty } from "@/components/discovery-empty";
 import { ResourceCard, type ResourceRequest } from "@/features/community/resources";
 import { rupee } from "@/lib/format";
 import { api } from "@/lib/server-api";
@@ -40,41 +41,11 @@ export default async function Support({
       <PageHeading
         module="give"
         eyebrow="GIVE WHAT YOU CAN"
-        title="There’s more than one way to help."
-        description="A little time, a useful skill, a pair of gloves. Whatever you can bring, there’s a community that could use it."
+        title="Support your community."
+        description="Help with materials, skills or volunteer time."
       />
-      <div className="grid-3">
-        {[
-          [
-            "Your time",
-            "Join a mission and show up for your neighbourhood.",
-            "/missions",
-            "Find a mission",
-          ],
-          [
-            "Your resources",
-            "Offer materials or skills to an organisation below.",
-            "#requests",
-            "See what’s needed",
-          ],
-          [
-            "Your voice",
-            "Share what you notice and help your neighbours be heard.",
-            "/report",
-            "Share a report",
-          ],
-        ].map(([title, description, href, label]) => (
-          <div className="panel" key={title}>
-            <h2>{title}</h2>
-            <p className="section-subtitle">{description}</p>
-            <Link className="text-link" href={href}>
-              {label}
-            </Link>
-          </div>
-        ))}
-      </div>
       <div className="section-head" id="requests">
-        <h2>Good work could use a hand.</h2>
+        <h2>Materials & skills</h2>
       </div>
       {requests.length ? (
         <div className="grid-2">
@@ -83,18 +54,12 @@ export default async function Support({
           ))}
         </div>
       ) : (
-        <EmptyState
-          icon="heart"
-          title="Nothing requested just yet."
-          description="Organisations can publish material and skill requests from their workspace."
-          href="/workspace"
-          label="Publish a request"
-        />
+        <DiscoveryEmpty kind="requests" />
       )}
       {campaigns.length ? (
         <>
           <div className="section-head" id="campaigns">
-            <h2>Support a specific change.</h2>
+            <h2>Campaigns</h2>
           </div>
           <p className="banner">
             Campaign contributions are simulated. No money is collected or transferred.
@@ -121,7 +86,7 @@ export default async function Support({
       {missions.length ? (
         <>
           <div className="section-head">
-            <h2>Give a few hours. Make a difference.</h2>
+            <h2>Volunteer missions</h2>
           </div>
           <div className="grid-2">
             {missions.slice(0, 2).map((m) => (
