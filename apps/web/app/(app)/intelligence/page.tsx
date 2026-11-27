@@ -3,6 +3,7 @@ import { api } from "@/lib/server-api";
 import type { HomePayload } from "@/lib/types";
 import { categoryLabels, statusLabels, type Category, type Status } from "@urbankind/shared";
 import { CategoryIcon, ModuleIcon } from "@/components/civic-icons";
+import { cookies } from "next/headers";
 type Entry = { label: string; count: number };
 type Insights = {
   city: string;
@@ -12,6 +13,23 @@ type Insights = {
   trend: Entry[];
 };
 export default async function Intelligence() {
+  if (!(await cookies()).has("uk_city"))
+    return (
+      <>
+        <PageHeading
+          module="pulse"
+          eyebrow="COMMUNITY INSIGHTS"
+          title="Every observation adds to the picture."
+          description="Choose a community from the location picker to see its published reporting patterns and verified progress."
+        />
+        <EmptyState
+          title="Start with a place you care about."
+          description="Insights describe activity in a chosen community. You can also browse reports across all communities without choosing a location."
+          href="/explore?scope=everywhere"
+          label="Explore reports"
+        />
+      </>
+    );
   const [home, data] = await Promise.all([api<HomePayload>("/home"), api<Insights>("/insights")]);
   return (
     <>
@@ -28,24 +46,26 @@ export default async function Intelligence() {
           <p className="muted">Community activity and verified change</p>
         </div>
       </div>
-      <div className="stat-cards">
-        <div>
-          <span className="stat-top">Reports shared</span>
-          <strong>{home.stats.issues}</strong>
+      {Object.values(home.stats).some((n) => n > 0) ? (
+        <div className="stat-cards">
+          <div>
+            <span className="stat-top">Reports shared</span>
+            <strong>{home.stats.issues}</strong>
+          </div>
+          <div>
+            <span className="stat-top">Verified resolutions</span>
+            <strong>{home.stats.resolved}</strong>
+          </div>
+          <div>
+            <span className="stat-top">Volunteer registrations</span>
+            <strong>{home.stats.volunteers}</strong>
+          </div>
+          <div>
+            <span className="stat-top">Verified organisations</span>
+            <strong>{home.stats.organisations}</strong>
+          </div>
         </div>
-        <div>
-          <span className="stat-top">Verified resolutions</span>
-          <strong>{home.stats.resolved}</strong>
-        </div>
-        <div>
-          <span className="stat-top">Volunteer registrations</span>
-          <strong>{home.stats.volunteers}</strong>
-        </div>
-        <div>
-          <span className="stat-top">Verified organisations</span>
-          <strong>{home.stats.organisations}</strong>
-        </div>
-      </div>
+      ) : null}
       {!home.stats.issues ? (
         <EmptyState
           icon="chart"

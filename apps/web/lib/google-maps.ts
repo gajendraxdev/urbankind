@@ -6,6 +6,7 @@ export type GoogleMapInstance = {
   ) => void;
   setCenter: (p: { lat: number; lng: number }) => void;
   setZoom: (n: number) => void;
+  getZoom: () => number | undefined;
   addListener: (event: string, cb: (e: { latLng: LatLng }) => void) => { remove: () => void };
 };
 type Marker = {
@@ -26,6 +27,20 @@ export type PlaceChoice = {
 export type GoogleMapsApi = {
   Map: new (el: HTMLElement, options: object) => GoogleMapInstance;
   Marker: new (options: object) => Marker;
+  LatLng: new (lat: number, lng: number) => LatLng;
+  OverlayView: {
+    new (): {
+      onAdd: () => void;
+      onRemove: () => void;
+      draw: () => void;
+      setMap: (map: GoogleMapInstance | null) => void;
+      getPanes: () => { overlayMouseTarget: HTMLElement } | null;
+      getProjection: () => {
+        fromLatLngToDivPixel: (point: LatLng) => { x: number; y: number } | null;
+      };
+    };
+    preventMapHitsAndGesturesFrom: (element: Element) => void;
+  };
   importLibrary: (
     name: string,
   ) => Promise<{ PlaceAutocompleteElement: new (options: object) => HTMLElement }>;
@@ -35,14 +50,23 @@ declare global {
   interface Window {
     google?: { maps: GoogleMapsApi };
     ukGoogleReady?: () => void;
+    gm_authFailure?: () => void;
   }
 }
 let loading: Promise<GoogleMapsApi> | null = null;
+let authenticationFailed = false;
 export function loadGoogleMaps(key: string) {
+  if (authenticationFailed) return Promise.reject(new Error("Google Maps authentication failed."));
   if (window.google?.maps) return Promise.resolve(window.google.maps);
   if (!loading)
     loading = new Promise((resolve, reject) => {
       const script = document.createElement("script");
+      const previousAuthFailure = window.gm_authFailure;
+      window.gm_authFailure = () => {
+        authenticationFailed = true;
+        previousAuthFailure?.();
+        window.dispatchEvent(new Event("uk-google-maps-auth-failed"));
+      };
       let timer: ReturnType<typeof setTimeout>;
       window.ukGoogleReady = () => {
         clearTimeout(timer);

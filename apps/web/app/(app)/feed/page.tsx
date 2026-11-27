@@ -1,3 +1,4 @@
+import { discoveryQuery } from "@/lib/discovery";
 import { DiscoveryScope } from "@/components/discovery-scope";
 import { EmptyState, IssueCard, MissionCard, PageHeading } from "@/components/ui";
 import { when } from "@/lib/format";
@@ -20,7 +21,7 @@ export default async function Community({
 }: {
   searchParams: Promise<{ scope?: string }>;
 }) {
-  const scope = (await searchParams).scope === "everywhere" ? "?scope=everywhere" : "";
+  const scope = await discoveryQuery((await searchParams).scope);
   const [feed, issues, missions] = await Promise.all([
     api<{ posts: Post[] }>(`/feed${scope}`),
     api<{ issues: Issue[] }>(`/issues${scope}`),

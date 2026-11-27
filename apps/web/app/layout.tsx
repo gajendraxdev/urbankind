@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const city = (await cookies()).get("uk_city")?.value ?? "pune";
+  const selectedCity = (await cookies()).get("uk_city")?.value;
   return (
     <html lang="en">
       <head>
@@ -29,7 +29,12 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
       </head>
       <body>
-        <PlatformProvider initialCity={city}>{children}</PlatformProvider>
+        <PlatformProvider
+          initialCity={selectedCity ?? "pune"}
+          initialLocationChosen={!!selectedCity}
+        >
+          {children}
+        </PlatformProvider>
       </body>
     </html>
   );

@@ -6,6 +6,11 @@ export async function middleware(request: NextRequest) {
   const deniedHeaders = { "Cache-Control": "private, no-store" };
   const signIn = () => {
     const url = new URL("/login", request.url);
+    // Next may normalise the internal URL to localhost behind a proxy or in dev.
+    // Preserve the public request host instead of redirecting to that internal name.
+    const host = request.headers.get("host");
+    if (host) url.host = host;
+    if (request.headers.get("x-forwarded-proto") === "https") url.protocol = "https:";
     url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
     const response = NextResponse.redirect(url);
     response.headers.set("Cache-Control", "private, no-store");
@@ -27,7 +32,7 @@ export async function middleware(request: NextRequest) {
     if (body.ok !== true || !body.data || !("user" in body.data))
       throw new Error("Invalid authentication response");
     if (!body.data.user) return signIn();
-    if (body.data.user.admin !== true)
+    if (request.nextUrl.pathname.startsWith("/admin") && body.data.user.admin !== true)
       return new NextResponse("Administrator access is required.", {
         status: 403,
         headers: deniedHeaders,
@@ -43,4 +48,13 @@ export async function middleware(request: NextRequest) {
   }
 }
 
-export const config = { matcher: ["/admin/:path*"] };
+export const config = {
+  matcher: [
+    "/admin/:path*",
+    "/you/:path*",
+    "/settings/:path*",
+    "/notifications/:path*",
+    "/workspace/:path*",
+    "/organisations/new",
+  ],
+};

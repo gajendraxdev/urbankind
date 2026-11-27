@@ -1,22 +1,33 @@
 "use client";
 import type { Issue } from "@/lib/types";
 import "leaflet/dist/leaflet.css";
-import Link from "next/link";
-import { useEffect } from "react";
-import { CircleMarker, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { divIcon, type Marker as LeafletMarker } from "leaflet";
+import {
+  clusterLabel,
+  clusterReports,
+  createPhotoPin,
+  type ReportCluster,
+} from "@/lib/map-markers";
+import { CircleMarker, Marker, MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
 function Controls({
   lat,
   lng,
   onPick,
   issues,
+  onZoom,
 }: {
   lat: number;
   lng: number;
   onPick?: (lat: number, lng: number) => void;
   issues: Issue[];
+  onZoom: (zoom: number) => void;
 }) {
   const map = useMap();
-  useMapEvents({ click: (e) => onPick?.(e.latlng.lat, e.latlng.lng) });
+  useMapEvents({
+    click: (e) => onPick?.(e.latlng.lat, e.latlng.lng),
+    zoomend: () => onZoom(map.getZoom()),
+  });
   useEffect(() => {
     map.setView([lat, lng], onPick ? 15 : 12);
     if (!onPick && issues.length > 1)
@@ -33,12 +44,16 @@ export default function LeafletMap({
   lng,
   issues = emptyIssues,
   onPick,
+  onSelect,
 }: {
   lat: number;
   lng: number;
   issues?: Issue[];
   onPick?: (lat: number, lng: number) => void;
+  onSelect: (issues: Issue[], marker: HTMLElement | null) => void;
 }) {
+  const [zoom, setZoom] = useState(onPick ? 15 : 12);
+  const groups = useMemo(() => clusterReports(issues, zoom), [issues, zoom]);
   return (
     <MapContainer
       center={[lat, lng]}
@@ -50,7 +65,7 @@ export default function LeafletMap({
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      <Controls lat={lat} lng={lng} onPick={onPick} issues={issues} />
+      <Controls lat={lat} lng={lng} onPick={onPick} issues={issues} onZoom={setZoom} />
       {onPick ? (
         <CircleMarker
           center={[lat, lng]}
@@ -58,32 +73,50 @@ export default function LeafletMap({
           pathOptions={{ color: "#fff", weight: 3, fillColor: "#173e31", fillOpacity: 1 }}
         />
       ) : (
-        issues.map((i) => (
-          <CircleMarker
-            key={i.slug}
-            center={[i.lat, i.lng]}
-            radius={9}
-            pathOptions={{
-              color: "white",
-              weight: 2,
-              fillColor:
-                i.status === "verified_resolved"
-                  ? "#6a9d53"
-                  : i.severity === "high"
-                    ? "#d67d53"
-                    : "#275941",
-              fillOpacity: 1,
-            }}
-          >
-            <Popup>
-              <Link href={`/issues/${i.slug}`}>{i.title}</Link>
-              <small>
-                {i.statusLabel} · {i.neighbourhood}
-              </small>
-            </Popup>
-          </CircleMarker>
-        ))
+        groups.map((group) => <PhotoMarker key={group.id} group={group} onSelect={onSelect} />)
       )}
     </MapContainer>
+  );
+}
+
+function PhotoMarker({
+  group,
+  onSelect,
+}: {
+  group: ReportCluster;
+  onSelect: (issues: Issue[], marker: HTMLElement | null) => void;
+}) {
+  const marker = useRef<LeafletMarker>(null);
+  useEffect(() => {
+    const element = marker.current?.getElement();
+    const open = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      event.stopPropagation();
+      onSelect(group.issues, element ?? null);
+    };
+    element?.addEventListener("keydown", open);
+    return () => element?.removeEventListener("keydown", open);
+  }, [group, onSelect]);
+  const icon = useMemo(
+    () =>
+      divIcon({
+        html: createPhotoPin(group),
+        className: "leaflet-photo-marker",
+        iconSize: [52, 52],
+        iconAnchor: [26, 26],
+      }),
+    [group],
+  );
+  return (
+    <Marker
+      ref={marker}
+      position={[group.lat, group.lng]}
+      icon={icon}
+      title={clusterLabel(group)}
+      alt={clusterLabel(group)}
+      keyboard
+      eventHandlers={{ click: (e) => onSelect(group.issues, e.target.getElement()) }}
+    />
   );
 }

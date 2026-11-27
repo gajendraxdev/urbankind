@@ -13,12 +13,14 @@ export function LocationPicker({
   onSelect,
   selected = true,
   field = false,
+  triggerLabel,
 }: {
   city: City;
   cities: City[];
   onSelect: (choice: LocationChoice) => void;
   selected?: boolean;
   field?: boolean;
+  triggerLabel?: string;
 }) {
   const [open, setOpen] = useState(false),
     [search, setSearch] = useState(""),
@@ -104,7 +106,7 @@ export function LocationPicker({
         </span>
         <span>
           <small>{field ? "Your starting point" : "Exploring"}</small>
-          <strong>{selected ? city.name : "Choose location"}</strong>
+          <strong>{triggerLabel ?? (selected ? city.name : "Choose location")}</strong>
         </span>
         <span aria-hidden="true" className="location-chevron">
           ⌄

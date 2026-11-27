@@ -7,6 +7,7 @@ import { categories, categoryLabels } from "@urbankind/shared";
 import { useMemo, useState } from "react";
 import { CategoryIcon } from "./civic-icons";
 import { Select } from "./select";
+import { DiscoveryEmpty } from "./discovery-empty";
 
 export function ExploreBoard({ issues }: { issues: Issue[] }) {
   const [category, setCategory] = useState("all");
@@ -40,64 +41,70 @@ export function ExploreBoard({ issues }: { issues: Issue[] }) {
         title="A closer look at your neighbourhood."
         description="Find what needs attention, follow community progress and see where you can help."
       />
-      <CityMap issues={shown} />
-      <p className="muted" style={{ margin: "10px 0" }}>
-        {shown.length} in this view
-      </p>
-      <input
-        className="explore-search"
-        aria-label="Search community reports"
-        placeholder="Search a street, issue or neighbourhood"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      <p className="muted">Searches up to 60 recent reports in this view.</p>
-      <div className="chips" style={{ marginTop: 10 }}>
-        {["all", "open", "resolved"].map((item) => (
-          <button
-            key={item}
-            className="chip"
-            data-on={state === item}
-            aria-pressed={state === item}
-            type="button"
-            onClick={() => setState(item)}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
-      <label className="field" style={{ maxWidth: 360, margin: "16px 0" }}>
-        Report category
-        <Select
-          aria-label="Report category"
-          value={category}
-          onValueChange={setCategory}
-          renderOption={(value, label) => (
-            <span className="category-option">
-              {value !== "all" ? <CategoryIcon category={value} /> : null}
-              {label}
-            </span>
-          )}
-        >
-          <option value="all">All categories</option>
-          {categories.map((item) => (
-            <option key={item} value={item}>
-              {categoryLabels[item]}
-            </option>
+      {!issues.length ? (
+        <DiscoveryEmpty />
+      ) : (
+        <>
+          <CityMap issues={shown} />
+          <p className="muted" style={{ margin: "10px 0" }}>
+            {shown.length} in this view
+          </p>
+          <input
+            className="explore-search"
+            aria-label="Search community reports"
+            placeholder="Search a street, issue or neighbourhood"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <p className="muted">Searches up to 60 recent reports in this view.</p>
+          <div className="chips" style={{ marginTop: 10 }}>
+            {["all", "open", "resolved"].map((item) => (
+              <button
+                key={item}
+                className="chip"
+                data-on={state === item}
+                aria-pressed={state === item}
+                type="button"
+                onClick={() => setState(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <label className="field" style={{ maxWidth: 360, margin: "16px 0" }}>
+            Report category
+            <Select
+              aria-label="Report category"
+              value={category}
+              onValueChange={setCategory}
+              renderOption={(value, label) => (
+                <span className="category-option">
+                  {value !== "all" ? <CategoryIcon category={value} /> : null}
+                  {label}
+                </span>
+              )}
+            >
+              <option value="all">All categories</option>
+              {categories.map((item) => (
+                <option key={item} value={item}>
+                  {categoryLabels[item]}
+                </option>
+              ))}
+            </Select>
+          </label>
+          {!shown.length ? (
+            <EmptyState
+              title="A fresh view of your city."
+              description="No reports match these filters yet. Try another category, or share something you have noticed."
+              href="/report"
+              label="Report an issue"
+            />
+          ) : null}
+          {shown.map((issue) => (
+            <IssueCard key={issue.slug} issue={issue} />
           ))}
-        </Select>
-      </label>
-      {!shown.length ? (
-        <EmptyState
-          title="A fresh view of your city."
-          description="No reports match these filters yet. Try another category, or share something you have noticed."
-          href="/report"
-          label="Report an issue"
-        />
-      ) : null}
-      {shown.map((issue) => (
-        <IssueCard key={issue.slug} issue={issue} />
-      ))}
+        </>
+      )}
     </>
   );
 }

@@ -228,6 +228,14 @@ try {
     );
   }
   if (!quick) {
+    const web = path.join(root, "apps/web");
+    const webTests = (await readdir(path.join(web, "test")))
+      .filter((name) => name.endsWith(".test.ts"))
+      .sort()
+      .map((name) => `test/${name}`);
+    await gate("Web map, publication and public-session regressions", () =>
+      runNode(["--test", ...webTests], web),
+    );
     let simulation;
     await gate("Start local OpenAI/R2 simulation", async () => {
       simulation = await startSimulation();

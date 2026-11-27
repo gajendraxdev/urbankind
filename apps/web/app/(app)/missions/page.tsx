@@ -1,5 +1,7 @@
+import { DiscoveryEmpty } from "@/components/discovery-empty";
+import { discoveryQuery } from "@/lib/discovery";
 import { DiscoveryScope } from "@/components/discovery-scope";
-import { EmptyState, MissionCard, PageHeading } from "@/components/ui";
+import { MissionCard, PageHeading } from "@/components/ui";
 import { api } from "@/lib/server-api";
 import type { Mission } from "@/lib/types";
 import Link from "next/link";
@@ -8,7 +10,7 @@ export default async function Missions({
 }: {
   searchParams: Promise<{ scope?: string }>;
 }) {
-  const scope = (await searchParams).scope === "everywhere" ? "?scope=everywhere" : "";
+  const scope = await discoveryQuery((await searchParams).scope);
   const { missions } = await api<{ missions: Mission[] }>(`/missions${scope}`);
   return (
     <>
@@ -31,12 +33,9 @@ export default async function Missions({
           ))}
         </div>
       ) : (
-        <EmptyState
-          icon="flag"
+        <DiscoveryEmpty
           title="Good things are on the horizon."
-          description="No missions have been published in this view yet. Your organisation could create the first one."
-          href="/workspace"
-          label="Start a community mission"
+          description="No missions have been published in this view yet. Explore another community or share an issue that could inspire local action."
         />
       )}
     </>

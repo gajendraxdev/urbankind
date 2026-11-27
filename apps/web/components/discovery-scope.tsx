@@ -2,17 +2,22 @@
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { usePlatform } from "./provider";
+import { BrowsingLocation } from "./location-switcher";
 export function DiscoveryScope() {
   const path = usePathname(),
     params = useSearchParams(),
-    { city, location } = usePlatform();
-  const everywhere = params.get("scope") === "everywhere";
+    { city, locationChosen } = usePlatform();
+  const everywhere = params.get("scope") === "everywhere" || !locationChosen;
   return (
     <div className="discovery-scope">
       <div className="segmented" aria-label="Discovery area">
-        <Link href={path} aria-current={!everywhere ? "page" : undefined}>
-          {location ? city.name : "Selected area"}
-        </Link>
+        {locationChosen ? (
+          <Link href={path} aria-current={!everywhere ? "page" : undefined}>
+            {city.name}
+          </Link>
+        ) : (
+          <BrowsingLocation />
+        )}
         <Link href={`${path}?scope=everywhere`} aria-current={everywhere ? "page" : undefined}>
           Everywhere
         </Link>

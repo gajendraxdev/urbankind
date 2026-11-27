@@ -6,7 +6,7 @@ import { BrowsingLocation } from "./location-switcher";
 import { Brand } from "./ui";
 import { Icon } from "./icons";
 import { SignOut } from "./sign-out";
-export function SiteHeader() {
+export function SiteHeader({ browse = false }: { browse?: boolean }) {
   const [open, setOpen] = useState(false),
     { user } = usePlatform();
   return (
@@ -14,11 +14,35 @@ export function SiteHeader() {
       <div className="site-bar-inner marketing-wrap">
         <Brand />
         <nav aria-label="Primary" className={open ? "is-open" : ""}>
-          <a href="/#how" onClick={() => setOpen(false)}>
-            How it works
-          </a>
-          <Link href="/explore">Explore communities</Link>
-          <a href="/#organisations">For organisations</a>
+          {browse ? (
+            <>
+              <Link href="/explore" onClick={() => setOpen(false)}>
+                Explore
+              </Link>
+              <Link href="/missions" onClick={() => setOpen(false)}>
+                Volunteer
+              </Link>
+              <Link href="/organisations" onClick={() => setOpen(false)}>
+                Organisations
+              </Link>
+              <a href="/#how" onClick={() => setOpen(false)}>
+                How it works
+              </a>
+            </>
+          ) : (
+            <>
+              <a href="/#how" onClick={() => setOpen(false)}>
+                How it works
+              </a>
+              <Link href="/explore">Explore communities</Link>
+              <a href="/#organisations">For organisations</a>
+            </>
+          )}
+          {!user ? (
+            <Link href="/login" className="menu-signin" onClick={() => setOpen(false)}>
+              Sign in
+            </Link>
+          ) : null}
           {user ? <SignOut /> : null}
         </nav>
         <div className="end">

@@ -20,7 +20,7 @@
   min-height: 44px;
 }
 @media (max-width: 1100px) {
-  .top-log-out {
+  .top-actions .top-log-out {
     display: none;
   }
 }

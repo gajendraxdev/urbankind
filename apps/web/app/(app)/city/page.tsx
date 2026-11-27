@@ -4,14 +4,21 @@ import { EmptyState, IssueCard, MissionCard, OrgCard, PageHeading } from "@/comp
 
 import { Icon } from "@/components/icons";
 
-import { api } from "@/lib/server-api";
+import { api, publicViewer } from "@/lib/server-api";
 
 import type { HomePayload } from "@/lib/types";
+import { GuestHome } from "@/features/discovery/guest-home";
 
 import Link from "next/link";
 import { ModuleLinks } from "@/components/civic-icons";
 
-export default async function CityPage() {
+export default async function CityPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ scope?: string }>;
+}) {
+  const signedIn = !!(await publicViewer());
+  if (!signedIn) return <GuestHome scope={(await searchParams).scope} />;
   const home = await api<HomePayload>("/home");
   const places = [home.featured, ...home.issues].filter((i) => i != null);
   return (
@@ -29,25 +36,27 @@ export default async function CityPage() {
         }
       />
 
-      <div className="stat-cards">
-        {(
-          [
-            ["/explore", "Issues reported", home.stats.issues, "report"],
-            ["/explore", "Verified resolutions", home.stats.resolved, "impact"],
-            ["/missions", "Volunteer registrations", home.stats.volunteers, "volunteer"],
-            ["/organisations", "Verified organisations", home.stats.organisations, "building"],
-          ] as const
-        ).map(([href, label, n, icon]) => (
-          <Link key={String(label)} href={String(href)}>
-            <span className="stat-top">
-              {label}
-              <Icon name={icon} />
-            </span>
-            <strong>{n}</strong>
-            <small>Community activity</small>
-          </Link>
-        ))}
-      </div>
+      {Object.values(home.stats).some((n) => n > 0) ? (
+        <div className="stat-cards">
+          {(
+            [
+              ["/explore", "Issues reported", home.stats.issues, "report"],
+              ["/explore", "Verified resolutions", home.stats.resolved, "impact"],
+              ["/missions", "Volunteer registrations", home.stats.volunteers, "volunteer"],
+              ["/organisations", "Verified organisations", home.stats.organisations, "building"],
+            ] as const
+          ).map(([href, label, n, icon]) => (
+            <Link key={String(label)} href={String(href)}>
+              <span className="stat-top">
+                {label}
+                <Icon name={icon} />
+              </span>
+              <strong>{n}</strong>
+              <small>Community activity</small>
+            </Link>
+          ))}
+        </div>
+      ) : null}
 
       <ModuleLinks />
       <div className="welcome-banner">

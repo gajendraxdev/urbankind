@@ -2,6 +2,8 @@
 @import "./marketing.css";
 @import "./causes.css";
 @import "./report-review.css";
+@import "./discovery.css";
+@import "./map-markers.css";
 :root {
   --bg: #f5f7f2;
   --paper: #fff;

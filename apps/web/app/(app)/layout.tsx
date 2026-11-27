@@ -1,5 +1,7 @@
 import { AppChrome } from "@/components/chrome";
+import { publicViewer } from "@/lib/server-api";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return <AppChrome>{children}</AppChrome>;
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const signedIn = !!(await publicViewer());
+  return <AppChrome signedIn={signedIn}>{children}</AppChrome>;
 }

@@ -1,3 +1,4 @@
+import { discoveryQuery } from "@/lib/discovery";
 import { DiscoveryScope } from "@/components/discovery-scope";
 import { EmptyState, MissionCard, PageHeading } from "@/components/ui";
 import { ResourceCard, type ResourceRequest } from "@/features/community/resources";
@@ -20,7 +21,7 @@ export default async function Support({
 }: {
   searchParams: Promise<{ scope?: string }>;
 }) {
-  const scope = (await searchParams).scope === "everywhere" ? "?scope=everywhere" : "";
+  const scope = await discoveryQuery((await searchParams).scope);
   const [{ missions }, { requests }] = await Promise.all([
     api<{ missions: Mission[] }>(`/missions${scope}`),
     api<{ requests: ResourceRequest[] }>(`/resource-requests${scope}`),

@@ -6,6 +6,8 @@ const workspaceEnv = path.resolve(process.cwd(), "../../.env");
 if (existsSync(workspaceEnv)) process.loadEnvFile(workspaceEnv);
 
 const nextConfig: NextConfig = {
+  // Preserve the requested hostname in auth redirects, including loopback previews.
+  skipMiddlewareUrlNormalize: true,
   // Linux CI produces the standalone release. Normal local builds also work
   // on Windows machines where creating native symlinks requires extra rights.
   output: process.env.NEXT_STANDALONE === "true" ? "standalone" : undefined,

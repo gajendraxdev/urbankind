@@ -1,5 +1,7 @@
+import { DiscoveryEmpty } from "@/components/discovery-empty";
+import { discoveryQuery } from "@/lib/discovery";
 import { DiscoveryScope } from "@/components/discovery-scope";
-import { EmptyState, OrgCard, PageHeading } from "@/components/ui";
+import { OrgCard, PageHeading } from "@/components/ui";
 import { api } from "@/lib/server-api";
 import type { Org } from "@/lib/types";
 import Link from "next/link";
@@ -9,7 +11,7 @@ export default async function Organisations({
 }: {
   searchParams: Promise<{ scope?: string }>;
 }) {
-  const scope = (await searchParams).scope === "everywhere" ? "?scope=everywhere" : "";
+  const scope = await discoveryQuery((await searchParams).scope);
   const { organisations } = await api<{ organisations: Org[] }>(`/organisations${scope}`);
   return (
     <>
@@ -32,12 +34,9 @@ export default async function Organisations({
           ))}
         </div>
       ) : (
-        <EmptyState
-          icon="building"
+        <DiscoveryEmpty
           title="Help build your city’s circle."
           description="No organisations have joined this community yet. Give your group a home here."
-          href="/organisations/new"
-          label="Register your organisation"
         />
       )}
     </>

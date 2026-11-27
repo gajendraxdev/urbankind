@@ -9,10 +9,18 @@ import { MobileNavigation } from "./mobile-navigation";
 import { mainNavigation as navigation, mobileTabs } from "@/lib/iconography";
 import { LegalLinks } from "./legal-links";
 import { SignOut } from "./sign-out";
-export function AppChrome({ children }: { children: React.ReactNode }) {
+import { VisitorChrome } from "./visitor-chrome";
+export function AppChrome({
+  children,
+  signedIn,
+}: {
+  children: React.ReactNode;
+  signedIn: boolean;
+}) {
   const pathname = usePathname(),
-    { user, location } = usePlatform(),
+    { user, location, loading } = usePlatform(),
     active = (href: string) => pathname === href || pathname.startsWith(href + "/");
+  if (!(loading ? signedIn : !!user)) return <VisitorChrome>{children}</VisitorChrome>;
   return (
     <div className="app-shell">
       <aside className="rail">

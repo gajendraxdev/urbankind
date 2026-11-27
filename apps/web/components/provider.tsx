@@ -12,21 +12,25 @@ type Context = {
   loading: boolean;
   selectLocation: (choice: LocationChoice) => void;
   location: LocationChoice | null;
+  locationChosen: boolean;
   refresh: () => Promise<void>;
 };
 const PlatformContext = createContext<Context | null>(null);
 export function PlatformProvider({
   children,
   initialCity = "pune",
+  initialLocationChosen = false,
 }: {
   children: React.ReactNode;
   initialCity?: string;
+  initialLocationChosen?: boolean;
 }) {
   const [cities, setCities] = useState<City[]>([...starterCities]),
     [citySlug, setCity] = useState(initialCity),
     [user, setUser] = useState<Me["user"]>(null),
     [loading, setLoading] = useState(true);
   const [location, setLocation] = useState<LocationChoice | null>(null);
+  const [locationChosen, setLocationChosen] = useState(initialLocationChosen);
   const [authError, setAuthError] = useState("");
   const requestVersion = useRef(0);
   const router = useRouter(),
@@ -88,13 +92,18 @@ export function PlatformProvider({
       previous.some((c) => c.slug === choice.city.slug) ? previous : [...previous, choice.city],
     );
     setLocation(choice);
+    setLocationChosen(true);
     setCity(choice.city.slug);
-    router.refresh();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("scope") === "everywhere") {
+      params.delete("scope");
+      router.replace(`${pathname}${params.size ? `?${params}` : ""}`);
+    } else router.refresh();
   }
   const city = cities.find((c) => c.slug === citySlug) ?? location?.city ?? cities[0];
   return (
     <PlatformContext.Provider
-      value={{ city, cities, user, loading, selectLocation, location, refresh }}
+      value={{ city, cities, user, loading, selectLocation, location, locationChosen, refresh }}
     >
       {children}
       {authError ? (

@@ -1,3 +1,4 @@
+import { discoveryQuery } from "@/lib/discovery";
 import { DiscoveryScope } from "@/components/discovery-scope";
 import { ExploreBoard } from "@/components/explore";
 import { api } from "@/lib/server-api";
@@ -9,7 +10,7 @@ export default async function ExplorePage({
 }: {
   searchParams: Promise<{ scope?: string }>;
 }) {
-  const scope = (await searchParams).scope === "everywhere" ? "?scope=everywhere" : "";
+  const scope = await discoveryQuery((await searchParams).scope);
   const [data, { hotspots }] = await Promise.all([
     api<{ issues: Issue[] }>(`/issues${scope}`),
     api<{ hotspots: { x: number; y: number; reports: number; neighbourhood: string }[] }>(
