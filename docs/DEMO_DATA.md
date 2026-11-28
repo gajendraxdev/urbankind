@@ -42,6 +42,22 @@ Running it again returns `inserted: false` without duplicating content or image 
 
 ## Application behavior
 
+### Explicit submission support activation
+
+The `enable-support` maintenance action with `batch=showcase` prepares the existing
+six original and ten showcase organisations for the owner's requested mock checkout
+demonstration. It records an explicit fictional-identity approval, enables direct support,
+and also enables support for already-verified real organisations owned by the configured
+base account. It never verifies unrelated real organisations or changes event statuses.
+Existing demo remarks, images, ownership, discussions and historical contributions remain intact.
+
+Deploy the tested command first, then run **Manage demo data** with `action=enable-support`
+and `batch=showcase`. Approval and support settings are atomic, guarded by the expected seed
+identities and recorded in audit logs. `demo_support_activation_v1` stores the before-state
+for recovery. Rerunning is a no-op, so later owner settings are not silently reset.
+Cancelled, closed and completed events remain ineligible. No payment or notification is seeded.
+These sample approvals demonstrate application workflows and do not certify real-world identity.
+
 Seeded records use normal discovery, search, maps, nearby suggestions, counts, charts and
 workflows. Their provenance does not grant or remove permissions. They retain the existing
 remarks in their content. There is no separate runtime demo mode or read-only UI.
