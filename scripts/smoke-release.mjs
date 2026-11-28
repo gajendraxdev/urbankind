@@ -246,6 +246,19 @@ try {
       if(profile.status!==200)throw new Error('Showcase public profile is unavailable.');
       const photo=(await profile.json()).data.profile.avatarUrl;
       if(!photo || (await fetch('http://127.0.0.1:4000'+photo)).status!==200)throw new Error('Owned showcase portrait is unavailable.');
+      const [org]=await db.execute(sql.raw("SELECT id,slug FROM organisations WHERE slug='uk-demo-v3-organisation-01'"));
+      const hasSupport=async()=>{
+        const page=await fetch('http://127.0.0.1:3000/organisations/'+org.slug);
+        if(page.status!==200)throw new Error('Organisation page failed to load.');
+        return (await page.text()).includes('class="support-button"');
+      };
+      if(await hasSupport())throw new Error('An unverified organisation must not display a Support button.');
+      await db.execute(sql.raw('UPDATE organisations SET verified=true WHERE id='+org.id));
+      if(await hasSupport())throw new Error('Disabled direct support must not display a Support button.');
+      await db.execute(sql.raw("INSERT INTO organisation_support_settings(org_id,enabled,updated_by) VALUES("+org.id+",true,'artifact-support-check') ON CONFLICT(org_id) DO UPDATE SET enabled=true"));
+      if(!await hasSupport())throw new Error('Enabled eligible support must display a Support button.');
+      await db.execute(sql.raw('UPDATE organisation_support_settings SET enabled=false WHERE org_id='+org.id));
+      if(await hasSupport())throw new Error('Turning direct support off must hide the Support button.');
     } finally {await db.$client.end();}
   `,
       ],

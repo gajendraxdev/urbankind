@@ -27,7 +27,8 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
         <p className="kicker">{m.neighbourhood} · COMMUNITY MISSION</p>
         <h1>{m.title}</h1>
         <SupportButton
-          href={m.campaign ? `/give/${m.campaign.slug}` : `/support/mission/${m.slug}`}
+          kind={m.campaign ? "campaign" : "mission"}
+          slug={m.campaign?.slug ?? m.slug}
         />
         <div className="pills">
           <span className="pill">{open ? "Open for volunteers" : availability.label}</span>

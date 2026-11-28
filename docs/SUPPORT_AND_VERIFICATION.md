@@ -6,6 +6,8 @@ Each organisation is the intended recipient of its own support. The current paym
 
 Public organisation and event pages use the same heart-shaped Support control. Organisation owners explicitly enable direct support after UrbanKind identity verification. Published campaigns remain a separate, budgeted purpose. Event support is available through its published campaign or enabled organiser support; cancelled/closed/completed events do not accept new targeted orders.
 
+The shared Support control checks the public server eligibility before rendering. Disabled or unverified organisations and ineligible events have no Support button. If the optional eligibility request fails, the profile remains available without that action. Checkout independently rechecks current eligibility when creating or completing an order.
+
 An authenticated donor selects a recipient/purpose and a whole-rupee amount between 100 and 50,000. The server resolves the organisation and purpose, checks eligibility, and creates a 30-minute pending order. A per-account request UUID makes retries idempotent; reusing it with another amount or purpose returns 409. Checkout displays the recipient, purpose, amount and mock-mode notice. The donor can complete, fail or cancel the mock payment. Completed decisions are idempotent; incompatible transitions cannot change a terminal record. Retrying a failed/cancelled/expired payment creates a new order.
 
 Only the donor can complete/cancel an order. Owners/managers can read their organisation's reporting, without donor login email or bank information. Notifications, successful mock totals and order status are written in one transaction. Real-fund totals remain zero. A payment record is explicitly labelled as a test record and is not a tax receipt.

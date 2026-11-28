@@ -77,6 +77,15 @@ test(
         sql`UPDATE organisations SET verified=true,verification_status='verified' WHERE id=${org.id}`,
       );
       assert.equal(
+        (await f.call("GET", "/support/mission/support-event")).body.data.available,
+        false,
+      );
+      assert.equal(
+        (await f.call("GET", "/support/campaign/support-campaign")).body.data.available,
+        true,
+        "An itemised campaign is separate from organisation direct support.",
+      );
+      assert.equal(
         (await f.call("GET", `/support/organisation/${slug}`)).body.data.available,
         false,
       );
@@ -117,6 +126,39 @@ test(
       assert.equal(
         (await f.call("GET", `/support/organisation/${slug}`)).body.data.available,
         true,
+      );
+      assert.equal(
+        (await f.call("GET", "/support/mission/support-event")).body.data.available,
+        true,
+      );
+      assert.equal(
+        (
+          await f.call(
+            "POST",
+            `/organisations/${slug}/support-settings`,
+            { enabled: false, expectedRevision: 1 },
+            owner,
+          )
+        ).status,
+        200,
+      );
+      for (const path of [`/support/organisation/${slug}`, "/support/mission/support-event"])
+        assert.equal((await f.call("GET", path)).body.data.available, false);
+      assert.equal((await make(input())).status, 409);
+      assert.equal(
+        (await f.call("GET", "/support/campaign/support-campaign")).body.data.available,
+        true,
+      );
+      assert.equal(
+        (
+          await f.call(
+            "POST",
+            `/organisations/${slug}/support-settings`,
+            { enabled: true, expectedRevision: 2 },
+            owner,
+          )
+        ).status,
+        200,
       );
       assert.equal((await workspace(manager)).body.data.canManageSettings, false);
       assert.equal((await workspace(donor)).status, 403);

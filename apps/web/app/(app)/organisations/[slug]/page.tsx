@@ -48,7 +48,7 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
           </div>
         </div>
         <div className="actions">
-          <SupportButton href={`/support/organisation/${slug}`} />
+          <SupportButton kind="organisation" slug={slug} />
           <JoinOrganisation slug={slug} key={slug} />
         </div>
       </div>
