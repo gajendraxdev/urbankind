@@ -37,10 +37,10 @@ export async function readableMedia(
 ) {
   const published = mediaReferences(key, true);
   const reviewable = sql`${admin} AND EXISTS(SELECT 1 FROM issues WHERE photo_url IN (${key},${`/uploads/${key}`}) OR after_photo_url IN (${key},${`/uploads/${key}`}))`;
-  const [image] = await query<{ mime: string; provider: string }>(
+  const [image] = await query<{ mime: string; provider: string; variant_version: number }>(
     db,
     sql`
-    SELECT mime,provider FROM media WHERE key=${key} AND NOT deleting AND (owner_id=${viewerId} OR ${published} OR (${reviewable}))
+    SELECT mime,provider,variant_version FROM media WHERE key=${key} AND NOT deleting AND (owner_id=${viewerId} OR ${published} OR (${reviewable}))
   `,
   );
   if (image) return image;
@@ -52,5 +52,5 @@ export async function readableMedia(
     SELECT 1 WHERE NOT EXISTS(SELECT 1 FROM media WHERE key=${key}) AND (${published} OR (${reviewable}))
   `,
   );
-  return legacy ? { mime: "image/jpeg", provider: "local" } : null;
+  return legacy ? { mime: "image/jpeg", provider: "local", variant_version: 0 } : null;
 }

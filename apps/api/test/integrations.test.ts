@@ -316,6 +316,23 @@ test(
           const metadata = await sharp(finalBytes).metadata();
           assert.equal(metadata.format, "jpeg");
           assert.equal(metadata.exif, undefined);
+          const thumbnail = await service.inject({
+            method: "GET",
+            url: `/media/${key}?size=thumb`,
+            headers: { cookie: `uk_session=${tokens.owner}` },
+          });
+          assert.equal(thumbnail.statusCode, 302, thumbnail.body);
+          assert.equal(thumbnail.headers["cache-control"], "private,no-store");
+          const thumbnailUrl = new URL(String(thumbnail.headers.location));
+          assert.ok(thumbnailUrl.pathname.endsWith("-thumb.webp"));
+          const thumbnailBytes = Buffer.from(await (await fetch(thumbnailUrl)).arrayBuffer());
+          const thumbnailMetadata = await sharp(thumbnailBytes).metadata();
+          assert.equal(thumbnailMetadata.format, "webp");
+          assert.ok(thumbnailMetadata.width! <= 128 && thumbnailMetadata.height! <= 128);
+          assert.equal(
+            (await service.inject({ method: "GET", url: `/media/${key}?size=thumb` })).statusCode,
+            404,
+          );
           const report = await call(
             "POST",
             "/issues",

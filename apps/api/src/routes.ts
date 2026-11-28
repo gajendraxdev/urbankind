@@ -1,4 +1,4 @@
-import { homeStatsSchema } from "@urbankind/shared";
+import { homeStatsSchema, mediaVariantVersion } from "@urbankind/shared";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { randomBytes } from "node:crypto";
@@ -313,7 +313,7 @@ export async function registerRoutes(app: FastifyInstance) {
         );
         if (!existingImage)
           await tx.execute(
-            sql`INSERT INTO media(key,owner_id,mime,size,provider) VALUES(${key},${user.id},${image.mime},${image.size},${image.provider})`,
+            sql`INSERT INTO media(key,owner_id,mime,size,provider,variant_version) VALUES(${key},${user.id},${image.mime},${image.size},${image.provider},${mediaVariantVersion})`,
           );
         await tx.execute(sql`UPDATE media SET retained=true WHERE key=${key}`);
         if (analyse) await tx.execute(sql`INSERT INTO image_jobs(issue_id) VALUES(${rows[0].id})`);

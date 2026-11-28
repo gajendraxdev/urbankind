@@ -17,7 +17,12 @@ test(
     await f.db.execute(
       sql`INSERT INTO notifications(user_id,title,href) VALUES('historical@example.test','An old update','/city')`,
     );
-    for (const file of ["0017_notification_delivery", "0018_organisation_membership"]) {
+    for (const file of [
+      "0017_notification_delivery",
+      "0018_organisation_membership",
+      "0019_organisation_support",
+      "0020_media_variants",
+    ]) {
       const migration = await readFile(
         new URL(`../../../packages/db/drizzle/${file}.sql`, import.meta.url),
         "utf8",

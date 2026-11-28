@@ -63,11 +63,16 @@ test("review migrations preserve existing identity, verification history and civ
     ],
   );
   const [image] = await db.execute(
-    sql`SELECT retained,deleting,cleanup_after FROM media WHERE key=${key}`,
+    sql`SELECT retained,deleting,cleanup_after,variant_version FROM media WHERE key=${key}`,
   );
   assert.equal(image.retained, true);
   assert.equal(image.deleting, false);
   assert.ok(image.cleanup_after);
+  assert.equal(
+    image.variant_version,
+    0,
+    "Legacy media stays readable before an explicit backfill.",
+  );
   await db.execute(
     sql`INSERT INTO resolution_verifications(issue_id,user_id,round,note) VALUES(${Number(issue.id)},'verifier@example.test',2,'A second independent verification after reopening.')`,
   );

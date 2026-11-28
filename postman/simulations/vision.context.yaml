@@ -51,6 +51,13 @@ assumptions:
     verification: On 2026-11-28 the full local check passed 100 API tests and 42 web tests with 35 provider requests (20 R2 and 15 OpenAI). The bundled-image worker completed through the require-context mock while preserving the report summary, image reference and provenance. Traversal, external URLs and non-image paths were rejected. This does not establish live model access or factual classification accuracy.
     source: apps/api/test/seeded-records.test.ts; apps/api/src/services/report-image.ts; apps/api/src/services/image-queue.ts; postman/mocks/openai/default.js
     updated_at: "2026-11-28"
+  - id: owned-media-webp-variants
+    status: supported
+    claim: Under the local S3 subset, processed originals and their thumb/card/detail WebP siblings use the same provider; thumbnail redirects require current parent authorization.
+    reason: The actual S3 adapter wrote the original and three deterministic siblings through SigV4-verified HTTP. An authenticated thumbnail read produced a signed sibling URL whose fetched bytes decoded as WebP; the same anonymous read was denied before signing.
+    verification: On 2026-11-28 all four integration tests passed with no skips against the local Postman simulation, recording 24 R2 and one OpenAI request events. Seventeen local storage, privacy, Google photo, migration and backfill checks also passed. No live R2 request or live CORS claim is made.
+    source: apps/api/test/integrations.test.ts; apps/api/test/media-variants.test.ts; apps/api/test/media-variant-backfill.test.ts; apps/api/src/services/storage.ts; postman/mocks/r2/default.js
+    updated_at: "2026-11-28"
 fingerprints:
   - id: local-implementation
     date: "2026-11-26"

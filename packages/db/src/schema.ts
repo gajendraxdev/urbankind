@@ -304,6 +304,7 @@ export const organisationMembers = pgTable(
 );
 export const media = pgTable("media", {
   key: text("key").primaryKey(),
+  variantVersion: integer("variant_version").notNull().default(0),
   cleanupAfter: timestamp("cleanup_after", { withTimezone: true, mode: "date" })
     .notNull()
     .defaultNow(),

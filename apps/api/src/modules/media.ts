@@ -22,6 +22,8 @@ import { integrationSettings } from "../services/integration-settings.ts";
 import { requireViewer } from "./access.ts";
 import { readableMedia } from "../services/media-records.ts";
 import { config } from "../config.ts";
+import { mediaVariantVersion } from "@urbankind/shared";
+import { imageVariantKey, originalImageKey } from "../services/image-variants.ts";
 export async function mediaRoutes(app: FastifyInstance) {
   app.get("/media/options", async (_request, reply) => {
     const { settings } = await integrationSettings(app.db);
@@ -105,7 +107,7 @@ export async function mediaRoutes(app: FastifyInstance) {
       const image = final;
       await app.db.transaction(async (tx) => {
         await tx.execute(
-          sql`INSERT INTO media(key,owner_id,mime,size,provider) VALUES(${image.key},${user.id},${image.mime},${image.size},'r2')`,
+          sql`INSERT INTO media(key,owner_id,mime,size,provider,variant_version) VALUES(${image.key},${user.id},${image.mime},${image.size},'r2',${image.variantVersion})`,
         );
         const saved = await query(
           tx,
@@ -129,7 +131,7 @@ export async function mediaRoutes(app: FastifyInstance) {
     const image = await putImage(await file.toBuffer(), "community");
     try {
       await app.db.execute(
-        sql`INSERT INTO media(key,owner_id,mime,size,provider) VALUES(${image.key},${user.id},${image.mime},${image.size},${image.provider})`,
+        sql`INSERT INTO media(key,owner_id,mime,size,provider,variant_version) VALUES(${image.key},${user.id},${image.mime},${image.size},${image.provider},${image.variantVersion})`,
       );
     } catch (error) {
       await removeImage(image.key, image.provider);
@@ -138,7 +140,10 @@ export async function mediaRoutes(app: FastifyInstance) {
     return reply.data({ key: image.key, url: `/media/${image.key}` }, 201);
   });
   async function serveImage(request: FastifyRequest, reply: FastifyReply) {
-    const key = (request.params as { "*": string })["*"];
+    const key = originalImageKey((request.params as { "*": string })["*"]);
+    const { size } = z
+      .object({ size: z.enum(["thumb", "card", "detail"]).optional() })
+      .parse(request.query);
     const image = await readableMedia(
       app.db,
       key,
@@ -146,15 +151,19 @@ export async function mediaRoutes(app: FastifyInstance) {
       !!request.viewer && config.admins.includes(request.viewer.email),
     );
     if (!image) throw notFound("That image is unavailable.");
+    const useVariant = size && image.variant_version >= mediaVariantVersion;
+    const servedKey = useVariant ? imageVariantKey(key, size) : key;
     if (image.provider === "r2" || image.provider === "s3") {
       const { settings } = await integrationSettings(app.db);
       reply.header("Cache-Control", "private,no-store").header("Referrer-Policy", "no-referrer");
       return reply.redirect(
-        await signedDownload(key, image.provider, settings.storage.downloadUrlSeconds),
+        await signedDownload(servedKey, image.provider, settings.storage.downloadUrlSeconds),
       );
     }
     reply.header("Cache-Control", "private,no-store").header("X-Content-Type-Options", "nosniff");
-    return reply.type(image.mime).send(await getImage(key, image.provider));
+    return reply
+      .type(useVariant ? "image/webp" : image.mime)
+      .send(await getImage(servedKey, image.provider));
   }
   app.get("/media/*", serveImage);
   app.get("/uploads/*", serveImage);

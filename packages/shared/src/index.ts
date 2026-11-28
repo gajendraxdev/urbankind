@@ -100,3 +100,6 @@ export * from "./issue-actions.ts";
 export * from "./profile-settings.ts";
 export * from "./membership.ts";
 export * from "./support.ts";
+export * from "./report-map.ts";
+export * from "./media-variants.ts";
+export * from "./pagination.ts";

@@ -6,6 +6,46 @@ import { AppError } from "../errors.ts";
 import { uploadRoot } from "../paths.ts";
 
 import { checkedKey, putObject, readObject, deleteObject } from "./object-storage.ts";
+import { mediaVariantVersion } from "@urbankind/shared";
+import {
+  imageVariantKey,
+  originalImageKey,
+  prepareImageVariants,
+  variantNames,
+} from "./image-variants.ts";
+
+async function storeBytes(key: string, bytes: Buffer, mime: string, provider: string) {
+  checkedKey(key);
+  if (provider === "s3" || provider === "r2") await putObject(key, bytes, mime, provider);
+  else {
+    await mkdir(path.dirname(path.join(uploadRoot, key)), { recursive: true });
+    await writeFile(path.join(uploadRoot, key), bytes);
+  }
+}
+
+async function removeStoredImage(key: string, provider: string) {
+  checkedKey(key);
+  if (provider === "s3" || provider === "r2") await deleteObject(key, provider);
+  else
+    await unlink(path.join(uploadRoot, key)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+    });
+}
+
+/** Caller owns a new key or holds the existing parent media row lock during backfill. */
+export async function writeImageVariants(key: string, bytes: Buffer, provider: string) {
+  originalImageKey(key);
+  try {
+    const prepared = await prepareImageVariants(bytes);
+    for (const variant of prepared)
+      await storeBytes(imageVariantKey(key, variant.size), variant.bytes, "image/webp", provider);
+  } catch (error) {
+    // No ready flag is committed for a partial set; reads continue using the original.
+    for (const size of variantNames)
+      await removeStoredImage(imageVariantKey(key, size), provider).catch(() => {});
+    throw error;
+  }
+}
 export function storageProvider() {
   return process.env.STORAGE_PROVIDER === "r2"
     ? "r2"
@@ -43,12 +83,20 @@ export async function putImage(bytes: Buffer, folder = "reports", provider = sto
   }
   const key = `${folder}/${randomBytes(16).toString("hex")}.jpg`;
   checkedKey(key);
-  if (provider === "s3" || provider === "r2") await putObject(key, bytes, "image/jpeg", provider);
-  else {
-    await mkdir(path.join(uploadRoot, folder), { recursive: true });
-    await writeFile(path.join(uploadRoot, key), bytes);
+  try {
+    await storeBytes(key, bytes, "image/jpeg", provider);
+    await writeImageVariants(key, bytes, provider);
+  } catch (error) {
+    await removeImage(key, provider).catch(() => {});
+    throw error;
   }
-  return { key, mime: "image/jpeg", size: bytes.length, provider };
+  return {
+    key,
+    mime: "image/jpeg",
+    size: bytes.length,
+    provider,
+    variantVersion: mediaVariantVersion,
+  };
 }
 export async function getImage(key: string, provider = storageProvider()) {
   checkedKey(key);
@@ -58,9 +106,13 @@ export async function getImage(key: string, provider = storageProvider()) {
 }
 export async function removeImage(key: string, provider = storageProvider()) {
   checkedKey(key);
-  if (provider === "s3" || provider === "r2") await deleteObject(key, provider);
-  else
-    await unlink(path.join(uploadRoot, key)).catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== "ENOENT") throw error;
-    });
+  let failure: unknown;
+  for (const target of [...variantNames.map((size) => imageVariantKey(key, size)), key]) {
+    try {
+      await removeStoredImage(target, provider);
+    } catch (error) {
+      failure ??= error;
+    }
+  }
+  if (failure) throw failure;
 }

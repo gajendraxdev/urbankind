@@ -115,6 +115,7 @@ test(
         assert.deepEqual(await readableMedia(f.db, photo, ""), {
           mime: "image/jpeg",
           provider: "r2",
+          variant_version: 1,
         });
         await f.db.execute(sql`UPDATE media SET provider='local' WHERE key=${photo}`);
         await f.db.execute(

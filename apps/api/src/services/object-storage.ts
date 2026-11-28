@@ -10,7 +10,7 @@ import { AppError } from "../errors.ts";
 
 export type ObjectProvider = "r2" | "s3";
 export function checkedKey(key: string) {
-  if (!/^[a-z]+\/[a-f0-9]+\.(jpg|png|webp)$/.test(key))
+  if (!/^[a-z]+\/[a-f0-9]+(?:\.(?:jpg|png|webp)|-(?:thumb|card|detail)\.webp)$/.test(key))
     throw new AppError(400, "invalid_media", "Invalid image reference.");
   return key;
 }

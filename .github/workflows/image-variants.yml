@@ -1,0 +1,83 @@
+name: Prepare existing image sizes
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: Maximum originals to process sequentially (1–100)
+        required: true
+        default: "20"
+        type: string
+      after:
+        description: Optional nextCursor from the preceding batch
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: urbankind-production
+  cancel-in-progress: false
+
+jobs:
+  variants:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - name: Prepare a bounded batch using the deployed runtime
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          BATCH_LIMIT: ${{ inputs.limit }}
+          BATCH_AFTER: ${{ inputs.after }}
+        run: |
+          set -Eeuo pipefail
+          : "${DEPLOY_HOST:?Add DEPLOY_HOST}"
+          : "${DEPLOY_USER:?Add DEPLOY_USER}"
+          : "${DEPLOY_PATH:?Add DEPLOY_PATH}"
+          : "${DEPLOY_SSH_KEY:?Add DEPLOY_SSH_KEY}"
+          : "${DEPLOY_KNOWN_HOSTS:?Add DEPLOY_KNOWN_HOSTS}"
+          DEPLOY_PORT="${DEPLOY_PORT:-22}"
+          [[ "$DEPLOY_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ ]]
+          [[ "$DEPLOY_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$DEPLOY_PORT" =~ ^[0-9]{1,5}$ ]]
+          (( 10#$DEPLOY_PORT >= 1 && 10#$DEPLOY_PORT <= 65535 ))
+          [[ "$DEPLOY_PATH" =~ ^/(var/www|srv|home)/[a-zA-Z0-9_./-]+$ ]]
+          [[ "$DEPLOY_PATH/" != *'/../'* && "$DEPLOY_PATH/" != *'/./'* ]]
+          [[ "$BATCH_LIMIT" =~ ^[0-9]{1,3}$ ]]
+          (( 10#$BATCH_LIMIT >= 1 && 10#$BATCH_LIMIT <= 100 ))
+          [[ -z "$BATCH_AFTER" || "$BATCH_AFTER" =~ ^[a-z]+/[a-f0-9]+\.(jpg|png|webp)$ ]]
+          key_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$key_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$key_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$key_dir/known_hosts"
+          chmod 600 "$key_dir/key" "$key_dir/known_hosts"
+          ssh_options=(-i "$key_dir/key" -o BatchMode=yes -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$key_dir/known_hosts"
+            -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
+          timeout 150s ssh "${ssh_options[@]}" -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
+            "timeout --signal=TERM --kill-after=5s 120s bash -s -- '$DEPLOY_PATH' '$GITHUB_SHA' '$BATCH_LIMIT' '$BATCH_AFTER'" <<'REMOTE'
+          set -Eeuo pipefail
+          base="$1"; commit="$2"; limit="$3"; after="$4"
+          if ! command -v node >/dev/null && [[ -s "$HOME/.nvm/nvm.sh" ]]; then
+            set +u
+            source "$HOME/.nvm/nvm.sh"
+            set -u
+          fi
+          command -v node >/dev/null
+          [[ "$base" == "$(realpath -m -- "$base")" && -d "$base" ]]
+          exec 9> "$base/.deploy.lock"
+          flock -n 9
+          # Existing processed originals only; one image at a time, no dependency install or build.
+          node --max-old-space-size=192 "$base/current/api/dist/backfill-media-variants.js" \
+            "$base/shared/.env" --confirm-variants --expect-commit="$commit" --limit="$limit" --after="$after"
+          REMOTE

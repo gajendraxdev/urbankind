@@ -71,7 +71,7 @@ export async function importGoogleProfilePhoto(
     const imported = await db.transaction(async (tx) => {
       // Register even a race-losing import so normal orphan cleanup can reclaim it.
       await tx.execute(
-        sql`INSERT INTO media(key,owner_id,mime,size,provider) VALUES(${image.key},${userId},${image.mime},${image.size},${image.provider})`,
+        sql`INSERT INTO media(key,owner_id,mime,size,provider,variant_version) VALUES(${image.key},${userId},${image.mime},${image.size},${image.provider},${image.variantVersion})`,
       );
       const changed = await query(
         tx,

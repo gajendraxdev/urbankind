@@ -17,4 +17,5 @@ export async function databaseReady(db: Database) {
   await db.execute(sql`SELECT decided_by FROM organisation_join_requests LIMIT 0`);
   await db.execute(sql`SELECT enabled,revision FROM organisation_support_settings LIMIT 0`);
   await db.execute(sql`SELECT mode,status,request_key FROM donation_orders LIMIT 0`);
+  await db.execute(sql`SELECT variant_version FROM media LIMIT 0`);
 }

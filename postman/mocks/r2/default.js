@@ -37,7 +37,7 @@ http.createServer(async (req,res) => {
     const seconds=Number(url.searchParams.get("X-Amz-Expires") || 900);
     if (Date.now()-stamp>seconds*1000) return send(403,{error:"Expired signature"});
     const objectKey=url.pathname.replace(/^\/r2/ , "");
-    if (!/^\/simulation-bucket\/(incoming|community|reports)\/[a-f0-9]+\.(jpg|png|webp)$/.test(objectKey)) return send(501,{error:"Outside contract subset"});
+    if (!/^\/simulation-bucket\/(incoming|community|reports|avatars)\/[a-f0-9]+(?:\.(?:jpg|png|webp)|-(?:thumb|card|detail)\.webp)$/.test(objectKey)) return send(501,{error:"Outside contract subset"});
     if (req.method==="PUT") {
       if(bytes.length>5_000_000) return send(413,{error:"Too large"});
       objects.set(objectKey,{bytes,type:req.headers["content-type"],etag:`"${hash(bytes)}"`}); res.writeHead(200); return res.end();
