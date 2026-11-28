@@ -5,6 +5,9 @@ import { createDb, platformSettings, auditLogs } from "@urbankind/db";
 import { eq } from "drizzle-orm";
 import { seedDemoData } from "./services/demo-seed.ts";
 import { seedDemoExpansion } from "./services/demo-expansion.ts";
+import { seedDemoShowcase } from "./services/demo-showcase.ts";
+import { showcaseSettingKey } from "./services/showcase-plan.ts";
+import path from "node:path";
 import { demoSettingKey, interactiveDemoSettingKey } from "./services/demo-data.ts";
 
 const args = process.argv.slice(2);
@@ -21,14 +24,29 @@ if (expected) {
 }
 const action = args.find((arg) => arg.startsWith("--action="))?.slice(9) ?? "seed";
 const batch = args.find((arg) => arg.startsWith("--batch="))?.slice(8) ?? "original";
-if (!["original", "expansion"].includes(batch)) throw new Error("Unknown demo batch.");
-const settingKey = batch === "expansion" ? interactiveDemoSettingKey : demoSettingKey;
+if (!["original", "expansion", "showcase"].includes(batch)) throw new Error("Unknown demo batch.");
+const settingKey =
+  batch === "showcase"
+    ? showcaseSettingKey
+    : batch === "expansion"
+      ? interactiveDemoSettingKey
+      : demoSettingKey;
 const email = args.find((arg) => arg.startsWith("--email="))?.slice(8) ?? "";
 const db = createDb(settings.DATABASE_URL);
 try {
   if (action === "seed")
     console.log(
-      JSON.stringify(await (batch === "expansion" ? seedDemoExpansion : seedDemoData)(db, email)),
+      JSON.stringify(
+        batch === "showcase"
+          ? await seedDemoShowcase(db, email, {
+              uploadRoot: path.resolve(
+                settings.UPLOAD_ROOT ??
+                  process.env.UPLOAD_ROOT ??
+                  path.join(path.dirname(path.resolve(envFile)), "uploads"),
+              ),
+            })
+          : await (batch === "expansion" ? seedDemoExpansion : seedDemoData)(db, email),
+      ),
     );
   else if (["show", "hide"].includes(action)) {
     await db.transaction(async (tx) => {
