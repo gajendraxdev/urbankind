@@ -14,6 +14,7 @@ import { organisationMembershipRoutes } from "./organisation-membership.ts";
 import { auditMembership, teamHref } from "../services/organisation-membership.ts";
 import { notifyUsers } from "../services/notifications.ts";
 import { pendingMembership } from "../services/membership-queries.ts";
+import { organisationVerificationRoutes } from "./organisation-verification.ts";
 
 const registrationSchema = organisationDetailsSchema
   .pick({
@@ -35,6 +36,7 @@ export async function organisationsWorkflows(app: FastifyInstance) {
   await organisationProfileRoutes(app);
   await organisationTeamRoutes(app);
   await organisationMembershipRoutes(app);
+  await organisationVerificationRoutes(app);
   app.get("/workspace/:slug/team", async (request, reply) => {
     const user = requireViewer(request);
     const slug = z
@@ -91,28 +93,6 @@ export async function organisationsWorkflows(app: FastifyInstance) {
       );
     });
     return reply.data({ slug: orgSlug }, 201);
-  });
-  app.post("/organisations/:slug/verification", async (request, reply) => {
-    const user = requireViewer(request);
-    const b = z
-      .object({
-        registrationNumber: z.string().trim().min(4).max(120),
-        note: z.string().trim().min(20).max(2000),
-      })
-      .parse(request.body);
-    await app.db.transaction(async (tx) => {
-      const org = await lockOrganisation(tx, orgSlugFromRequest(request.params), user.id);
-      if (org.kind === "government")
-        throw conflict(
-          "Submit your authority identity and service scope from the Authority section.",
-        );
-      const changed = await query(
-        tx,
-        sql`UPDATE organisations SET registration_number=${b.registrationNumber},verification_note=${b.note},verification_status='pending',review_revision=review_revision+1 WHERE id=${org.id} AND NOT verified RETURNING id`,
-      );
-      if (!changed.length) throw conflict("Your organisation has already been verified.");
-    });
-    return reply.data({ saved: true });
   });
   app.post("/organisations/:slug/members", async (request, reply) => {
     const user = requireViewer(request);

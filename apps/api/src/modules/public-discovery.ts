@@ -83,7 +83,7 @@ export async function publicDiscoveryRoutes(app: FastifyInstance) {
     );
     const rows = await query(
       app.db,
-      sql`SELECT c.id,c.slug,c.title,c.summary,c.target_inr AS target,COALESCE((SELECT SUM(amount_inr) FROM contributions WHERE campaign_id=c.id),0)::int AS raised,json_build_object('slug',o.slug,'name',o.name) AS org FROM campaigns c JOIN missions m ON m.id=c.mission_id JOIN organisations o ON o.id=c.org_id WHERE ${filter} ${b.before ? sql`AND c.id<${b.before}` : sql``} ORDER BY c.id DESC LIMIT ${b.limit + 1}`,
+      sql`SELECT c.id,c.slug,c.title,c.summary,c.target_inr AS target,(COALESCE((SELECT SUM(amount_inr) FROM contributions WHERE campaign_id=c.id),0)+COALESCE((SELECT SUM(amount_inr) FROM donation_orders WHERE campaign_id=c.id AND status='succeeded' AND mode='mock'),0))::float8 AS raised,json_build_object('slug',o.slug,'name',o.name) AS org FROM campaigns c JOIN missions m ON m.id=c.mission_id JOIN organisations o ON o.id=c.org_id WHERE ${filter} ${b.before ? sql`AND c.id<${b.before}` : sql``} ORDER BY c.id DESC LIMIT ${b.limit + 1}`,
     );
     return reply.data({
       campaigns: rows.slice(0, b.limit),

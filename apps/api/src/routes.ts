@@ -19,7 +19,6 @@ import {
   riskFor,
   slugify,
   toIso,
-  wholeRupees,
 } from "./domain.ts";
 import { AppError, badRequest, conflict, notFound, unauthorized } from "./errors.ts";
 import { selectedCity, everywhere } from "./modules/access.ts";
@@ -43,6 +42,7 @@ import { issueDiscoveryRoutes } from "./modules/issue-discovery.ts";
 import { databaseReady } from "./services/readiness.ts";
 import { notifyUsers } from "./services/notifications.ts";
 import { publicDiscoveryRoutes } from "./modules/public-discovery.ts";
+import { activeIssueOrder } from "./services/issue-pagination.ts";
 
 const slugSchema = z
   .string()
@@ -113,17 +113,12 @@ export async function registerRoutes(app: FastifyInstance) {
     `,
     );
     const row = statsRows[0] ?? {};
-    const featuredList = await listIssues(
+    const homeIssues = await listIssues(
       app.db,
-      sql`WHERE ${city ? sql`i.city_slug=${city.slug}` : sql`true`} ORDER BY i.created_at DESC,i.id DESC LIMIT 1`,
+      sql`WHERE ${city ? sql`i.city_slug=${city.slug}` : sql`true`} ORDER BY ${activeIssueOrder} DESC,i.created_at DESC,i.id DESC LIMIT 12`,
     );
-    const featured = featuredList[0] ?? null;
-    const issues = (
-      await listIssues(
-        app.db,
-        sql`WHERE ${city ? sql`i.city_slug=${city.slug}` : sql`true`} ORDER BY i.created_at DESC,i.id DESC LIMIT 12`,
-      )
-    ).filter((issue) => issue.slug !== featured?.slug);
+    const featured = homeIssues[0] ?? null;
+    const issues = homeIssues.slice(1);
     const missions = await listMissions(
       app.db,
       sql`WHERE ${city ? sql`m.city_slug=${city.slug}` : sql`true`} AND m.status='open' AND m.starts_at>now() ORDER BY m.starts_at ASC LIMIT 6`,
@@ -496,8 +491,7 @@ export async function registerRoutes(app: FastifyInstance) {
     const total = await query<{ raised: number }>(
       app.db,
       sql`
-      SELECT COALESCE(SUM(amount_inr), 0)::int AS raised
-      FROM contributions WHERE campaign_id = ${id} AND kind = 'money'
+      SELECT ((SELECT COALESCE(SUM(amount_inr),0) FROM contributions WHERE campaign_id=${id} AND kind='money')+(SELECT COALESCE(SUM(amount_inr),0) FROM donation_orders WHERE campaign_id=${id} AND status='succeeded' AND mode='mock'))::float8 AS raised
     `,
     );
     let contributed = false;
@@ -535,54 +529,13 @@ export async function registerRoutes(app: FastifyInstance) {
     });
   });
 
-  app.post("/campaigns/contribute", async (request, reply) => {
-    const user = viewer(request);
-    const body = z
-      .object({ slug: slugSchema, amount: z.union([z.number(), z.string()]) })
-      .parse(request.body);
-    const amount = wholeRupees(body.amount);
-    if (amount === null || amount < 100 || amount > 50000) {
-      throw badRequest("A contribution must be a whole number of rupees between 100 and 50,000.");
-    }
-    const found = await query<{ id: number; target_inr: number }>(
-      app.db,
-      sql`SELECT id, target_inr FROM campaigns WHERE slug = ${body.slug}`,
-    );
-    const campaign = found[0];
-    if (!campaign) throw notFound("This campaign could not be found.");
-    const existing = await query(
-      app.db,
-      sql`
-      SELECT 1 FROM contributions WHERE campaign_id = ${campaign.id} AND user_id = ${user.id} LIMIT 1
-    `,
-    );
-    if (existing.length) throw conflict("You already contributed to this campaign.");
-    const name = displayName(user);
-    const savedGift = await query(
-      app.db,
-      sql`
-      INSERT INTO contributions (campaign_id, user_id, display_name, amount_inr, kind, simulated)
-      VALUES (${campaign.id}, ${user.id}, ${name}, ${amount}, 'money', true)
-      ON CONFLICT (user_id,campaign_id) DO NOTHING
-      RETURNING id
-    `,
-    );
-    if (!savedGift.length) throw conflict("You already supported this campaign.");
-    const total = await query<{ raised: number }>(
-      app.db,
-      sql`
-      SELECT COALESCE(SUM(amount_inr), 0)::int AS raised
-      FROM contributions WHERE campaign_id = ${campaign.id} AND kind = 'money'
-    `,
-    );
-    return reply.data(
-      {
-        added: true,
-        simulated: true,
-        raised: Number(total[0]?.raised ?? 0),
-        target: Number(campaign.target_inr),
-      },
-      201,
+  // Retire the legacy immediate-write path so every new payment uses checkout eligibility.
+  app.post("/campaigns/contribute", async (request) => {
+    viewer(request);
+    throw new AppError(
+      410,
+      "checkout_required",
+      "Open the campaign support page to start a checkout. No contribution was recorded.",
     );
   });
 }

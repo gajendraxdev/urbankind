@@ -81,11 +81,18 @@ export async function activityRoutes(app: FastifyInstance) {
       sql`SELECT count(*)::int AS n FROM issues WHERE reporter_id=${user.id} AND status='verified_resolved' AND publication_status='published'`,
     );
     const data = Object.assign({}, ...pages.map((p, i) => ({ [sections[i]]: p[sections[i]] })));
+    const [donations] = await query<{ n: number }>(
+      app.db,
+      sql`SELECT count(*)::int AS n FROM donation_orders WHERE user_id=${user.id} AND status='succeeded' AND mode='mock'`,
+    );
     reply.header("Cache-Control", "private,no-store");
     return reply.data({
       ...data,
       resolved: Number(resolved.n),
-      totals: Object.fromEntries(pages.map((p, i) => [sections[i], p.total])),
+      totals: {
+        ...Object.fromEntries(pages.map((p, i) => [sections[i], p.total])),
+        donations: donations.n,
+      },
       cursors: Object.fromEntries(pages.map((p, i) => [sections[i], p.nextCursor])),
     });
   });

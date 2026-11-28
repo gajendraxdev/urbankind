@@ -157,7 +157,7 @@ test(
     for (const [url, payload, expected] of [
       ["/missions/join", { slug: "uk-demo-v1-pune-morning" }, 200],
       ["/issues/confirm", { slug: "uk-demo-v1-pune-report-1" }, 200],
-      ["/campaigns/contribute", { slug: "uk-demo-v1-pune-kit", amount: 500 }, 201],
+      ["/campaigns/contribute", { slug: "uk-demo-v1-pune-kit", amount: 500 }, 410],
       [
         "/posts",
         {

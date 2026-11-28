@@ -9,7 +9,9 @@ import { discussionRoutes } from "./discussions.ts";
 import { communityModerationRoutes } from "./community-moderation.ts";
 import { authorityRoutes } from "./authorities.ts";
 import { privacyRequestRoutes } from "./privacy-requests.ts";
+import { supportRoutes } from "./support.ts";
 export async function workflowRoutes(app: FastifyInstance) {
+  await supportRoutes(app);
   await privacyRequestRoutes(app);
   await authorityRoutes(app);
   await contributionsWorkflows(app);

@@ -580,10 +580,10 @@ test("multi-city civic lifecycle and permission boundaries", { timeout: 90000 },
             neighbour,
           ),
         ]);
-        assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+        assert.deepEqual(results.map((r) => r.status).sort(), [410, 410]);
         assert.equal(
           (await call("GET", `/campaigns/${campaign.data.slug}`)).data.campaign.raised,
-          500,
+          0,
         );
         assert.equal(
           (
