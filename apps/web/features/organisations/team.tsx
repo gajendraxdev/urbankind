@@ -1,4 +1,5 @@
 "use client";
+import { InputControl } from "@/components/form-validation";
 import { useEffect, useState } from "react";
 import { usePlatform } from "@/components/provider";
 import { api } from "@/lib/api";
@@ -75,7 +76,7 @@ export function TeamManagement({ slug }: { slug: string }) {
                       })}
                     >
                       <label className="check-row">
-                        <input type="checkbox" required />
+                        <InputControl type="checkbox" required />
                         Confirm that this membership should end.
                       </label>
                     </ActionForm>
@@ -95,7 +96,8 @@ export function TeamManagement({ slug }: { slug: string }) {
                           {m.display_name} becomes the owner. You remain a manager.
                         </p>
                         <label className="check-row">
-                          <input type="checkbox" required />I confirm this ownership transfer.
+                          <InputControl type="checkbox" required />I confirm this ownership
+                          transfer.
                         </label>
                       </ActionForm>
                     ) : null}

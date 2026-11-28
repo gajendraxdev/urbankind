@@ -1,10 +1,12 @@
 "use client";
+import { ValidatedForm, InputControl } from "@/components/form-validation";
 import { Select } from "@/components/select";
 import { api } from "@/lib/api";
 import type { IntegrationSettings } from "@urbankind/shared";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { ContextHelp } from "@/components/context-help";
+import type { ValidationController } from "@/components/form-validation";
 
 type State = {
   settings: IntegrationSettings;
@@ -36,7 +38,7 @@ export function IntegrationPanel() {
   useEffect(() => {
     void load();
   }, []);
-  async function save(e: React.FormEvent) {
+  async function save(e: React.FormEvent<HTMLFormElement>, validation: ValidationController) {
     e.preventDefault();
     if (!data) return;
     setBusy(true);
@@ -52,6 +54,7 @@ export function IntegrationPanel() {
         "Integration settings saved. The API and worker use these settings on their next request or job.",
       );
     } catch (e) {
+      validation.showServerErrors(e);
       setError(e instanceof Error ? e.message : "Could not save settings.");
     } finally {
       setBusy(false);
@@ -75,7 +78,7 @@ export function IntegrationPanel() {
   const s = data.settings;
   const change = (settings: IntegrationSettings) => setData({ ...data, settings });
   return (
-    <form className="form-stack integration-panel" onSubmit={save}>
+    <ValidatedForm className="form-stack integration-panel" onSubmit={save}>
       <div className="integration-intro">
         <span className="feature-icon">
           <Icon name="settings" />
@@ -109,7 +112,7 @@ export function IntegrationPanel() {
             </span>
           </div>
           <label className="check-field">
-            <input
+            <InputControl
               type="checkbox"
               checked={s.ai.enabled}
               onChange={(e) => change({ ...s, ai: { ...s.ai, enabled: e.target.checked } })}
@@ -121,6 +124,7 @@ export function IntegrationPanel() {
               OpenAI model
               <Select
                 aria-label="OpenAI model"
+                name="model"
                 value={s.ai.model}
                 onValueChange={(model) => change({ ...s, ai: { ...s.ai, model } })}
               >
@@ -134,6 +138,7 @@ export function IntegrationPanel() {
               Image detail
               <Select
                 aria-label="Image detail"
+                name="detail"
                 value={s.ai.detail}
                 onValueChange={(detail) =>
                   change({
@@ -150,7 +155,8 @@ export function IntegrationPanel() {
           </div>
           <label className="field">
             Maximum output tokens
-            <input
+            <InputControl
+              errorName="settings.ai.maxOutputTokens"
               type="number"
               min={400}
               max={3000}
@@ -187,6 +193,7 @@ export function IntegrationPanel() {
             Email transport
             <Select
               aria-label="Email transport"
+              name="provider"
               value={s.email.provider}
               onValueChange={(provider) =>
                 change({
@@ -228,7 +235,7 @@ export function IntegrationPanel() {
             <span className="pill">{data.credentials.storageProvider}</span>
           </div>
           <label className="check-field">
-            <input
+            <InputControl
               type="checkbox"
               checked={s.storage.directUploads}
               onChange={(e) =>
@@ -240,7 +247,8 @@ export function IntegrationPanel() {
           <div className="form-row">
             <label className="field">
               Upload link lifetime (seconds)
-              <input
+              <InputControl
+                errorName="settings.storage.uploadUrlSeconds"
                 required
                 type="number"
                 min={60}
@@ -256,7 +264,8 @@ export function IntegrationPanel() {
             </label>
             <label className="field">
               Download link lifetime (seconds)
-              <input
+              <InputControl
+                errorName="settings.storage.downloadUrlSeconds"
                 required
                 type="number"
                 min={60}
@@ -300,6 +309,6 @@ export function IntegrationPanel() {
         Changes are restricted to administrators, version checked and recorded in the audit log.
         Storage endpoints and credentials require deployment configuration.
       </p>
-    </form>
+    </ValidatedForm>
   );
 }

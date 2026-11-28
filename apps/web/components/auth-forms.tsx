@@ -1,6 +1,8 @@
 "use client";
+import { ValidatedForm, InputControl } from "@/components/form-validation";
 import { Select } from "@/components/select";
-import { api } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
+import type { ValidationController } from "./form-validation";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -90,7 +92,7 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
       setBusy(false);
     }
   }
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent<HTMLFormElement>, validation: ValidationController) {
     e.preventDefault();
     if (pending.current) return;
     pending.current = true;
@@ -110,6 +112,9 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
         router.refresh();
       }
     } catch (error) {
+      validation.showServerErrors(error);
+      if (sent && error instanceof ApiError && error.status === 401)
+        validation.showFieldErrors({ code: error.message });
       setMessage(error instanceof Error ? error.message : "Please try again.");
     } finally {
       pending.current = false;
@@ -172,12 +177,15 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
               </div>
             </>
           ) : null}
-          <form onSubmit={submit}>
+          <ValidatedForm onSubmit={submit}>
             <fieldset disabled={busy} style={{ display: "contents" }}>
               <label className="field">
                 {sent ? "Verification code" : "Email address"}
                 {sent ? (
-                  <input
+                  <InputControl
+                    name="code"
+                    hint="Enter the six-digit code from your email."
+                    patternMessage="Enter all six digits."
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     autoComplete="one-time-code"
@@ -188,7 +196,8 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
                     className="code-input"
                   />
                 ) : (
-                  <input
+                  <InputControl
+                    name="email"
                     type="email"
                     autoComplete="email"
                     required
@@ -205,7 +214,7 @@ export function AuthScreen({ signup = false }: { signup?: boolean }) {
                 {busy ? "Just a moment…" : sent ? "Verify & continue" : "Continue with email"}
               </button>
             </fieldset>
-          </form>
+          </ValidatedForm>
           {devCode ? (
             <p className="banner">
               Local development only: <strong>{devCode}</strong>. No email was sent.
@@ -282,7 +291,7 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
   const homeCity =
     home?.city ??
     (onboarding ? (location?.city ?? city) : (cities.find((c) => c.slug === user?.city) ?? city));
-  async function save(e: React.FormEvent<HTMLFormElement>) {
+  async function save(e: React.FormEvent<HTMLFormElement>, validation: ValidationController) {
     e.preventDefault();
     setBusy(true);
     setMessage("");
@@ -301,6 +310,7 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
         );
       } else setMessage("Your profile is up to date.");
     } catch (error) {
+      validation.showServerErrors(error);
       setMessage(error instanceof Error ? error.message : "Could not save your profile.");
     } finally {
       setBusy(false);
@@ -319,7 +329,7 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
       </div>
     );
   return (
-    <form className="panel form-stack" onSubmit={save}>
+    <ValidatedForm className="panel form-stack" onSubmit={save}>
       <fieldset disabled={busy} style={{ display: "contents" }}>
         <div className="form-heading">
           <Icon name="user" />
@@ -336,7 +346,7 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
         </div>
         <label className="field">
           Your name
-          <input
+          <InputControl
             name="name"
             minLength={2}
             maxLength={80}
@@ -362,10 +372,10 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
             selected={!!home || !!location || !onboarding}
             onSelect={setHome}
           />
-          <input type="hidden" name="city" value={homeCity.slug} />
+          <InputControl type="hidden" name="city" value={homeCity.slug} />
           <label className="field">
             Neighbourhood
-            <input
+            <InputControl
               name="neighbourhood"
               maxLength={80}
               key={home?.neighbourhood ?? "initial"}
@@ -395,6 +405,6 @@ export function ProfileForm({ onboarding = false }: { onboarding?: boolean }) {
           </p>
         ) : null}
       </fieldset>
-    </form>
+    </ValidatedForm>
   );
 }

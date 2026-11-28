@@ -1354,6 +1354,78 @@ textarea {
   font-weight: 400;
   color: var(--muted);
 }
+.field .field-hint {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.field-error {
+  display: block;
+  color: #983a26;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.field .field-error {
+  color: #983a26;
+}
+input[aria-invalid="true"],
+textarea[aria-invalid="true"],
+.select-trigger[aria-invalid="true"] {
+  border-color: #b44830;
+  box-shadow: 0 0 0 2px #b448301a;
+  background: #fff9f6;
+}
+.upload-zone:has(input[aria-invalid="true"]) {
+  border-color: #b44830;
+  background: #fff9f6;
+}
+input,
+textarea,
+.select-trigger {
+  scroll-margin-top: 100px;
+  scroll-margin-bottom: 100px;
+}
+.form-error-summary {
+  padding: 14px 16px;
+  border: 1px solid #e8b7a9;
+  border-radius: 12px;
+  background: #fff4ee;
+  color: #7e2d1c;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.form-error-summary ul {
+  padding-left: 18px;
+  margin: 8px 0 0;
+}
+.form-error-summary a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+form[aria-invalid="true"] {
+  outline: 2px solid #b44830;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.form-section[data-validation-error="true"] {
+  outline: 2px solid #b44830;
+  outline-offset: 3px;
+}
+.checkbox-label,
+.check-field {
+  flex-wrap: wrap;
+}
+.checkbox-label > .field-error,
+.check-field > .field-error {
+  order: 2;
+  flex-basis: 100%;
+}
+[data-validation-group][aria-invalid="true"] {
+  outline: 2px solid #b44830;
+  outline-offset: 5px;
+  border-radius: 8px;
+}
 .form-stack {
   display: grid;
   gap: 21px;

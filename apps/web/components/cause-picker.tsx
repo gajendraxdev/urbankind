@@ -1,4 +1,5 @@
 "use client";
+import { InputControl } from "@/components/form-validation";
 
 import { useEffect, useRef, useState } from "react";
 import { causeGroups, parseCauses, serializeCauses } from "@/lib/causes";
@@ -44,7 +45,7 @@ export function CausePicker({ defaultValue = "" }: { defaultValue?: string }) {
                   data-disabled={unavailable}
                   key={option.label}
                 >
-                  <input
+                  <InputControl
                     type="checkbox"
                     checked={checked}
                     disabled={unavailable}
@@ -68,8 +69,9 @@ export function CausePicker({ defaultValue = "" }: { defaultValue?: string }) {
       ))}
       <label className="field cause-additional">
         Another cause (optional)
-        <input
+        <InputControl
           ref={additionalInput}
+          errorName="interests"
           value={choice.additional}
           maxLength={remaining}
           placeholder="Add a cause that matters to you"
@@ -78,7 +80,7 @@ export function CausePicker({ defaultValue = "" }: { defaultValue?: string }) {
           }
         />
       </label>
-      <input type="hidden" name="interests" value={value} />
+      <InputControl type="hidden" name="interests" value={value} />
       <p className="fine" aria-live="polite">
         {choice.selected.length
           ? `${choice.selected.length} ${choice.selected.length === 1 ? "cause" : "causes"} selected${choice.additional.trim() ? ", plus your own" : ""}.`

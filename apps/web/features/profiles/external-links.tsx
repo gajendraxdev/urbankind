@@ -1,4 +1,5 @@
 "use client";
+import { InputControl, ValidationGroup } from "@/components/form-validation";
 import { useId, useState } from "react";
 import { linkPlatforms, type ExternalLink } from "@urbankind/shared";
 import { Select } from "@/components/select";
@@ -20,13 +21,19 @@ export function ExternalLinksEditor({
     );
   }
   return (
-    <fieldset className="profile-section" aria-describedby={descriptionId}>
+    <ValidationGroup
+      as="fieldset"
+      name="links"
+      label="Community links"
+      value={JSON.stringify(links)}
+      className="profile-section"
+    >
       <legend>Connect with your community</legend>
       <p className="fine" id={descriptionId}>
         Add up to eight HTTPS links. Check “Publish link” for each link you want to share. These
         open an external service; messages are not synced with UrbanKind.
       </p>
-      <input type="hidden" name="links" value={JSON.stringify(links)} />
+      <InputControl type="hidden" name="links" value={JSON.stringify(links)} />
       {links.map((link, index) => (
         <div className="link-editor-row" key={link.id}>
           <div className="section-head">
@@ -59,7 +66,8 @@ export function ExternalLinksEditor({
             </label>
             <label className="field">
               Label
-              <input
+              <InputControl
+                errorName={`links.${index}.label`}
                 required
                 minLength={2}
                 maxLength={60}
@@ -71,9 +79,12 @@ export function ExternalLinksEditor({
           </div>
           <label className="field">
             HTTPS URL
-            <input
+            <InputControl
+              errorName={`links.${index}.url`}
               required
               type="url"
+              pattern="https://[^\s]+"
+              patternMessage="Use an HTTPS URL, such as https://example.com."
               maxLength={500}
               placeholder="https://"
               value={link.url}
@@ -96,7 +107,7 @@ export function ExternalLinksEditor({
             </label>
           ) : null}
           <label className="checkbox-label">
-            <input
+            <InputControl
               type="checkbox"
               checked={link.published}
               onChange={(event) => update(link.id, { published: event.target.checked })}
@@ -119,7 +130,7 @@ export function ExternalLinksEditor({
         <Icon name="plus" />
         Add a link
       </button>
-    </fieldset>
+    </ValidationGroup>
   );
 }
 

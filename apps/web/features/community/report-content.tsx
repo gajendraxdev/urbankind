@@ -1,4 +1,5 @@
 "use client";
+import { ValidatedForm, TextAreaControl } from "@/components/form-validation";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
@@ -14,7 +15,8 @@ export function ReportContent({ target }: { target: ReportTarget }) {
   const [open, setOpen] = useState(false),
     [reason, setReason] = useState(""),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState("");
+    [message, setMessage] = useState(""),
+    [failed, setFailed] = useState(false);
   if (!user)
     return (
       <Link className="text-link" href={`/login?next=${encodeURIComponent(path)}`}>
@@ -28,12 +30,13 @@ export function ReportContent({ target }: { target: ReportTarget }) {
           Report content
         </button>
       ) : (
-        <form
+        <ValidatedForm
           className="form-stack"
-          onSubmit={async (e) => {
+          onSubmit={async (e, validation) => {
             e.preventDefault();
             if (busy) return;
             setBusy(true);
+            setFailed(false);
             setMessage("");
             try {
               await api("/community/reports", {
@@ -44,6 +47,8 @@ export function ReportContent({ target }: { target: ReportTarget }) {
               setReason("");
               setMessage("Report received. An administrator will review it.");
             } catch (error) {
+              setFailed(true);
+              validation.showServerErrors(error);
               setMessage(error instanceof Error ? error.message : "Could not send this report.");
             } finally {
               setBusy(false);
@@ -52,7 +57,8 @@ export function ReportContent({ target }: { target: ReportTarget }) {
         >
           <label className="field">
             Why should this be reviewed?
-            <textarea
+            <TextAreaControl
+              name="reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               minLength={10}
@@ -77,10 +83,10 @@ export function ReportContent({ target }: { target: ReportTarget }) {
               Cancel
             </button>
           </div>
-        </form>
+        </ValidatedForm>
       )}
       {message ? (
-        <p className="fine" role="status">
+        <p className={failed ? "banner bad" : "fine"} role={failed ? "alert" : "status"}>
           {message}
         </p>
       ) : null}

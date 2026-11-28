@@ -14,6 +14,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./icons";
+import { FieldError, useFieldIssue, useFormValidation } from "./form-validation";
 
 type Option = { value: string; label: string; disabled?: boolean };
 function text(node: ReactNode): string {
@@ -71,6 +72,9 @@ export function Select({
   const menu = useRef<HTMLDivElement>(null);
   const search = useRef({ value: "", time: 0 });
   const id = useId();
+  const fieldId = `${id}-control`,
+    issue = useFieldIssue(fieldId),
+    validation = useFormValidation();
 
   function show(last = false) {
     if (!trigger.current || trigger.current.matches(":disabled") || !options.length) return;
@@ -87,6 +91,7 @@ export function Select({
     if (!option || option.disabled || trigger.current?.matches(":disabled")) return;
     setLocalValue(option.value);
     setInvalid(false);
+    validation?.clearField(fieldId);
     onValueChange?.(option.value);
     setOpen(false);
     trigger.current?.focus();
@@ -226,8 +231,9 @@ export function Select({
         aria-controls={open ? `${id}-listbox` : undefined}
         aria-activedescendant={open ? `${id}-option-${active}` : undefined}
         aria-required={required || undefined}
-        aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? `${id}-error` : undefined}
+        id={`${id}-trigger`}
+        aria-invalid={!!issue || invalid || undefined}
+        aria-describedby={issue ? `${fieldId}-error` : invalid ? `${id}-error` : undefined}
         disabled={disabled || !options.length}
         data-open={open}
         onClick={() => (open ? setOpen(false) : show())}
@@ -245,6 +251,7 @@ export function Select({
         <Icon name="chevron-down" className="select-chevron" />
       </button>
       <select
+        id={fieldId}
         ref={native}
         className="select-native"
         aria-hidden="true"
@@ -266,7 +273,8 @@ export function Select({
       >
         {children}
       </select>
-      {invalid ? (
+      <FieldError id={fieldId} />
+      {invalid && !issue ? (
         <span id={`${id}-error`} className="select-error" role="alert">
           Please choose {label.toLowerCase()}.
         </span>

@@ -1,4 +1,5 @@
 "use client";
+import { ValidatedForm, TextAreaControl } from "@/components/form-validation";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -29,7 +30,7 @@ function CommentComposer({
 }) {
   const [body, setBody] = useState(initial);
   return (
-    <form
+    <ValidatedForm
       className="comment-composer"
       onSubmit={async (e) => {
         e.preventDefault();
@@ -38,7 +39,8 @@ function CommentComposer({
     >
       <label className="field">
         {label}
-        <textarea
+        <TextAreaControl
+          name="body"
           required
           minLength={2}
           maxLength={2000}
@@ -59,7 +61,7 @@ function CommentComposer({
           </button>
         ) : null}
       </div>
-    </form>
+    </ValidatedForm>
   );
 }
 
@@ -78,6 +80,13 @@ export function Discussion({ kind, targetRef }: { kind: DiscussionKind; targetRe
     [threadSettings, setThreadSettings] = useState(false);
   const mutation = useRef(false),
     requestVersion = useRef(0);
+  const errorFeedback = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (error) {
+      errorFeedback.current?.focus({ preventScroll: true });
+      errorFeedback.current?.scrollIntoView({ block: "center" });
+    }
+  }, [error]);
   useEffect(() => {
     const controller = new AbortController(),
       request = ++requestVersion.current;
@@ -354,7 +363,7 @@ export function Discussion({ kind, targetRef }: { kind: DiscussionKind; targetRe
         <Icon name="community" />
       </div>
       {error ? (
-        <div className="banner bad" role="alert">
+        <div ref={errorFeedback} tabIndex={-1} className="banner bad" role="alert">
           <p>{error}</p>
           <Link
             className="text-link"

@@ -6,6 +6,7 @@ import { deviceLocation, resolveLocation, type LocationChoice } from "@/lib/loca
 import { Icon } from "./icons";
 import { PinPicker } from "./picker";
 import { PlaceSearch } from "./place-search";
+import { ValidatedForm, InputControl } from "./form-validation";
 
 export function LocationPicker({
   city,
@@ -219,44 +220,45 @@ export function LocationPicker({
                 <PinPicker lat={pin.lat} lng={pin.lng} onPick={pick} />
                 <details>
                   <summary className="fine">Enter coordinates</summary>
-                  <div className="form-row">
-                    <label className="field">
-                      Latitude
-                      <input
-                        type="number"
-                        step="any"
-                        min={-90}
-                        max={90}
-                        value={pin.lat}
-                        onChange={(e) => {
-                          setPin((p) => ({ ...p, lat: Number(e.target.value) }));
-                          setCandidate(null);
-                        }}
-                      />
-                    </label>
-                    <label className="field">
-                      Longitude
-                      <input
-                        type="number"
-                        step="any"
-                        min={-180}
-                        max={180}
-                        value={pin.lng}
-                        onChange={(e) => {
-                          setPin((p) => ({ ...p, lng: Number(e.target.value) }));
-                          setCandidate(null);
-                        }}
-                      />
-                    </label>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-quiet btn-small"
-                    disabled={busy}
-                    onClick={() => pick(pin.lat, pin.lng)}
-                  >
-                    Find this point
-                  </button>
+                  <ValidatedForm onSubmit={() => pick(pin.lat, pin.lng)}>
+                    <div className="form-row">
+                      <label className="field">
+                        Latitude
+                        <InputControl
+                          name="lat"
+                          required
+                          type="number"
+                          step="any"
+                          min={-90}
+                          max={90}
+                          value={pin.lat}
+                          onChange={(e) => {
+                            setPin((p) => ({ ...p, lat: Number(e.target.value) }));
+                            setCandidate(null);
+                          }}
+                        />
+                      </label>
+                      <label className="field">
+                        Longitude
+                        <InputControl
+                          name="lng"
+                          required
+                          type="number"
+                          step="any"
+                          min={-180}
+                          max={180}
+                          value={pin.lng}
+                          onChange={(e) => {
+                            setPin((p) => ({ ...p, lng: Number(e.target.value) }));
+                            setCandidate(null);
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <button type="submit" className="btn-quiet btn-small" disabled={busy}>
+                      Find this point
+                    </button>
+                  </ValidatedForm>
                 </details>
               </div>
             ) : null}

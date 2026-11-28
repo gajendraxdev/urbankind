@@ -1,4 +1,5 @@
 "use client";
+import { InputControl } from "@/components/form-validation";
 import { useState } from "react";
 import type { ProfilePrivacy } from "@urbankind/shared";
 import { ActionForm } from "@/components/forms";
@@ -86,7 +87,7 @@ export function ProfilePrivacyForm() {
           </Select>
         </label>
         <label className="checkbox-label">
-          <input type="checkbox" name="showCommunity" defaultChecked={base.showCommunity} />
+          <InputControl type="checkbox" name="showCommunity" defaultChecked={base.showCommunity} />
           Show my approximate community on my public profile
         </label>
       </ActionForm>

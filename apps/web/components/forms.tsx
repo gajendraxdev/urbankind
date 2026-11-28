@@ -6,6 +6,13 @@ import { createContext, useContext, useEffect, useId, useRef, useState } from "r
 import { Icon } from "./icons";
 import { ContextHelp } from "./context-help";
 import { CollectionRefresh } from "./collection-refresh";
+import {
+  ValidatedForm,
+  InputControl,
+  TextAreaControl,
+  useFormValidation,
+  type ValidationController,
+} from "./form-validation";
 const UploadStatus = createContext<((id: string, pending: boolean) => void) | null>(null);
 export function ActionForm({
   title,
@@ -46,15 +53,16 @@ export function ActionForm({
   const refreshCollection = useContext(CollectionRefresh);
   const feedback = useRef<HTMLDivElement>(null);
   const [fieldMessages, setFieldMessages] = useState<string[]>([]);
+  const [hasFieldErrors, setHasFieldErrors] = useState(false);
   useEffect(() => {
-    if (error && message) feedback.current?.focus();
-  }, [error, message]);
+    if (error && message && !hasFieldErrors) feedback.current?.focus();
+  }, [error, message, hasFieldErrors]);
   function uploadStatus(id: string, pending: boolean) {
     if (pending) uploadsRef.current.add(id);
     else uploadsRef.current.delete(id);
     setUploads(new Set(uploadsRef.current));
   }
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
+  async function submit(e: React.FormEvent<HTMLFormElement>, validation: ValidationController) {
     e.preventDefault();
     if (disabled || busy) return;
     if (uploadsRef.current.size) {
@@ -66,6 +74,7 @@ export function ActionForm({
     setError(false);
     setMessage("");
     setFieldMessages([]);
+    setHasFieldErrors(false);
     const formElement = e.currentTarget;
     try {
       const f = new FormData(e.currentTarget),
@@ -79,6 +88,8 @@ export function ActionForm({
       if (redirect) router.push(redirect.replace(":slug", String(result.slug ?? "")));
       if (!refreshCollection) router.refresh();
     } catch (e) {
+      const mapped = validation.showServerErrors(e);
+      setHasFieldErrors(mapped);
       if (e instanceof ApiError && e.status === 409) onConflict?.();
       if (e instanceof ApiError && e.status === 401)
         router.push(`/login?next=${encodeURIComponent(pathname)}`);
@@ -98,13 +109,15 @@ export function ActionForm({
               }),
             )
           : [];
-      setFieldMessages(fields.slice(0, 8));
+      setFieldMessages(mapped ? [] : fields.slice(0, 8));
       setMessage(
-        fields.length
-          ? "Check the following details and try again."
-          : e instanceof Error
-            ? e.message
-            : "Please try again.",
+        mapped
+          ? "Please check the highlighted fields."
+          : fields.length
+            ? "Check the following details and try again."
+            : e instanceof Error
+              ? e.message
+              : "Please try again.",
       );
     } finally {
       setBusy(false);
@@ -115,26 +128,27 @@ export function ActionForm({
       {busy ? "Saving…" : uploads.size ? "Uploading photos…" : button}
     </button>
   );
-  const feedbackMessage = message ? (
-    <div
-      ref={feedback}
-      tabIndex={error ? -1 : undefined}
-      className={`banner ${error ? "bad" : ""}`}
-      role={error ? "alert" : "status"}
-    >
-      <p>{message}</p>
-      {fieldMessages.length ? (
-        <ul>
-          {fieldMessages.map((field, index) => (
-            <li key={index}>{field}</li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  ) : null;
+  const feedbackMessage =
+    message && !(error && hasFieldErrors) ? (
+      <div
+        ref={feedback}
+        tabIndex={error ? -1 : undefined}
+        className={`banner ${error ? "bad" : ""}`}
+        role={error ? "alert" : "status"}
+      >
+        <p>{message}</p>
+        {fieldMessages.length ? (
+          <ul>
+            {fieldMessages.map((field, index) => (
+              <li key={index}>{field}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    ) : null;
   return (
     <UploadStatus.Provider value={uploadStatus}>
-      <form className="panel form-stack" aria-label={ariaLabel ?? title} onSubmit={submit}>
+      <ValidatedForm className="panel form-stack" aria-label={ariaLabel ?? title} onSubmit={submit}>
         {title ? (
           <div className="form-heading">
             <Icon name="spark" />
@@ -162,7 +176,7 @@ export function ActionForm({
         ) : (
           feedbackMessage
         )}
-      </form>
+      </ValidatedForm>
     </UploadStatus.Provider>
   );
 }
@@ -194,7 +208,7 @@ export function TextField({
   return (
     <label className="field">
       {label}
-      <input
+      <InputControl
         name={name}
         type={type}
         required={required}
@@ -229,7 +243,7 @@ export function TextArea({
   return (
     <label className="field">
       {label}
-      <textarea
+      <TextAreaControl
         name={name}
         defaultValue={defaultValue}
         required={required}
@@ -254,6 +268,7 @@ export function UploadField({
   const fileInput = useRef<HTMLInputElement>(null);
   const id = useId();
   const status = useContext(UploadStatus);
+  const validation = useFormValidation();
   const statusRef = useRef(status);
   statusRef.current = status;
   useEffect(
@@ -275,6 +290,7 @@ export function UploadField({
       const result = await uploadImage(file);
       setKey(result.key);
       fileInput.current?.setCustomValidity("");
+      validation?.clearField(id);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Could not upload.");
       fileInput.current?.setCustomValidity(
@@ -298,7 +314,8 @@ export function UploadField({
         <Icon name="upload" />
         <strong>{label}</strong>
         <small>JPEG, PNG or WebP · Up to 5 MB</small>
-        <input
+        <InputControl
+          id={id}
           ref={fileInput}
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -316,6 +333,7 @@ export function UploadField({
           onClick={() => {
             if (!message) setKey("");
             setMessage("");
+            validation?.clearField(id);
             if (fileInput.current) {
               fileInput.current.value = "";
               fileInput.current.setCustomValidity("");

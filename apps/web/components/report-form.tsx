@@ -1,4 +1,10 @@
 "use client";
+import {
+  InputControl,
+  TextAreaControl,
+  ValidatedForm,
+  type ValidationController,
+} from "@/components/form-validation";
 import { Select } from "@/components/select";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
@@ -110,6 +116,21 @@ export function ReportForm() {
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [step, setStep] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
+  const validation = useRef<ValidationController>(null);
+  const [validationStep, setValidationStep] = useState<number | null>(null),
+    [groupError, setGroupError] = useState(false);
+  useEffect(() => {
+    if (validationStep !== step || !message) return;
+    const valid = validation.current?.validate() ?? true;
+    setGroupError(valid);
+    if (valid) {
+      const heading = formRef.current?.querySelector<HTMLElement>(
+        `[data-report-step="${step}"] h2`,
+      );
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "center" });
+    }
+  }, [validationStep, step, message]);
   useEffect(() => {
     formRef.current
       ?.querySelector<HTMLElement>(`[data-report-step="${step}"] h2`)
@@ -381,6 +402,7 @@ export function ReportForm() {
         const error = stepError(index);
         if (error) {
           setStep(index);
+          setValidationStep(index);
           setMessage(error);
           return;
         }
@@ -454,6 +476,7 @@ export function ReportForm() {
       const error = stepError(index);
       if (error) {
         setStep(index);
+        setValidationStep(index);
         setMessage(error);
         return;
       }
@@ -480,7 +503,24 @@ export function ReportForm() {
 
   return (
     <div className="report-layout">
-      <form ref={formRef} onSubmit={submit} noValidate>
+      <ValidatedForm
+        ref={formRef}
+        validationRef={validation}
+        onSubmit={submit}
+        validateOnSubmit={false}
+        onChange={() => {
+          if (validationStep !== null) {
+            setValidationStep(null);
+            setGroupError(false);
+            setMessage("");
+          }
+        }}
+      >
+        {validationStep === step && message ? (
+          <p className="banner bad" role="alert">
+            {message}
+          </p>
+        ) : null}
         <nav className="report-steps" aria-label="Report progress">
           {reportSteps.map((label, index) => (
             <button
@@ -503,6 +543,7 @@ export function ReportForm() {
           <section
             className="form-section"
             data-report-step="0"
+            data-validation-error={groupError && validationStep === 0}
             hidden={step !== 0}
             aria-labelledby="report-photo-heading"
           >
@@ -526,7 +567,9 @@ export function ReportForm() {
               <Icon name="upload" />
               <strong>{photo ? "Change photo" : "Choose a photo of the issue"}</strong>
               <small>Choose a JPEG, PNG or WebP photo. We’ll resize it for you.</small>
-              <input
+              <InputControl
+                name="photo"
+                required={!photo}
                 ref={photoInput}
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -572,6 +615,7 @@ export function ReportForm() {
           <section
             className="form-section"
             data-report-step="1"
+            data-validation-error={groupError && validationStep === 1}
             hidden={step !== 1}
             aria-labelledby="report-location-heading"
           >
@@ -605,7 +649,8 @@ export function ReportForm() {
             <div className="form-row">
               <label className="field">
                 Neighbourhood
-                <input
+                <InputControl
+                  name="neighbourhood"
                   required
                   maxLength={60}
                   minLength={2}
@@ -618,7 +663,8 @@ export function ReportForm() {
               </label>
               <label className="field">
                 Street or landmark
-                <input
+                <InputControl
+                  name="address"
                   required
                   minLength={4}
                   maxLength={120}
@@ -631,7 +677,8 @@ export function ReportForm() {
               </label>
             </div>
             <label className="check-field">
-              <input
+              <InputControl
+                name="locationConfirmed"
                 type="checkbox"
                 required
                 checked={locationConfirmed}
@@ -644,7 +691,7 @@ export function ReportForm() {
               <div className="form-row">
                 <label className="field">
                   Latitude
-                  <input
+                  <InputControl
                     type="number"
                     step="any"
                     min={-90}
@@ -657,7 +704,7 @@ export function ReportForm() {
                 </label>
                 <label className="field">
                   Longitude
-                  <input
+                  <InputControl
                     type="number"
                     step="any"
                     min={-180}
@@ -675,6 +722,7 @@ export function ReportForm() {
           <section
             className="form-section"
             data-report-step="2"
+            data-validation-error={groupError && validationStep === 2}
             hidden={step !== 2}
             aria-labelledby="report-details-heading"
           >
@@ -693,7 +741,8 @@ export function ReportForm() {
             </div>
             <label className="field">
               What’s happening?
-              <textarea
+              <TextAreaControl
+                name="summary"
                 minLength={20}
                 maxLength={600}
                 required
@@ -724,7 +773,8 @@ export function ReportForm() {
             </div>
             <label className="field">
               Give your report a title
-              <input
+              <InputControl
+                name="title"
                 required
                 minLength={8}
                 maxLength={90}
@@ -738,6 +788,7 @@ export function ReportForm() {
                 Category
                 <Select
                   aria-label="Category"
+                  name="category"
                   required
                   value={category}
                   onValueChange={setCategory}
@@ -762,7 +813,12 @@ export function ReportForm() {
               </label>
               <label className="field">
                 Severity
-                <Select aria-label="Severity" value={severity} onValueChange={setSeverity}>
+                <Select
+                  aria-label="Severity"
+                  name="severity"
+                  value={severity}
+                  onValueChange={setSeverity}
+                >
                   {severities.map((s) => (
                     <option key={s} value={s}>
                       {s[0].toUpperCase() + s.slice(1)}
@@ -896,7 +952,7 @@ export function ReportForm() {
             ) : null}
           </div>
         </fieldset>
-      </form>
+      </ValidatedForm>
     </div>
   );
 }

@@ -81,6 +81,20 @@ test("scoped profile settings keep photo, content and privacy changes independen
     200,
   );
   const second = { ...details, bio: "A new introduction saved after a photo and privacy change." };
+  const invalidContent = await f.call(
+    "PATCH",
+    "/me/profile/details",
+    { details: { ...second, bio: "x".repeat(601) }, expected: details },
+    owner,
+  );
+  assert.equal(invalidContent.status, 400);
+  assert.ok(
+    invalidContent.body.error.details.issues.some(
+      (issue: { path: (string | number)[] }) => issue.path.join(".") === "details.bio",
+    ),
+  );
+  assert.ok(invalidContent.body.error.details.fieldErrors.details.length > 0);
+  assert.equal(JSON.stringify(invalidContent.body.error.details).includes("x".repeat(601)), false);
   assert.equal(
     (await f.call("PATCH", "/me/profile/details", { details: second, expected: details }, owner))
       .status,

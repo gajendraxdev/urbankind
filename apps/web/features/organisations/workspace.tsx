@@ -1,4 +1,5 @@
 "use client";
+import { InputControl } from "@/components/form-validation";
 import { Select } from "@/components/select";
 import { AuthorityWorkspace } from "./authority";
 import { OrganisationProfileForm } from "./profile-form";
@@ -47,7 +48,8 @@ function BudgetFields() {
         <div className="form-row" key={i}>
           <label className="field">
             Budget item
-            <input
+            <InputControl
+              errorName={`items.${i}.label`}
               required
               minLength={2}
               value={item.label}
@@ -58,7 +60,8 @@ function BudgetFields() {
           </label>
           <label className="field">
             Estimated cost (₹)
-            <input
+            <InputControl
+              errorName={`items.${i}.estimate`}
               required
               type="number"
               min={1}
@@ -88,7 +91,7 @@ function BudgetFields() {
           </button>
         ) : null}
       </div>
-      <input type="hidden" name="items" value={JSON.stringify(items)} />
+      <InputControl type="hidden" name="items" value={JSON.stringify(items)} />
     </div>
   );
 }
@@ -106,8 +109,8 @@ function MissionLocation({ citySlug }: { citySlug: string }) {
         onSelect={(choice) => setPin({ lat: choice.lat, lng: choice.lng })}
       />
       <PinPicker lat={pin.lat} lng={pin.lng} onPick={(lat, lng) => setPin({ lat, lng })} />
-      <input type="hidden" name="lat" value={pin.lat} />
-      <input type="hidden" name="lng" value={pin.lng} />
+      <InputControl type="hidden" name="lat" value={pin.lat} />
+      <InputControl type="hidden" name="lng" value={pin.lng} />
       <p className="fine">
         Search anywhere, then click the map to choose the exact meeting point. Your organisation’s
         base does not limit where you can organise.
@@ -364,7 +367,7 @@ export function OrganisationWorkspace() {
                         lng: Number(f.get("lng")),
                       })}
                     >
-                      <input type="hidden" name="organisation" value={selected} />
+                      <InputControl type="hidden" name="organisation" value={selected} />
                       <TextField label="Mission title" name="title" minLength={8} maxLength={120} />
                       <TextArea label="What will you do together?" name="summary" />
                       <label className="field">
@@ -460,7 +463,7 @@ export function OrganisationWorkspace() {
                           items: JSON.parse(String(f.get("items"))),
                         })}
                       >
-                        <input type="hidden" name="organisation" value={selected} />
+                        <InputControl type="hidden" name="organisation" value={selected} />
                         <TextField
                           label="Campaign title"
                           name="title"
@@ -505,7 +508,7 @@ export function OrganisationWorkspace() {
                         quantity: Number(f.get("quantity")),
                       })}
                     >
-                      <input type="hidden" name="organisation" value={selected} />
+                      <InputControl type="hidden" name="organisation" value={selected} />
                       <label className="field">
                         Contribution type
                         <Select aria-label="Contribution type" name="kind">
@@ -550,7 +553,7 @@ export function OrganisationWorkspace() {
                     button="Publish update"
                     onSaved={reloadSection}
                   >
-                    <input type="hidden" name="organisation" value={selected} />
+                    <InputControl type="hidden" name="organisation" value={selected} />
                     <TextArea
                       name="body"
                       label="What would you like to share?"

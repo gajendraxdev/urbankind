@@ -30,5 +30,10 @@ export function conflict(message: string) {
 }
 
 export function zodDetails(error: ZodError) {
-  return error.flatten();
+  return {
+    ...error.flatten(),
+    issues: error.issues
+      .slice(0, 50)
+      .map((issue) => ({ path: issue.path, message: issue.message })),
+  };
 }

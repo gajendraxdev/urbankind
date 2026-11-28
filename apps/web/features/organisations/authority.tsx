@@ -1,4 +1,5 @@
 "use client";
+import { InputControl, ValidationGroup } from "@/components/form-validation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { authorityTypes, categoryLabels, type Category } from "@urbankind/shared";
@@ -182,7 +183,13 @@ function AuthorityApplicationForm({
           maxLength={2000}
           defaultValue={initial?.services}
         />
-        <fieldset className="profile-section">
+        <ValidationGroup
+          as="fieldset"
+          name="communities"
+          label="Service communities"
+          error={communities.length ? undefined : "Choose at least one service community."}
+          className="profile-section"
+        >
           <legend>Service communities</legend>
           <p className="fine">
             Approximate UrbanKind communities, not certified jurisdiction boundaries.
@@ -190,7 +197,7 @@ function AuthorityApplicationForm({
           <div className="authority-scope-options">
             {cities.map((c) => (
               <label key={c.slug} className="checkbox-label">
-                <input
+                <InputControl
                   type="checkbox"
                   checked={communities.includes(c.slug)}
                   onChange={() => toggle(c.slug, communities, setCommunities)}
@@ -199,13 +206,19 @@ function AuthorityApplicationForm({
               </label>
             ))}
           </div>
-        </fieldset>
-        <fieldset className="profile-section">
+        </ValidationGroup>
+        <ValidationGroup
+          as="fieldset"
+          name="categories"
+          label="Categories handled"
+          error={categories.length ? undefined : "Choose at least one category."}
+          className="profile-section"
+        >
           <legend>Categories handled</legend>
           <div className="authority-scope-options">
             {Object.entries(categoryLabels).map(([id, name]) => (
               <label key={id} className="checkbox-label">
-                <input
+                <InputControl
                   type="checkbox"
                   checked={categories.includes(id)}
                   onChange={() => toggle(id, categories, setCategories)}
@@ -214,7 +227,7 @@ function AuthorityApplicationForm({
               </label>
             ))}
           </div>
-        </fieldset>
+        </ValidationGroup>
         <TextArea
           name="evidenceNote"
           label="Private identity and jurisdiction evidence"

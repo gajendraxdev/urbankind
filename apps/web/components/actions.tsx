@@ -1,4 +1,5 @@
 "use client";
+import { ValidatedForm, InputControl } from "@/components/form-validation";
 import { api, ApiError } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -21,12 +22,14 @@ export function JoinButton({ slug }: { slug: string }) {
 export function GiftForm({ slug }: { slug: string }) {
   const [amount, setAmount] = useState(500),
     [message, setMessage] = useState(""),
+    [failed, setFailed] = useState(false),
     [busy, setBusy] = useState(false),
     router = useRouter();
   async function give(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMessage("");
+    setFailed(false);
     try {
       await api("/campaigns/contribute", {
         method: "POST",
@@ -35,6 +38,7 @@ export function GiftForm({ slug }: { slug: string }) {
       setMessage("Your contribution is recorded. No payment was taken.");
       router.refresh();
     } catch (e) {
+      setFailed(true);
       if (e instanceof ApiError && e.status === 401)
         router.push(`/login?next=${encodeURIComponent(`/give/${slug}`)}`);
       else setMessage(e instanceof Error ? e.message : "Please try again.");
@@ -43,7 +47,7 @@ export function GiftForm({ slug }: { slug: string }) {
     }
   }
   return (
-    <form className="form-stack" onSubmit={give}>
+    <ValidatedForm className="form-stack" onSubmit={give}>
       <h2>A little support goes a long way.</h2>
       <p className="fine">No payment details or money are collected.</p>
       <div className="chips">
@@ -61,7 +65,7 @@ export function GiftForm({ slug }: { slug: string }) {
       </div>
       <label className="field">
         Your contribution (₹)
-        <input
+        <InputControl
           type="number"
           min={100}
           max={50000}
@@ -75,10 +79,10 @@ export function GiftForm({ slug }: { slug: string }) {
         {busy ? "Recording…" : "Record contribution"}
       </button>
       {message ? (
-        <p className="banner" role="status">
+        <p className={failed ? "banner bad" : "banner"} role={failed ? "alert" : "status"}>
           {message}
         </p>
       ) : null}
-    </form>
+    </ValidatedForm>
   );
 }

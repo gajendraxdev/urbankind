@@ -1,5 +1,15 @@
 # Verification
 
+## Input feedback, issue order and navigation
+
+Shared form controls expose length limits and custom inline validation, error summaries, invalid-state highlights and focus/scroll recovery. Coverage includes restored/trimmed values, required checkboxes, numeric bounds, code/email formats, nested API errors and upload validity. The real profile API regression checks `details.bio` paths while retaining legacy flattened errors and excluding submitted values.
+
+Issue pagination tests cover 90 reports with microsecond timestamp ties, active-first ordering across the 60-item boundary, separate Open/Resolved filters, old slug bookmarks, forged cursor validation and a boundary report changing status between requests. Stored reports are not rewritten.
+
+Disposable browser fixtures exercised a short resolution note and successful independent verification, administrator reopening and active-first discovery, short profile names, nested server errors while fields were disabled, HTTPS link errors and removal recovery, required photo feedback, coordinate bounds and invalid login email. Header checks covered 320, 390, 640, 768, 1024 and 1440px widths, account-menu logout and guest/member mobile navigation. No production account or seeded data was modified by these checks.
+
+Final local checks passed: 51 web tests, 115 API tests, eight deployment tests, 35 local provider requests, formatting, all configured type checks and the production web build. The real profile error-contract check was also rerun after adding its nested-path assertions.
+
 ## Normal records and notifications, 28 November 2026
 
 Seeded records use ordinary counts, discovery, ownership and workflows without changing seed scripts or stored content. Tests compare home/list/insight totals, preserve data snapshots, exercise normal moderation and independent resolution checks, and read bundled photos through the real worker against local OpenAI simulation.

@@ -1,4 +1,5 @@
 "use client";
+import { InputControl } from "@/components/form-validation";
 import { ActionForm, TextArea, TextField } from "@/components/forms";
 import { Icon } from "@/components/icons";
 import Link from "next/link";
@@ -97,7 +98,7 @@ export function ResourceCard({ request: r }: { request: ResourceRequest }) {
                   encode={() => ({ action: "withdraw", expectedRevision: pledge.revision })}
                 >
                   <label className="check-row">
-                    <input type="checkbox" required />I can no longer fulfil this pledge.
+                    <InputControl type="checkbox" required />I can no longer fulfil this pledge.
                   </label>
                 </ActionForm>
               </details>
