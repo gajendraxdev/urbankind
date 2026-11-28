@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 function createdAt() {
   return timestamp("created_at", { withTimezone: true, mode: "date" }).notNull().defaultNow();
@@ -211,6 +212,7 @@ export const loginCodes = pgTable("login_codes", {
 
 export const profiles = pgTable("profiles", {
   discussionNotifications: boolean("discussion_notifications").notNull().default(true),
+  notificationEmails: boolean("notification_emails").notNull().default(true),
   userId: text("user_id").primaryKey(),
   revision: integer("revision").notNull().default(1),
   publicId: uuid("public_id").notNull().defaultRandom().unique(),
@@ -329,14 +331,41 @@ export const posts = pgTable("posts", {
   citySlug: text("city_slug").notNull(),
   createdAt: createdAt(),
 });
-export const notifications = pgTable("notifications", {
-  id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
-  userId: text("user_id").notNull(),
-  title: text("title").notNull(),
-  href: text("href").notNull(),
-  read: boolean("read").notNull().default(false),
-  createdAt: createdAt(),
-});
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: text("user_id").notNull(),
+    title: text("title").notNull(),
+    href: text("href").notNull(),
+    kind: text("kind").notNull().default("activity"),
+    read: boolean("read").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("notifications_unread_owner_idx")
+      .on(t.userId, t.id)
+      .where(sql`NOT ${t.read}`),
+    index("notifications_owner_recent_idx").on(t.userId, t.createdAt.desc(), t.id.desc()),
+  ],
+);
+
+export const notificationDeliveries = pgTable(
+  "notification_deliveries",
+  {
+    notificationId: bigint("notification_id", { mode: "number" })
+      .primaryKey()
+      .references(() => notifications.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    availableAt: timestamp("available_at", { withTimezone: true }).notNull().defaultNow(),
+    lease: uuid("lease"),
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    error: text("error"),
+  },
+  (t) => [index("notification_deliveries_claim_idx").on(t.status, t.availableAt)],
+);
 export const auditLogs = pgTable("audit_logs", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
   actorId: text("actor_id").notNull(),

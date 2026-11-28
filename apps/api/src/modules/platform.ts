@@ -8,9 +8,11 @@ import { storageProvider } from "../services/storage.ts";
 import { requireAdmin, requireViewer } from "./access.ts";
 import { adminReviewRoutes } from "./admin-reviews.ts";
 import { activityRoutes } from "./activity.ts";
+import { notificationRoutes } from "./notifications.ts";
 export async function platformRoutes(app: FastifyInstance) {
   await adminReviewRoutes(app);
   await activityRoutes(app);
+  await notificationRoutes(app);
   app.get("/cities", async (_req, reply) =>
     reply.data({ cities: await query(app.db, sql`SELECT * FROM cities ORDER BY name`) }),
   );
@@ -26,30 +28,16 @@ export async function platformRoutes(app: FastifyInstance) {
       payments: "simulation",
     }),
   );
-  app.get("/notifications", async (request, reply) => {
-    const user = requireViewer(request);
-    return reply.data({
-      notifications: await query(
-        app.db,
-        sql`SELECT * FROM notifications WHERE user_id=${user.id} ORDER BY created_at DESC LIMIT 50`,
-      ),
-    });
-  });
-  app.post("/notifications/read", async (request, reply) => {
-    const user = requireViewer(request);
-    await app.db.execute(sql`UPDATE notifications SET read=true WHERE user_id=${user.id}`);
-    return reply.data({ saved: true });
-  });
   app.get("/admin", async (request, reply) => {
     requireAdmin(request);
     return reply.data({
       organisations: await query(
         app.db,
-        sql`SELECT slug,name,city,verification_status,registration_number,website,verification_note,review_revision FROM organisations WHERE NOT demo AND kind<>'government' AND verification_status='pending' ORDER BY id ASC LIMIT 100`,
+        sql`SELECT slug,name,city,verification_status,registration_number,website,verification_note,review_revision FROM organisations WHERE kind<>'government' AND verification_status='pending' ORDER BY id ASC LIMIT 100`,
       ),
       issues: await listIssues(
         app.db,
-        sql`WHERE NOT i.demo ORDER BY (i.publication_status IN ('pending','review')) DESC,i.created_at DESC LIMIT 100`,
+        sql`WHERE true ORDER BY (i.publication_status IN ('pending','review')) DESC,i.created_at DESC LIMIT 100`,
         true,
       ),
       audit: await query(

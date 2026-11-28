@@ -9,4 +9,7 @@ export async function databaseReady(db: Database) {
   await db.execute(sql`SELECT id FROM privacy_requests LIMIT 0`);
   await db.execute(sql`SELECT team_revision FROM organisations LIMIT 0`);
   await db.execute(sql`SELECT avatar_source FROM profiles LIMIT 0`);
+  await db.execute(sql`SELECT notification_emails FROM profiles LIMIT 0`);
+  await db.execute(sql`SELECT kind FROM notifications LIMIT 0`);
+  await db.execute(sql`SELECT lease,status FROM notification_deliveries LIMIT 0`);
 }

@@ -36,6 +36,7 @@ export async function profileRoutes(app: FastifyInstance) {
         role: profile.role,
         interests: profile.interests,
         discussionNotifications: profile.discussionNotifications,
+        notificationEmails: profile.notificationEmails,
         onboarded: profile.onboarded,
         admin: config.admins.includes(request.viewer.email),
         organisations,
