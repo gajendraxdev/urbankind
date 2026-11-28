@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 const require = createRequire(import.meta.url);
 const {
   validateManifest,
@@ -11,6 +11,24 @@ const {
 const commit = "a".repeat(40);
 const machine = { platform: "linux", arch: "x64", nodeMajor: 26, glibc: "2.39" };
 const manifest = { format: 1, commit, ...machine, glibc: "2.35" };
+
+test("every shipped SQL migration is registered once in the ordered production journal", async () => {
+  const folder = new URL("../../packages/db/drizzle/", import.meta.url);
+  const journal = JSON.parse(await readFile(new URL("meta/_journal.json", folder), "utf8"));
+  const files = (await readdir(folder)).filter((name) => name.endsWith(".sql")).sort();
+  assert.deepEqual(
+    journal.entries.map((entry) => entry.tag + ".sql"),
+    files,
+  );
+  for (const [index, entry] of journal.entries.entries()) {
+    assert.equal(entry.idx, index);
+    if (index)
+      assert.ok(
+        entry.when > journal.entries[index - 1].when,
+        "Migration timestamps must advance the production ledger",
+      );
+  }
+});
 
 test("release runtime compatibility rejects unsafe native/runtime mismatches", () => {
   assert.doesNotThrow(() => validateManifest(manifest, machine, commit));

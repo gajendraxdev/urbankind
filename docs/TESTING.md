@@ -6,6 +6,8 @@ Seeded records use ordinary counts, discovery, ownership and workflows without c
 
 Notification tests use disposable schemas and loopback SMTP. They check no historical email backfill, account isolation, totals above 50, read watermarks, transactional rollback, actual report-to-resolution recipients, independent concurrent worker connections, opt-out, retry/recovery, expiry and simulated Resend idempotency. Client-store tests cover stale polls and account changes. See [notification operations](NOTIFICATIONS.md).
 
+The release-contract suite also requires every SQL migration to appear exactly once in the ordered production journal. The migration regression runs the actual journal-based Drizzle migrator twice in a disposable namespace, verifies readiness and confirms that notification inserts create delivery jobs. This catches migrations that direct SQL fixtures would apply while production would skip them.
+
 Validation passed: formatting, all type checks, 47 web tests, 109 API tests, 35 local OpenAI/R2 requests and the production build. The additional Resend review regression also passed in the focused 10-test notification suite. Desktop and 390px mobile browser acceptance confirmed individual reads, mark-all, a subsequent unread badge, no horizontal overflow and persisted email preferences. No production content or real email recipient was used for these tests.
 
 Run from the repository root on Node 24 or newer:
