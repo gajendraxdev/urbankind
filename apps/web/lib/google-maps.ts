@@ -7,6 +7,7 @@ export type GoogleMapInstance = {
   setCenter: (p: { lat: number; lng: number }) => void;
   setZoom: (n: number) => void;
   getZoom: () => number | undefined;
+  getBounds: () => { getSouthWest: () => LatLng; getNorthEast: () => LatLng } | undefined;
   addListener: (event: string, cb: (e: { latLng: LatLng }) => void) => { remove: () => void };
 };
 type Marker = {

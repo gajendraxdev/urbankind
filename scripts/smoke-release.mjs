@@ -221,7 +221,7 @@ try {
     organisations: 16,
   });
   const showcases = (
-    await (await fetch("http://127.0.0.1:4000/organisations?scope=everywhere")).json()
+    await (await fetch("http://127.0.0.1:4000/organisations?scope=everywhere&limit=50")).json()
   ).data.organisations;
   assert.equal(showcases.length, 16);
   for (const org of showcases.filter((org) => org.slug.startsWith("uk-demo-v3-"))) {
@@ -266,6 +266,36 @@ try {
     ),
   );
   assert.equal((await fetch("http://127.0.0.1:3000/media/demo-v3/sources.json")).status, 200);
+  const variants = await (await fetch("http://127.0.0.1:3000/media/image-variants.json")).json();
+  const thumbnail = variants.images["/media/park.jpg"].variants.thumb;
+  const thumbnailResponse = await fetch("http://127.0.0.1:3000" + thumbnail.src);
+  assert.equal(thumbnailResponse.status, 200);
+  assert.match(thumbnailResponse.headers.get("content-type"), /image\/webp/);
+  assert.match(thumbnailResponse.headers.get("cache-control"), /immutable/);
+  assert.equal((await thumbnailResponse.arrayBuffer()).byteLength, thumbnail.bytes);
+  const publicIssues = (await (await fetch("http://127.0.0.1:4000/issues?scope=everywhere")).json())
+    .data;
+  assert.equal(publicIssues.issues.length, 12);
+  assert.equal(publicIssues.limit, 12);
+  const map = (await (await fetch("http://127.0.0.1:4000/issues/map?scope=everywhere")).json())
+    .data;
+  assert.equal(map.limit, 200);
+  assert.equal(map.total, showcaseHome.stats.issues);
+  assert.ok(map.issues.some((issue) => issue.status === "verified_resolved"));
+  assert.ok(map.issues.every((issue) => !("summary" in issue) && !("analysis" in issue)));
+  await complete(
+    start(
+      process.execPath,
+      [
+        path.join(api, "dist/backfill-media-variants.js"),
+        demoEnv,
+        "--confirm-variants",
+        "--limit=2",
+        `--expect-commit=${manifest.commit}`,
+      ],
+      api,
+    ),
+  );
   assert.equal(worker.exitCode, null, "Demo seeding must not disturb the worker.");
   console.log(
     "Sealed runtime artifact passed: migrations, API, worker, web, proxy and static assets.",

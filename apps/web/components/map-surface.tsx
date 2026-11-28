@@ -1,9 +1,9 @@
 "use client";
 import { api } from "@/lib/api";
 import { loadGoogleMaps } from "@/lib/google-maps";
-import type { Issue } from "@/lib/types";
+import type { ReportMapBounds, ReportMapPoint } from "@urbankind/shared";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { clusterLabel, clusterReports, createPhotoPin } from "@/lib/map-markers";
 import { MapReportPreview } from "./map-report-preview";
 const LeafletMap = dynamic(() => import("./leaflet-map"), {
@@ -14,7 +14,7 @@ const LeafletMap = dynamic(() => import("./leaflet-map"), {
     </div>
   ),
 });
-const emptyIssues: Issue[] = [];
+const emptyIssues: ReportMapPoint[] = [];
 export function MapSurface({
   lat,
   lng,
@@ -22,29 +22,39 @@ export function MapSurface({
   onPick,
   zoom,
   pointLabel,
+  initialBounds,
+  onViewportChange,
 }: {
   lat: number;
   lng: number;
-  issues?: Issue[];
+  issues?: ReportMapPoint[];
   onPick?: (lat: number, lng: number) => void;
   zoom?: number;
   pointLabel?: string;
+  initialBounds?: ReportMapBounds | null;
+  onViewportChange?: (bounds: ReportMapBounds) => void;
 }) {
   const [key, setKey] = useState(""),
     [failed, setFailed] = useState(false),
     ref = useRef<HTMLDivElement>(null);
-  const [selected, setSelected] = useState<Issue[] | null>(null);
+  const [selected, setSelected] = useState<ReportMapPoint[] | null>(null);
+  const liveIssues = useRef(issues);
+  liveIssues.current = issues;
+  const viewportListener = useRef(onViewportChange);
+  viewportListener.current = onViewportChange;
+  const drawCurrentPins = useRef<(() => void) | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
-  function selectReports(reports: Issue[], marker: HTMLElement | null) {
+  const selectReports = useCallback((reports: ReportMapPoint[], marker: HTMLElement | null) => {
     returnFocus.current = marker;
     setSelected(reports);
-  }
+  }, []);
   function closePreview() {
     setSelected(null);
     returnFocus.current?.focus();
   }
   useEffect(() => {
     setSelected(null);
+    drawCurrentPins.current?.();
   }, [issues, lat, lng]);
   useEffect(() => {
     const fail = () => setFailed(true);
@@ -88,17 +98,17 @@ export function MapSurface({
           });
           resize.observe(ref.current);
         }
-        if (!onPick && issues.length > 1) {
+        if (!onPick && (initialBounds || liveIssues.current.length > 1)) {
           const fitted = map.addListener("idle", () => {
             fitted.remove();
             if ((map.getZoom() ?? 12) > 15) map.setZoom(15);
           });
           map.fitBounds(
-            {
-              north: Math.max(...issues.map((i) => i.lat)),
-              south: Math.min(...issues.map((i) => i.lat)),
-              east: Math.max(...issues.map((i) => i.lng)),
-              west: Math.min(...issues.map((i) => i.lng)),
+            initialBounds ?? {
+              north: Math.max(...liveIssues.current.map((i) => i.lat)),
+              south: Math.min(...liveIssues.current.map((i) => i.lat)),
+              east: Math.max(...liveIssues.current.map((i) => i.lng)),
+              west: Math.min(...liveIssues.current.map((i) => i.lng)),
             },
             40,
           );
@@ -120,7 +130,7 @@ export function MapSurface({
         } else {
           const drawPins = () => {
             markers.splice(0).forEach((marker) => marker.setMap(null));
-            for (const group of clusterReports(issues, map.getZoom() ?? 12)) {
+            for (const group of clusterReports(liveIssues.current, map.getZoom() ?? 12)) {
               const button = document.createElement("button");
               button.type = "button";
               button.className = "google-photo-marker";
@@ -146,10 +156,24 @@ export function MapSurface({
               markers.push(overlay);
             }
           };
+          drawCurrentPins.current = drawPins;
           drawPins();
           const listener = map.addListener("zoom_changed", drawPins);
+          const moved = map.addListener("idle", () => {
+            const bounds = map.getBounds();
+            if (!bounds) return;
+            const sw = bounds.getSouthWest(),
+              ne = bounds.getNorthEast();
+            viewportListener.current?.({
+              south: sw.lat(),
+              west: sw.lng(),
+              north: ne.lat(),
+              east: ne.lng(),
+            });
+          });
           cleanup = () => {
             listener.remove();
+            moved.remove();
             g.event.clearInstanceListeners(map);
           };
         }
@@ -161,9 +185,10 @@ export function MapSurface({
       alive = false;
       resize?.disconnect();
       cleanup();
+      drawCurrentPins.current = null;
       markers.forEach((m) => m.setMap(null));
     };
-  }, [key, failed, lat, lng, issues, onPick, zoom, pointLabel]);
+  }, [key, failed, lat, lng, onPick, zoom, pointLabel, initialBounds, selectReports]);
   return (
     <div className="map-frame">
       {key && !failed ? (
@@ -177,6 +202,8 @@ export function MapSurface({
           zoom={zoom}
           pointLabel={pointLabel}
           onSelect={selectReports}
+          initialBounds={initialBounds}
+          onViewportChange={onViewportChange}
         />
       )}
       {!onPick && issues.length ? (

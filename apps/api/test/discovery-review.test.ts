@@ -15,12 +15,12 @@ test(
       .execute(sql`INSERT INTO issues(slug,title,summary,category,severity,status,neighbourhood,address,lat,lng,city_slug,photo_url,reporter_name,publication_status)
     VALUES('discovery-private','Private unpublished title','A private submission must never enter discovery.','roads','low','reported','Review area','Distinct Side Street',18.52,73.85,'pune','/media/bags.jpg','Test neighbour','review')`);
     const read = async (suffix = "") => {
-      const result = await f.call("GET", `/issues?city=pune${suffix}`);
+      const result = await f.call("GET", `/issues?city=pune&limit=50${suffix}`);
       assert.equal(result.status, 200, result.response.body);
       return result.body.data;
     };
     const first = await read();
-    assert.equal(first.issues.length, 60);
+    assert.equal(first.issues.length, 50);
     assert.equal(first.total, 65);
     assert.ok(first.nextCursor);
     assert.ok(!first.issues.some((issue: { slug: string }) => issue.slug === "discovery-review-1"));
@@ -36,7 +36,7 @@ test(
       .execute(sql`INSERT INTO issues(slug,title,summary,category,severity,status,neighbourhood,address,lat,lng,city_slug,photo_url,reporter_name,publication_status)
     VALUES('discovery-new','Newly published report','A new report arriving between cursor pages.','waste','low','reported','Review area','Community park',18.52,73.85,'pune','/media/bags.jpg','Test neighbour','published')`);
     const second = await read(`&before=${first.nextCursor}`);
-    assert.equal(second.issues.length, 5);
+    assert.equal(second.issues.length, 15);
     assert.equal(second.total, 66);
     assert.equal(second.nextCursor, null);
     const all = [...first.issues, ...second.issues];

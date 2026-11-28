@@ -1,51 +1,138 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReportMapBounds, ReportMapPage, ReportMapPoint } from "@urbankind/shared";
 import { CityMap } from "@/components/map";
 import { api } from "@/lib/api";
-import type { Issue } from "@/lib/types";
 import { issueMapQuery } from "@/lib/issue-query";
+import { mapViewport, viewportQuery } from "@/lib/map-viewport";
 
-type MapResults = { issues: Issue[]; total: number; limit: number; truncated: boolean };
+const emptyPoints: ReportMapPoint[] = [];
 
-/** Map coverage is independent of list pages and Home's short issue preview. */
+/** A scope/filter change discards the old viewport and any responses still in flight. */
 export function ReportMap({ query, emptyMessage }: { query: string; emptyMessage?: string }) {
   const key = issueMapQuery(query);
-  const [result, setResult] = useState<{ key: string; data: MapResults } | null>(null);
-  const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const mount = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    if (!mount.current) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setActive(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setActive(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px" },
+    );
+    observer.observe(mount.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={mount}>
+      {active ? (
+        <ReportMapView key={key} query={key} emptyMessage={emptyMessage} />
+      ) : (
+        <div className="map-loading" aria-hidden="true" />
+      )}
+    </div>
+  );
+}
+
+function ReportMapView({ query, emptyMessage }: { query: string; emptyMessage?: string }) {
+  const [bootstrap, setBootstrap] = useState<ReportMapPage | null>(null);
+  const [bootstrapError, setBootstrapError] = useState(false);
+  const [bootstrapAttempt, setBootstrapAttempt] = useState(0);
+  const [viewportRequest, setViewportRequest] = useState<string | null>(null);
+  const [viewportResult, setViewportResult] = useState<{
+    request: string;
+    data: ReportMapPage;
+  } | null>(null);
+  const [viewportError, setViewportError] = useState<string | null>(null);
+  const [viewportAttempt, setViewportAttempt] = useState(0);
+  const lastViewport = useRef<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    api<MapResults>(`/issues/map?${key}`, {
+    api<ReportMapPage>(`/issues/map?${query}`, {
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
     })
       .then((data) => {
         if (!controller.signal.aborted) {
-          setResult({ key, data });
-          setFailure(null);
+          setBootstrap(data);
+          setBootstrapError(false);
         }
       })
       .catch(() => {
-        if (!controller.signal.aborted)
-          setFailure({ key, message: "Could not load report locations. Please retry." });
+        if (!controller.signal.aborted) setBootstrapError(true);
       });
     return () => controller.abort();
-  }, [key, attempt]);
-  const data = result?.key === key ? result.data : null;
-  const error = failure?.key === key ? failure.message : null;
-  if (!data)
+  }, [query, bootstrapAttempt]);
+  const onViewportChange = useCallback(
+    (raw: ReportMapBounds) => {
+      const bounds = mapViewport(raw);
+      if (!bounds) return;
+      const next = viewportQuery(query, bounds);
+      if (next === lastViewport.current) return;
+      lastViewport.current = next;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        setViewportRequest(next);
+        setViewportError(null);
+      }, 300);
+    },
+    [query],
+  );
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  useEffect(() => {
+    if (!viewportRequest) return;
+    const controller = new AbortController();
+    api<ReportMapPage>(`/issues/map?${viewportRequest}`, {
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+    })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setViewportResult({ request: viewportRequest, data });
+          setViewportError(null);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setViewportError(viewportRequest);
+      });
+    return () => controller.abort();
+  }, [viewportRequest, viewportAttempt]);
+  const center = useMemo(() => {
+    if (bootstrap?.bounds)
+      return {
+        lat: (bootstrap.bounds.north + bootstrap.bounds.south) / 2,
+        lng: (bootstrap.bounds.east + bootstrap.bounds.west) / 2,
+      };
+    return bootstrap?.issues[0]
+      ? { lat: bootstrap.issues[0].lat, lng: bootstrap.issues[0].lng }
+      : undefined;
+  }, [bootstrap]);
+  if (!bootstrap)
     return (
       <section className="discovery-map" aria-label="Community report map">
-        <div className="map-loading" role={error ? "alert" : "status"}>
-          {error ? (
+        <div className="map-loading" role={bootstrapError ? "alert" : "status"}>
+          {bootstrapError ? (
             <div className="form-stack">
-              <p>{error}</p>
+              <p>Could not load report locations.</p>
               <button
                 type="button"
                 className="btn-quiet"
                 onClick={() => {
-                  setFailure(null);
-                  setAttempt((value) => value + 1);
+                  setBootstrapError(false);
+                  setBootstrapAttempt((value) => value + 1);
                 }}
               >
                 Retry map
@@ -57,13 +144,48 @@ export function ReportMap({ query, emptyMessage }: { query: string; emptyMessage
         </div>
       </section>
     );
+  const data = viewportRequest
+    ? viewportResult?.request === viewportRequest
+      ? viewportResult.data
+      : null
+    : bootstrap;
+  const failed = viewportRequest !== null && viewportError === viewportRequest;
   return (
     <div>
-      <CityMap issues={data.issues} emptyMessage={emptyMessage} />
-      {data.truncated ? (
+      <CityMap
+        issues={data?.issues ?? emptyPoints}
+        emptyMessage={
+          viewportRequest ? "No reports in this map area. Pan or zoom out." : emptyMessage
+        }
+        initialBounds={bootstrap.bounds}
+        center={center}
+        onViewportChange={onViewportChange}
+        hideCaption={!data}
+      />
+      {!data ? (
+        <p className="fine" role={failed ? "alert" : "status"}>
+          {failed ? (
+            <>
+              Could not update this area.{" "}
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => {
+                  setViewportError(null);
+                  setViewportAttempt((value) => value + 1);
+                }}
+              >
+                Retry map
+              </button>
+            </>
+          ) : (
+            "Loading reports in this area…"
+          )}
+        </p>
+      ) : data.truncated ? (
         <p className="fine" role="status">
-          Showing {data.issues.length} of {data.total} locations across statuses. Narrow your
-          filters for more detail.
+          Showing {data.issues.length} of {data.total} locations in this area across statuses. Zoom
+          in or narrow your filters.
         </p>
       ) : null}
     </div>

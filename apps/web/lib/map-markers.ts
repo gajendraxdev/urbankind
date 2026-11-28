@@ -1,11 +1,12 @@
-import type { Issue } from "./types";
+import type { ReportMapPoint } from "@urbankind/shared";
+import { photoSource } from "./photo-source.ts";
 
-export type ReportCluster = { id: string; lat: number; lng: number; issues: Issue[] };
+export type ReportCluster = { id: string; lat: number; lng: number; issues: ReportMapPoint[] };
 
 /** Group nearby pins in screen-sized world-grid cells; these are not civic hotspots. */
-export function clusterReports(issues: Issue[], zoom: number): ReportCluster[] {
+export function clusterReports(issues: ReportMapPoint[], zoom: number): ReportCluster[] {
   const scale = 256 * 2 ** Math.max(0, Math.min(22, Number.isFinite(zoom) ? zoom : 12));
-  const cells = new Map<string, Issue[]>();
+  const cells = new Map<string, ReportMapPoint[]>();
   for (const issue of issues) {
     if (
       issue.publicationStatus !== "published" ||
@@ -31,7 +32,7 @@ export function clusterReports(issues: Issue[], zoom: number): ReportCluster[] {
   }));
 }
 
-export function pinTone(issue: Issue) {
+export function pinTone(issue: ReportMapPoint) {
   return issue.status === "verified_resolved"
     ? "resolved"
     : issue.severity === "high"
@@ -58,7 +59,7 @@ export function createPhotoPin(cluster: ReportCluster) {
   pin.append(fallback);
   if (issue.photo) {
     const image = document.createElement("img");
-    image.src = issue.photo;
+    image.src = photoSource(issue.photo, "thumb");
     image.alt = "";
     image.width = 48;
     image.height = 48;

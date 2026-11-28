@@ -39,7 +39,12 @@ export type Issue = {
   meters?: number;
 };
 
-export type IssuePage = { issues: Issue[]; total: number; nextCursor: string | null };
+export type IssuePage = {
+  issues: Issue[];
+  total: number;
+  limit: number;
+  nextCursor: string | null;
+};
 
 export type Mission = {
   revision?: number;

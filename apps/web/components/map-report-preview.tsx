@@ -2,11 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import type { Issue } from "@/lib/types";
+import type { ReportMapPoint } from "@urbankind/shared";
 import { Icon } from "./icons";
 import { CategoryIcon } from "./civic-icons";
 
-export function MapReportPreview({ issues, onClose }: { issues: Issue[]; onClose: () => void }) {
+export function MapReportPreview({
+  issues,
+  onClose,
+}: {
+  issues: ReportMapPoint[];
+  onClose: () => void;
+}) {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     panel.current?.focus();

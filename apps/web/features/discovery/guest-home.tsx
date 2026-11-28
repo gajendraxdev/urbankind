@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { api } from "@/lib/server-api";
 import { discoveryMapQuery, discoveryQuery } from "@/lib/discovery";
-import type { Issue, Mission, Org } from "@/lib/types";
+import type { HomePayload } from "@/lib/types";
 import { IssueCard, MissionCard, OrgCard, PageHeading } from "@/components/ui";
 import { ReportMap } from "./report-map";
 import { DiscoveryScope } from "@/components/discovery-scope";
@@ -12,12 +12,10 @@ import { isUpcomingMission } from "@/lib/discovery-content";
 export async function GuestHome({ scope }: { scope?: string }) {
   const query = await discoveryQuery(scope);
   const mapQuery = await discoveryMapQuery(query);
-  const [{ issues }, missionData, { organisations }] = await Promise.all([
-    api<{ issues: Issue[] }>(`/issues${query}`),
-    api<{ missions: Mission[] }>(`/missions${query}`),
-    api<{ organisations: Org[] }>(`/organisations${query}`),
-  ]);
-  const missions = missionData.missions.filter((mission) => isUpcomingMission(mission));
+  const home = await api<HomePayload>(`/home${query}`);
+  const issues = home.featured ? [home.featured, ...home.issues] : home.issues;
+  const organisations = home.organisations;
+  const missions = home.missions.filter((mission) => isUpcomingMission(mission));
   const hasActivity = issues.length || missions.length || organisations.length;
   return (
     <>

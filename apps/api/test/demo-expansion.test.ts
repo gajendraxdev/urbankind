@@ -88,7 +88,7 @@ test(
       assert.ok(source.author && source.license && source.licenseUrl);
     }
     assert.equal(hashes.size, 30, "Distinct image bytes, not renamed copies");
-    const list = (await f.call("GET", "/issues?scope=everywhere")).body.data.issues;
+    const list = (await f.call("GET", "/issues?scope=everywhere&limit=50")).body.data.issues;
     assert.equal(list.length, 36);
     assert.deepEqual((await f.call("GET", "/home?scope=everywhere")).body.data.stats, {
       issues: 36,
@@ -191,7 +191,10 @@ test(
       sql`UPDATE platform_settings SET value=jsonb_set(value,'{enabled}','false') WHERE key='demo_data_v2'`,
     );
     assert.equal((await f.call("GET", discussion)).status, 200);
-    assert.equal((await f.call("GET", "/issues?scope=everywhere")).body.data.issues.length, 36);
+    assert.equal(
+      (await f.call("GET", "/issues?scope=everywhere&limit=50")).body.data.issues.length,
+      36,
+    );
     assert.equal((await f.call("POST", "/missions/join", { slug: mission }, cookie)).status, 200);
     assert.equal(
       (await joinMission(f.db, mission, { id: "participant@example.test", name: "Participant" }))

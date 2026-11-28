@@ -29,7 +29,7 @@ test("Home prioritises active reports before its limit for local, global and sig
     assert.equal(result.status, 200, result.response.body);
     const data = result.body.data;
     const items: HomeIssue[] = [data.featured, ...data.issues].filter(Boolean);
-    assert.ok(items.length <= 12);
+    assert.ok(items.length <= 4);
     assert.equal(new Set(items.map((i) => i.slug)).size, items.length);
     assert.equal(
       items.some((i) => i.slug === "home-private"),
@@ -50,7 +50,7 @@ test("Home prioritises active reports before its limit for local, global and sig
       ["home-active-1", "home-active-2", "home-active-3"],
     );
     assert.equal(local.items[3].slug, "home-closed-1");
-    assert.equal(local.items.length, 12);
+    assert.equal(local.items.length, 4);
     assert.equal(local.data.stats.issues, 18);
     const global = await home("/home?scope=everywhere", cookie);
     assert.equal(global.data.featured.slug, "home-mumbai-active");
@@ -74,7 +74,7 @@ test("Home prioritises active reports before its limit for local, global and sig
     .execute(sql`INSERT INTO issues(slug,title,summary,category,severity,status,neighbourhood,address,lat,lng,city_slug,photo_url,reporter_name,publication_status,created_at)
     SELECT 'home-many-active-'||n,'Another older active report','An isolated pre-limit ordering regression.','parks','low','reported','Central','Garden',18.52,73.85,'pune','','Test neighbour','published',now()-interval '10 days'-n*interval '1 second' FROM generate_series(1,13)n`);
   const busy = await home("/home?city=pune");
-  assert.equal(busy.items.length, 12);
+  assert.equal(busy.items.length, 4);
   assert.ok(
     busy.items.every((i) => !closed.has(i.status)),
     "The limit must be applied after prioritising active reports",

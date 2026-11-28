@@ -1,5 +1,5 @@
 "use client";
-import type { Issue } from "@/lib/types";
+import type { ReportMapBounds, ReportMapPoint } from "@urbankind/shared";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { divIcon, type Marker as LeafletMarker } from "leaflet";
@@ -17,15 +17,29 @@ function Controls({
   issues,
   onZoom,
   zoom,
+  initialBounds,
+  onViewportChange,
 }: {
   lat: number;
   lng: number;
   onPick?: (lat: number, lng: number) => void;
-  issues: Issue[];
+  issues: ReportMapPoint[];
   onZoom: (zoom: number) => void;
   zoom?: number;
+  initialBounds?: ReportMapBounds | null;
+  onViewportChange?: (bounds: ReportMapBounds) => void;
 }) {
   const map = useMap();
+  const startupIssues = useRef(issues);
+  const reportViewport = () => {
+    const bounds = map.getBounds();
+    onViewportChange?.({
+      south: bounds.getSouth(),
+      west: bounds.getWest(),
+      north: bounds.getNorth(),
+      east: bounds.getEast(),
+    });
+  };
   useEffect(() => {
     const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
     observer.observe(map.getContainer());
@@ -34,18 +48,25 @@ function Controls({
   useMapEvents({
     click: (e) => onPick?.(e.latlng.lat, e.latlng.lng),
     zoomend: () => onZoom(map.getZoom()),
+    moveend: reportViewport,
   });
   useEffect(() => {
     map.setView([lat, lng], zoom ?? (onPick ? 15 : 12));
-    if (!onPick && issues.length > 1)
+    if (!onPick && (initialBounds || startupIssues.current.length > 1))
       map.fitBounds(
-        issues.map((i) => [i.lat, i.lng] as [number, number]),
+        initialBounds
+          ? [
+              [initialBounds.south, initialBounds.west],
+              [initialBounds.north, initialBounds.east],
+            ]
+          : startupIssues.current.map((i) => [i.lat, i.lng] as [number, number]),
         { padding: [35, 35], maxZoom: 15 },
       );
-  }, [map, lat, lng, onPick, issues, zoom]);
+    reportViewport();
+  }, [map, lat, lng, onPick, zoom, initialBounds]);
   return null;
 }
-const emptyIssues: Issue[] = [];
+const emptyIssues: ReportMapPoint[] = [];
 export default function LeafletMap({
   lat,
   lng,
@@ -54,14 +75,18 @@ export default function LeafletMap({
   onSelect,
   zoom: initialZoom,
   pointLabel,
+  initialBounds,
+  onViewportChange,
 }: {
   lat: number;
   lng: number;
-  issues?: Issue[];
+  issues?: ReportMapPoint[];
   onPick?: (lat: number, lng: number) => void;
-  onSelect: (issues: Issue[], marker: HTMLElement | null) => void;
+  onSelect: (issues: ReportMapPoint[], marker: HTMLElement | null) => void;
   zoom?: number;
   pointLabel?: string;
+  initialBounds?: ReportMapBounds | null;
+  onViewportChange?: (bounds: ReportMapBounds) => void;
 }) {
   const [zoom, setZoom] = useState(initialZoom ?? (onPick ? 15 : 12));
   const groups = useMemo(() => clusterReports(issues, zoom), [issues, zoom]);
@@ -83,6 +108,8 @@ export default function LeafletMap({
         issues={issues}
         zoom={initialZoom}
         onZoom={setZoom}
+        initialBounds={initialBounds}
+        onViewportChange={onViewportChange}
       />
       {onPick || pointLabel ? (
         <CircleMarker
@@ -102,7 +129,7 @@ function PhotoMarker({
   onSelect,
 }: {
   group: ReportCluster;
-  onSelect: (issues: Issue[], marker: HTMLElement | null) => void;
+  onSelect: (issues: ReportMapPoint[], marker: HTMLElement | null) => void;
 }) {
   const marker = useRef<LeafletMarker>(null);
   useEffect(() => {

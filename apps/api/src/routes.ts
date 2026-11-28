@@ -115,19 +115,19 @@ export async function registerRoutes(app: FastifyInstance) {
     const row = statsRows[0] ?? {};
     const homeIssues = await listIssues(
       app.db,
-      sql`WHERE ${city ? sql`i.city_slug=${city.slug}` : sql`true`} ORDER BY ${activeIssueOrder} DESC,i.created_at DESC,i.id DESC LIMIT 12`,
+      sql`WHERE ${city ? sql`i.city_slug=${city.slug}` : sql`true`} ORDER BY ${activeIssueOrder} DESC,i.created_at DESC,i.id DESC LIMIT 4`,
     );
     const featured = homeIssues[0] ?? null;
     const issues = homeIssues.slice(1);
     const missions = await listMissions(
       app.db,
-      sql`WHERE ${city ? sql`m.city_slug=${city.slug}` : sql`true`} AND m.status='open' AND m.starts_at>now() ORDER BY m.starts_at ASC LIMIT 6`,
+      sql`WHERE ${city ? sql`m.city_slug=${city.slug}` : sql`true`} AND m.status='open' AND m.starts_at>now() ORDER BY m.starts_at ASC LIMIT 4`,
     );
     const orgs = await query<Record<string, unknown>>(
       app.db,
       sql`
       SELECT *
-      FROM organisations WHERE ${local} ORDER BY verified DESC,name ASC,id ASC LIMIT 6
+      FROM organisations WHERE ${local} ORDER BY verified DESC,name ASC,id ASC LIMIT 3
     `,
     );
     return reply.data({

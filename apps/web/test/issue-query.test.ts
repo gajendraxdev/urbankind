@@ -14,6 +14,7 @@ test("map scope retains custom city identities without depending on loaded city 
     "city=selected-community",
   );
   assert.equal(issueMapQuery(""), "");
+  assert.equal(issueMapQuery("scope=everywhere&limit=3&before=cursor"), "scope=everywhere");
 });
 
 test("issue URL filters preserve discovery scope and reset pagination", () => {
@@ -29,8 +30,21 @@ test("issue URL filters preserve discovery scope and reset pagination", () => {
   assert.equal(setIssueFilters(next, issueFilters({ q: "all" })).get("q"), "all");
   assert.equal(issueFilters({ q: ["one", "two"] }).q, "");
   assert.deepEqual(issueFilters({ category: "invalid", state: "invalid" }), {
+    limit: 12,
     category: "all",
     state: "all",
     q: "",
   });
+});
+
+test("issue page size is normalized and retained when changing filters", () => {
+  const filters = issueFilters({ limit: "5", category: "roads" });
+  assert.equal(filters.limit, 5);
+  const query = setIssueFilters(new URLSearchParams("city=custom&before=cursor"), filters);
+  assert.equal(query.get("limit"), "5");
+  assert.equal(query.get("city"), "custom");
+  assert.equal(query.has("before"), false);
+  assert.equal(setIssueFilters(query, { ...filters, state: "resolved" }).get("limit"), "5");
+  for (const value of ["", "0", "51", "12.5", "no", ["2", "5"]])
+    assert.equal(issueFilters({ limit: value }).limit, 12);
 });

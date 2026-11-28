@@ -28,7 +28,7 @@ test("upcoming missions cannot be buried by newer archive records and both lists
     );
     assert.equal(r.status, 200, r.response.body);
     assert.equal(r.body.data.total, 65);
-    assert.ok(r.body.data.missions.length <= 30);
+    assert.ok(r.body.data.missions.length <= 12);
     for (const m of r.body.data.missions) {
       assert.notEqual(m.slug, "ordered-mission-1");
       seen.add(m.slug);
@@ -77,20 +77,20 @@ test("discovery and personal history stay bounded and every older record remains
         `/${route}?scope=everywhere${cursor ? `&before=${cursor}` : ""}`,
       );
       assert.equal(r.status, 200, r.response.body);
-      assert.ok(r.body.data[field].length <= 30);
+      assert.ok(r.body.data[field].length <= 12);
       assert.equal(r.body.data.total, 65);
       for (const item of r.body.data[field]) ids.add(item.slug ?? item.id);
       cursor = r.body.data.nextCursor;
       batches++;
     } while (cursor);
     assert.equal(ids.size, 65);
-    assert.equal(batches, 3);
+    assert.equal(batches, 6);
   }
   await f.db.execute(
     sql`INSERT INTO issues(slug,title,summary,category,severity,status,neighbourhood,address,lat,lng,photo_url,reporter_name,reporter_id,publication_status) SELECT 'history-report-'||n,'My report','A private report for testing my own history.','parks','low','reported','Central','Garden entrance',18.52,73.85,'','Neighbour','history@example.test','review' FROM generate_series(1,105)n`,
   );
   const initial = await f.call("GET", "/activity", undefined, user);
-  assert.equal(initial.body.data.reports.length, 30);
+  assert.equal(initial.body.data.reports.length, 12);
   assert.equal(initial.body.data.totals.reports, 105);
   let cursor = initial.body.data.cursors.reports;
   const reports = new Set(initial.body.data.reports.map((i: { slug: string }) => i.slug));

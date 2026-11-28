@@ -120,7 +120,9 @@ test(
         ),
     );
     assert.equal((await f.call("GET", "/organisations")).body.data.organisations.length, 2);
-    assert.equal((await f.call("GET", "/issues?scope=everywhere")).body.data.issues.length, 13);
+    const discovery = (await f.call("GET", "/issues?scope=everywhere&limit=50")).body.data;
+    assert.equal(discovery.issues.length, 13);
+    assert.equal(discovery.total, 13);
     assert.equal((await f.call("GET", "/missions?scope=everywhere")).body.data.missions.length, 6);
     for (const city of starterCities.slice(0, 6)) {
       const local = (await f.call("GET", `/issues?city=${city.slug}`)).body.data.issues;
@@ -194,7 +196,9 @@ test(
       (await f.call("GET", "/organisations?scope=everywhere")).body.data.organisations.length,
       7,
     );
-    assert.equal((await f.call("GET", "/issues?scope=everywhere")).body.data.issues.length, 13);
+    const finalDiscovery = (await f.call("GET", "/issues?scope=everywhere&limit=50")).body.data;
+    assert.equal(finalDiscovery.issues.length, 13);
+    assert.equal(finalDiscovery.total, 13);
     assert.equal(
       (await f.call("GET", "/demo/discussions/issue/uk-demo-v1-pune-report-1")).status,
       200,

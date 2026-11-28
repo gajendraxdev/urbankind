@@ -90,14 +90,14 @@ test("pending organisation reviews remain reachable beyond newer reviewed organi
         return response.body.data;
       };
       const all = await read("?scope=everywhere");
-      assert.equal(all.organisations.length, 6);
+      assert.equal(all.organisations.length, 3);
       assert.equal(all.stats.organisations, 160);
       assert.deepEqual(
         all.organisations.map((row: { slug: string }) => row.slug),
         (await read("?scope=everywhere")).organisations.map((row: { slug: string }) => row.slug),
       );
       const local = await read("?city=mumbai");
-      assert.equal(local.organisations.length, 6);
+      assert.equal(local.organisations.length, 3);
       assert.equal(local.stats.organisations, 8);
       assert.ok(
         local.organisations.every((row: { citySlug: string }) => row.citySlug === "mumbai"),

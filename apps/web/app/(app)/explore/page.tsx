@@ -11,7 +11,13 @@ import { HotspotSummary } from "@/features/discovery/hotspot-summary";
 export default async function ExplorePage({
   searchParams,
 }: {
-  searchParams: Promise<{ scope?: string; category?: string; state?: string; q?: string }>;
+  searchParams: Promise<{
+    scope?: string;
+    category?: string;
+    state?: string;
+    q?: string;
+    limit?: string;
+  }>;
 }) {
   const input = await searchParams;
   const scope = await discoveryQuery(input.scope);
