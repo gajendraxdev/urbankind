@@ -4,7 +4,8 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { readFile, readdir } from "node:fs/promises";
 import { mediaVariantSizes } from "../packages/shared/src/media-variants.ts";
-import { photoSource } from "../apps/web/lib/photo-source.ts";
+import { photoSource, responsivePhoto } from "../apps/web/lib/photo-source.ts";
+import { bundledPhotoWidths } from "../apps/web/lib/bundled-image-versions.ts";
 
 const sharp = createRequire(new URL("../apps/api/package.json", import.meta.url))("sharp");
 const publicRoot = new URL("../apps/web/public/", import.meta.url);
@@ -36,6 +37,9 @@ for (const [source, record] of Object.entries(manifest.images)) {
   assert.match(source, /^\/media\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.(?:jpg|jpeg|png|webp)$/i);
   const original = await readFile(new URL(source.slice(1), publicRoot));
   assert.equal(digest(original), record.source.sha256, source + " original changed");
+  for (const size of ["card", "detail"])
+    assert.equal(bundledPhotoWidths[source][size], record.variants[size].width);
+  assert.ok(responsivePhoto(source, "card", "580px").srcSet);
   for (const [size, max] of Object.entries(mediaVariantSizes)) {
     const variant = record.variants[size];
     assert.equal(photoSource(source, size), variant.src, source + " maps to the wrong sibling");

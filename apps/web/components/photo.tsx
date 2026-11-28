@@ -1,6 +1,6 @@
 import type { ImgHTMLAttributes } from "react";
 import type { MediaVariantSize } from "@urbankind/shared";
-import { photoSource } from "@/lib/photo-source";
+import { responsivePhoto } from "@/lib/photo-source";
 
 type Props = Omit<ImgHTMLAttributes<HTMLImageElement>, "src" | "srcSet"> & {
   src: string;
@@ -13,7 +13,10 @@ export function Photo({
   size = "card",
   loading = "lazy",
   decoding = "async",
+  sizes,
   ...props
 }: Props) {
-  return <img {...props} src={photoSource(src, size)} loading={loading} decoding={decoding} />;
+  return (
+    <img {...props} {...responsivePhoto(src, size, sizes)} loading={loading} decoding={decoding} />
+  );
 }

@@ -28,7 +28,11 @@ export function Pill({ status, children }: { status?: string; children: React.Re
 export function IssueCard({ issue }: { issue: Issue }) {
   return (
     <Link className="card" href={`/issues/${issue.slug}`}>
-      {issue.photo ? <Photo src={issue.photo} alt="" width={128} height={128} /> : <span />}
+      {issue.photo ? (
+        <Photo src={issue.photo} alt="" width={128} height={128} sizes="128px" />
+      ) : (
+        <span />
+      )}
       <span>
         <p className="meta">
           <CategoryIcon category={issue.category} />
@@ -60,7 +64,16 @@ export function MissionCard({ mission }: { mission: Mission }) {
   const availability = missionAvailability(mission);
   return (
     <Link className="tile" href={`/missions/${mission.slug}`}>
-      {mission.photo ? <Photo src={mission.photo} alt="" width={384} height={256} /> : null}
+      {mission.photo ? (
+        <Photo
+          src={mission.photo}
+          size="detail"
+          alt=""
+          width={384}
+          height={256}
+          sizes="(max-width: 640px) calc(100vw - 48px), (max-width: 1200px) calc((100vw - 80px) / 2), 580px"
+        />
+      ) : null}
       <span className="pad">
         <p className="kicker">{mission.neighbourhood}</p>
         <h3>{mission.title}</h3>
@@ -88,7 +101,16 @@ export function MissionCard({ mission }: { mission: Mission }) {
 export function OrgCard({ org }: { org: Org }) {
   return (
     <Link className="tile" href={`/organisations/${org.slug}`}>
-      {org.cover ? <Photo src={org.cover} alt="" width={384} height={256} /> : null}
+      {org.cover ? (
+        <Photo
+          src={org.cover}
+          size="detail"
+          alt=""
+          width={384}
+          height={256}
+          sizes="(max-width: 640px) calc(100vw - 48px), (max-width: 1150px) calc((100vw - 80px) / 2), 380px"
+        />
+      ) : null}
       <span className="pad">
         <p className="kicker">
           {org.kindLabel}
