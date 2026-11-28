@@ -1,13 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ReportMapBounds, ReportMapPage, ReportMapPoint } from "@urbankind/shared";
+import type { ReportMapBounds, ReportMapPage } from "@urbankind/shared";
 import { CityMap } from "@/components/map";
 import { api } from "@/lib/api";
 import { issueMapQuery } from "@/lib/issue-query";
 import { mapViewport, viewportQuery } from "@/lib/map-viewport";
-
-const emptyPoints: ReportMapPoint[] = [];
+import { mapResults } from "@/lib/map-results";
 
 /** A scope/filter change discards the old viewport and any responses still in flight. */
 export function ReportMap({ query, emptyMessage }: { query: string; emptyMessage?: string }) {
@@ -144,29 +143,25 @@ function ReportMapView({ query, emptyMessage }: { query: string; emptyMessage?: 
         </div>
       </section>
     );
-  const data = viewportRequest
-    ? viewportResult?.request === viewportRequest
-      ? viewportResult.data
-      : null
-    : bootstrap;
+  const { data, refreshing } = mapResults(bootstrap, viewportRequest, viewportResult);
   const failed = viewportRequest !== null && viewportError === viewportRequest;
   return (
     <div>
       <CityMap
-        issues={data?.issues ?? emptyPoints}
+        issues={data.issues}
         emptyMessage={
           viewportRequest ? "No reports in this map area. Pan or zoom out." : emptyMessage
         }
         initialBounds={bootstrap.bounds}
         center={center}
         onViewportChange={onViewportChange}
-        hideCaption={!data}
+        hideCaption={refreshing || failed}
       />
-      {!data ? (
+      {refreshing || failed ? (
         <p className="fine" role={failed ? "alert" : "status"}>
           {failed ? (
             <>
-              Could not update this area.{" "}
+              Could not update this area. Showing the previous results.{" "}
               <button
                 type="button"
                 className="text-link"
@@ -179,7 +174,7 @@ function ReportMapView({ query, emptyMessage }: { query: string; emptyMessage?: 
               </button>
             </>
           ) : (
-            "Loading reports in this area…"
+            "Updating this area. Previous results remain visible…"
           )}
         </p>
       ) : data.truncated ? (
