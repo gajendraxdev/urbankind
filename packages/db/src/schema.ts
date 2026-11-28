@@ -82,7 +82,17 @@ export const issues = pgTable(
     resolutionRound: integer("resolution_round").notNull().default(1),
     createdAt: createdAt(),
   },
-  (t) => [index("issues_city_created_idx").on(t.citySlug, t.createdAt)],
+  (t) => [
+    index("issues_city_created_idx").on(t.citySlug, t.createdAt),
+    index("issues_org_discovery_idx")
+      .on(
+        t.orgId,
+        sql`(${t.status} NOT IN ('verified_resolved','duplicate','rejected')) DESC`,
+        t.createdAt.desc(),
+        t.id.desc(),
+      )
+      .where(sql`${t.publicationStatus}='published'`),
+  ],
 );
 
 export const issueEvents = pgTable("issue_events", {
@@ -136,7 +146,10 @@ export const missions = pgTable(
     demo: boolean("demo").notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index("missions_city_starts_idx").on(t.citySlug, t.startsAt)],
+  (t) => [
+    index("missions_city_starts_idx").on(t.citySlug, t.startsAt),
+    index("missions_org_starts_idx").on(t.orgId, t.startsAt, t.id),
+  ],
 );
 
 export const missionSignups = pgTable(
@@ -281,6 +294,24 @@ export const profiles = pgTable("profiles", {
   onboarded: boolean("onboarded").notNull().default(false),
   createdAt: createdAt(),
 });
+
+export const googlePhotoJobs = pgTable(
+  "google_photo_jobs",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => profiles.userId, { onDelete: "cascade" }),
+    pictureUrl: text("picture_url").notNull(),
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    lease: uuid("lease"),
+    lockedAt: timestamp("locked_at", { withTimezone: true, mode: "date" }),
+    availableAt: timestamp("available_at", { withTimezone: true, mode: "date" })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("google_photo_jobs_claim_idx").on(t.status, t.availableAt)],
+);
 
 export const cities = pgTable("cities", {
   slug: text("slug").primaryKey(),

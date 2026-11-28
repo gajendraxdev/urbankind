@@ -22,6 +22,8 @@ test(
       "0018_organisation_membership",
       "0019_organisation_support",
       "0020_media_variants",
+      "0021_google_photo_jobs",
+      "0022_organisation_discovery_indexes",
     ]) {
       const migration = await readFile(
         new URL(`../../../packages/db/drizzle/${file}.sql`, import.meta.url),
