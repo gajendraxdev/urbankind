@@ -9,6 +9,7 @@ import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ReportActivity, MissionActivity, GiftActivity, type Gift } from "./activity-list";
+import { DonationHistoryPreview } from "@/features/support/history";
 type Activity = {
   reports: Issue[];
   missions: Mission[];
@@ -106,7 +107,7 @@ export function Account() {
                 Causes supported
                 <Icon name="heart" />
               </span>
-              <strong>{data.totals.contributions}</strong>
+              <strong>{data.totals.contributions + (data.totals.donations ?? 0)}</strong>
               <small>Simulated contributions</small>
             </div>
           </div>
@@ -161,6 +162,7 @@ export function Account() {
       ) : !error ? (
         <div className="skeleton" />
       ) : null}
+      <DonationHistoryPreview />
       <div className="section-head">
         <h2>Account preferences</h2>
       </div>

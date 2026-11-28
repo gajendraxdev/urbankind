@@ -51,6 +51,7 @@ export const config = {
   matcher: [
     "/admin/:path*",
     "/you/:path*",
+    "/checkout/:path*",
     "/settings/:path*",
     "/notifications/:path*",
     "/workspace/:path*",

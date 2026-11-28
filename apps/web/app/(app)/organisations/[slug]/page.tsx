@@ -4,6 +4,7 @@ import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
 import { ExternalLinks } from "@/features/profiles/external-links";
 import { JoinOrganisation } from "@/features/organisations/join-organisation";
+import { SupportButton } from "@/features/support/support-button";
 
 export default async function OrganisationPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -46,7 +47,10 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
             <span className="pill">{o.focus}</span>
           </div>
         </div>
-        <JoinOrganisation slug={slug} key={slug} />
+        <div className="actions">
+          <SupportButton href={`/support/organisation/${slug}`} />
+          <JoinOrganisation slug={slug} key={slug} />
+        </div>
       </div>
       <div className="panel">
         <h2>Our story.</h2>

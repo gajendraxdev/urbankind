@@ -1,4 +1,5 @@
-import { GiftForm } from "@/components/actions";
+import { DonationStart } from "@/features/support/donation-start";
+import type { SupportTarget } from "@urbankind/shared";
 import { PageHeading } from "@/components/ui";
 import { rupee, when } from "@/lib/format";
 import { api } from "@/lib/server-api";
@@ -18,10 +19,11 @@ type Campaign = {
 };
 export default async function CampaignPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { campaign: c, viewer } = await api<{
+  const { campaign: c } = await api<{
     campaign: Campaign;
     viewer: { contributed: boolean };
   }>(`/campaigns/${slug}`);
+  const target = await api<SupportTarget>(`/support/campaign/${slug}`);
   return (
     <>
       <PageHeading module="give" title={c.title} description={c.summary} descriptionMode="inline" />
@@ -86,17 +88,8 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
             </section>
           ) : null}
         </div>
-        <aside className="panel">
-          {viewer.contributed ? (
-            <>
-              <h2>Thank you for your support.</h2>
-              <p className="section-subtitle">
-                Your contribution is already recorded for this campaign.
-              </p>
-            </>
-          ) : (
-            <GiftForm slug={c.slug} />
-          )}
+        <aside>
+          <DonationStart target={target} />
         </aside>
       </div>
     </>

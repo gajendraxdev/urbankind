@@ -9,6 +9,7 @@ import { PlaceMap } from "@/components/place-map";
 import { missionAvailability } from "@/lib/discovery-content";
 import { EvidencePhoto } from "@/components/evidence-photo";
 import { MissionManagement } from "@/features/missions/management";
+import { SupportButton } from "@/features/support/support-button";
 
 export default async function MissionPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -25,6 +26,9 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
         </Link>
         <p className="kicker">{m.neighbourhood} · COMMUNITY MISSION</p>
         <h1>{m.title}</h1>
+        <SupportButton
+          href={m.campaign ? `/give/${m.campaign.slug}` : `/support/mission/${m.slug}`}
+        />
         <div className="pills">
           <span className="pill">{open ? "Open for volunteers" : availability.label}</span>
         </div>
@@ -116,11 +120,6 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
               </Link>
             </div>
           </div>
-          {m.campaign ? (
-            <Link className="btn-quiet" href={`/give/${m.campaign.slug}`}>
-              Support this mission
-            </Link>
-          ) : null}
         </div>
       </div>
       <Discussion kind="mission" targetRef={m.slug} />

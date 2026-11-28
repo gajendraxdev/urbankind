@@ -4,6 +4,8 @@ import { Select } from "@/components/select";
 import { AuthorityWorkspace } from "./authority";
 import { OrganisationProfileForm } from "./profile-form";
 import { TeamManagement } from "./team";
+import { VerificationStatusCard, OrganisationVerificationPanel } from "./verification";
+import { WorkspaceSupport } from "@/features/support/workspace-support";
 import { ResourceOverview } from "./resource-overview";
 import { SectionNavigation } from "@/components/section-navigation";
 import { Icon } from "@/components/icons";
@@ -14,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { workspaceHref, workspaceSelection } from "@/lib/workspace-navigation";
+import { subscribeMembershipRefresh } from "@/lib/membership-refresh";
 
 import { api } from "@/lib/api";
 
@@ -128,6 +131,16 @@ export function OrganisationWorkspace() {
   const [resetKeys, setResetKeys] = useState<Record<string, number>>({});
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
+  const selectedKind = user?.organisations.find(
+    (organisation) => organisation.slug === selected,
+  )?.kind;
+
+  useEffect(() => {
+    if (!selected || selectedKind !== "government") return;
+    // Refresh only the public workspace snapshot. Retain mounted forms and their drafts
+    // while authority decisions made elsewhere update the verification status card.
+    return subscribeMembershipRefresh(() => setVersion((current) => current + 1));
+  }, [selected, selectedKind, user?.id]);
 
   useEffect(() => {
     if (!selected) return;
@@ -208,13 +221,6 @@ export function OrganisationWorkspace() {
         </label>
         {org ? (
           <>
-            <span className="pill">
-              {org.verified
-                ? "Verified organisation"
-                : org.verificationStatus === "pending"
-                  ? "Verification pending"
-                  : "Not yet verified"}
-            </span>
             <Link className="text-link" href={`/organisations/${org.slug}`}>
               View public profile
             </Link>
@@ -226,6 +232,16 @@ export function OrganisationWorkspace() {
           </>
         ) : null}
       </div>
+      {org ? (
+        <VerificationStatusCard
+          key={`${org.slug}:${org.verificationStatus}:${org.verified}`}
+          slug={org.slug}
+          kind={org.kind}
+          status={org.verificationStatus}
+          verified={org.verified}
+          canManage={membership?.role === "owner" || membership?.role === "admin"}
+        />
+      ) : null}
       <SectionNavigation
         label="Workspace section"
         panelId="workspace-content"
@@ -267,7 +283,13 @@ export function OrganisationWorkspace() {
             return (
               <>
                 {section === "Authority" && org?.kind === "government" ? (
-                  <AuthorityWorkspace slug={selected} />
+                  <AuthorityWorkspace
+                    slug={selected}
+                    verification={{ status: org.verificationStatus, verified: org.verified }}
+                    onSaved={() => {
+                      if (selectedRef.current === selected) reload();
+                    }}
+                  />
                 ) : null}
                 {section === "Overview" ? (
                   <>
@@ -548,39 +570,16 @@ export function OrganisationWorkspace() {
                 {section === "Team" ? (
                   <TeamManagement slug={selected} key={selected} active={tab === "Team"} />
                 ) : null}
+                {section === "Support" ? (
+                  <WorkspaceSupport slug={selected} active={tab === "Support"} />
+                ) : null}
 
                 {section === "Verification" ? (
-                  <>
-                    <div className="panel">
-                      <h2>Trust, with a clear process.</h2>
-                      <p className="section-subtitle">
-                        Status: <strong>{org?.verificationStatus}</strong>. A platform administrator
-                        reviews your registration details. Verification establishes organisation
-                        identity, not government endorsement.
-                      </p>
-                    </div>
-                    {!org?.verified ? (
-                      <ActionForm
-                        title="Request a verification review."
-                        path={`/organisations/${selected}/verification`}
-                        button="Submit for review"
-                        onSaved={reloadSection}
-                      >
-                        <TextField
-                          name="registrationNumber"
-                          label="Registration number"
-                          minLength={4}
-                          maxLength={120}
-                        />
-                        <TextArea
-                          name="note"
-                          label="Where can your registration be independently verified?"
-                          placeholder="Provide the official registry link and details an administrator can use to check your organisation."
-                          minLength={20}
-                        />
-                      </ActionForm>
-                    ) : null}
-                  </>
+                  <OrganisationVerificationPanel
+                    slug={selected}
+                    onSaved={reloadSection}
+                    active={tab === "Verification"}
+                  />
                 ) : null}
 
                 {section === "Profile" ? (

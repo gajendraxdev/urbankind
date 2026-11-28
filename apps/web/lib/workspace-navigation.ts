@@ -3,6 +3,7 @@ const sections = [
   "Overview",
   "Missions",
   "Campaigns",
+  "Support",
   "Resources",
   "Updates",
   "Team",

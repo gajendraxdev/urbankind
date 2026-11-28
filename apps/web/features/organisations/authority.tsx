@@ -7,6 +7,7 @@ import { usePlatform } from "@/components/provider";
 import { ActionForm, TextArea, TextField, UploadField } from "@/components/forms";
 import { Select } from "@/components/select";
 import { api } from "@/lib/api";
+import { authorityReviewState } from "@/lib/authority-status";
 type Application = {
   subtype: string;
   official_website?: string;
@@ -38,7 +39,15 @@ type Report = {
   assignee: string | null;
   assignee_ref: string | null;
 };
-export function AuthorityWorkspace({ slug }: { slug: string }) {
+export function AuthorityWorkspace({
+  slug,
+  verification,
+  onSaved,
+}: {
+  slug: string;
+  verification: { status: string; verified: boolean };
+  onSaved?: () => void;
+}) {
   const [data, setData] = useState<Workspace | null>(null),
     [error, setError] = useState(""),
     [version, setVersion] = useState(0);
@@ -56,6 +65,7 @@ export function AuthorityWorkspace({ slug }: { slug: string }) {
     return () => c.abort();
   }, [slug, version]);
   const reload = () => setVersion((v) => v + 1);
+  const review = data ? authorityReviewState(verification, data) : null;
   return (
     <div className="form-stack">
       <div className="panel">
@@ -79,11 +89,24 @@ export function AuthorityWorkspace({ slug }: { slug: string }) {
       {data ? (
         <>
           <p className="banner">
-            {data.approved
+            {review?.status === "verified"
               ? "Current identity and service scope approved."
-              : `Handling is inactive. Application: ${data.application?.status ?? "not submitted"}.`}
+              : review?.status === "unverified"
+                ? data.application
+                  ? "Handling is inactive. Identity and service scope require review."
+                  : "Handling is inactive. Application: not submitted."
+                : `Handling is inactive. Application: ${review?.status}.`}
           </p>
-          {data.application?.review_note ? (
+          {review?.changed ? (
+            <div className="banner" role="status">
+              <p>Review status changed. Reload to see the current application details.</p>
+              <p className="fine">Reloading discards unsaved application changes.</p>
+              <button type="button" className="text-link" onClick={reload}>
+                Reload application details
+              </button>
+            </div>
+          ) : null}
+          {review?.showFeedback && data.application?.review_note ? (
             <p className="panel">
               <strong>Private review response:</strong> {data.application.review_note}
             </p>
@@ -93,7 +116,10 @@ export function AuthorityWorkspace({ slug }: { slug: string }) {
               key={`${slug}-${version}`}
               slug={slug}
               initial={data.application}
-              onSaved={reload}
+              onSaved={() => {
+                reload();
+                onSaved?.();
+              }}
             />
           ) : (
             <p className="fine">
@@ -101,7 +127,7 @@ export function AuthorityWorkspace({ slug }: { slug: string }) {
               their assigned reports after approval.
             </p>
           )}
-          {data.approved ? <AuthorityInbox slug={slug} workspace={data} /> : null}
+          {review?.canHandle ? <AuthorityInbox slug={slug} workspace={data} /> : null}
         </>
       ) : null}
     </div>

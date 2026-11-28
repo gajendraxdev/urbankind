@@ -1,5 +1,7 @@
 @import "./community.css";
 @import "./membership.css";
+@import "./support.css";
+@import "./verification.css";
 @import "tailwindcss";
 @import "./marketing.css";
 @import "./causes.css";
