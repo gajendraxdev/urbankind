@@ -40,9 +40,7 @@ export function ResourceCard({ request: r }: { request: ResourceRequest }) {
         </span>
         <strong>{remaining} still needed</strong>
       </div>
-      {r.demo ? (
-        <p className="fine">Pledges are closed.</p>
-      ) : !user ? (
+      {!user ? (
         <Link className="btn-quiet" href="/login?next=%2Fsupport">
           Sign in to make a pledge
         </Link>

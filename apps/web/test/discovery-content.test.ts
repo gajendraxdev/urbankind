@@ -7,7 +7,7 @@ import {
   missionAvailability,
 } from "../lib/discovery-content.ts";
 
-test("mission availability never advertises places for closed, past, full or demo events", () => {
+test("mission availability never advertises places for closed, past or full events", () => {
   const now = Date.parse("2026-11-27T10:00:00Z");
   const base = {
     status: "open",
@@ -18,7 +18,7 @@ test("mission availability never advertises places for closed, past, full or dem
   };
   assert.deepEqual(missionAvailability(base, now), { open: true, label: "7 spots left" });
   assert.equal(missionAvailability({ ...base, volunteers: 7 }, now).label, "1 spot left");
-  assert.deepEqual(missionAvailability({ ...base, demo: true, demoInteractive: true }, now), {
+  assert.deepEqual(missionAvailability({ ...base, demo: true }, now), {
     open: true,
     label: "7 spots left",
   });
@@ -29,7 +29,6 @@ test("mission availability never advertises places for closed, past, full or dem
     [{ startsAt: "2026-11-26T10:00:00Z" }, "Registration closed"],
     [{ startsAt: null }, "Date to be confirmed"],
     [{ volunteers: 8 }, "Fully booked"],
-    [{ demo: true }, "Registration closed"],
   ] as const)
     assert.deepEqual(missionAvailability({ ...base, ...change }, now), { open: false, label });
 });

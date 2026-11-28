@@ -11,7 +11,7 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
   );
   const o = d.organisation;
   const authority =
-    o.kind === "government" && !o.demo
+    o.kind === "government"
       ? await api<{
           authority: {
             subtype: string;

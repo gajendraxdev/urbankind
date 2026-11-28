@@ -30,11 +30,7 @@ export function TakeAction({
   const open = adoptableStatuses.includes(issue.status);
   const finished = ["verified_resolved", "duplicate", "rejected"].includes(issue.status);
   const upcoming = missions.filter(
-    (m) =>
-      (!m.demo || m.demoInteractive) &&
-      m.status === "open" &&
-      !!m.startsAt &&
-      Date.parse(m.startsAt) > Date.now(),
+    (m) => m.status === "open" && !!m.startsAt && Date.parse(m.startsAt) > Date.now(),
   );
   return (
     <section
@@ -52,28 +48,7 @@ export function TakeAction({
           </p>
         </ContextHelp>
       </div>
-      {issue.demo ? (
-        <>
-          {issue.demoInteractive ? (
-            <>
-              <Link className="btn" href="#discussion">
-                Join the discussion
-              </Link>
-              {upcoming.map((mission) => (
-                <Link key={mission.slug} className="btn-quiet" href={`/missions/${mission.slug}`}>
-                  Join this mission
-                </Link>
-              ))}
-            </>
-          ) : (
-            <>
-              <Link className="btn" href="#report-history">
-                View progress
-              </Link>
-            </>
-          )}
-        </>
-      ) : loading ? (
+      {loading ? (
         <p role="status">Checking available actions…</p>
       ) : !user ? (
         <>

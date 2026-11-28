@@ -2,7 +2,6 @@ import Link from "next/link";
 import { api } from "@/lib/server-api";
 import { when } from "@/lib/format";
 import { Discussion } from "@/features/community/discussion";
-import { DemoDiscussion } from "@/features/community/demo-discussion";
 import { PageHeading } from "@/components/ui";
 
 export default async function OrganisationUpdate({ params }: { params: Promise<{ id: string }> }) {
@@ -40,11 +39,7 @@ export default async function OrganisationUpdate({ params }: { params: Promise<{
           />
         ) : null}
       </article>
-      {post.demo ? (
-        <DemoDiscussion kind="post" targetRef={String(post.id)} />
-      ) : (
-        <Discussion kind="post" targetRef={String(post.id)} />
-      )}
+      <Discussion kind="post" targetRef={String(post.id)} />
     </>
   );
 }

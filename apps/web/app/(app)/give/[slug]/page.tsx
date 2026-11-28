@@ -87,12 +87,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
           ) : null}
         </div>
         <aside className="panel">
-          {c.demo ? (
-            <>
-              <h2>Community support</h2>
-              <p className="muted">Contributions are closed for this campaign.</p>
-            </>
-          ) : viewer.contributed ? (
+          {viewer.contributed ? (
             <>
               <h2>Thank you for your support.</h2>
               <p className="section-subtitle">

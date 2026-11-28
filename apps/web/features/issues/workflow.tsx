@@ -40,7 +40,7 @@ export function IssueWorkflow({
         canVerify={canVerify}
         missions={missions}
       />
-      {!issue.demo ? <PhotoInsights issue={issue} owns={owns} /> : null}
+      <PhotoInsights issue={issue} owns={owns} />
     </div>
   );
 }

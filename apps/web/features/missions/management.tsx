@@ -13,7 +13,7 @@ export function MissionManagement({ mission: m }: { mission: Mission }) {
   const manager = user?.organisations.some(
     (o) => o.slug === m.org.slug && ["owner", "admin"].includes(o.role),
   );
-  if (!manager || m.demo || m.status !== "open") return null;
+  if (!manager || m.status !== "open") return null;
   return (
     <section className="panel form-stack">
       <h2>Manage mission</h2>

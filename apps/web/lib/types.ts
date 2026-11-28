@@ -1,7 +1,6 @@
 import type { ExternalLink, PersonalProfile } from "@urbankind/shared";
 
 export type Issue = {
-  demoInteractive?: boolean;
   city: string;
   demo: boolean;
   analysisStatus: string;
@@ -43,7 +42,6 @@ export type Issue = {
 export type IssuePage = { issues: Issue[]; total: number; nextCursor: string | null };
 
 export type Mission = {
-  demoInteractive?: boolean;
   revision?: number;
   outcomeNote?: string | null;
   completionPhoto?: string | null;
@@ -115,6 +113,7 @@ export type Me = {
     interests: string;
     profile: PersonalProfile;
     discussionNotifications?: boolean;
+    notificationEmails?: boolean;
     onboarded: boolean;
     admin: boolean;
     organisations: { slug: string; name: string; role: string; kind?: string }[];

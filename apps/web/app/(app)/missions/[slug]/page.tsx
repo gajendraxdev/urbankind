@@ -70,7 +70,6 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
             </Link>
           ) : null}
           <PlaceMap
-            showDirections={!m.demo}
             lat={m.lat}
             lng={m.lng}
             address={`${m.address}, ${m.neighbourhood}`}
@@ -96,10 +95,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
                   ? "This mission was cancelled."
                   : "You’re on the list. Thank you for showing up."}
               </p>
-              {m.status === "open" &&
-              (!m.demo || m.demoInteractive) &&
-              !!m.startsAt &&
-              Date.parse(m.startsAt) > Date.now() ? (
+              {m.status === "open" && !!m.startsAt && Date.parse(m.startsAt) > Date.now() ? (
                 <MutationButton className="btn-quiet" path={`/missions/${m.slug}/withdraw`}>
                   Withdraw my registration
                 </MutationButton>
@@ -127,7 +123,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
           ) : null}
         </div>
       </div>
-      {!m.demo || m.demoInteractive ? <Discussion kind="mission" targetRef={m.slug} /> : null}
+      <Discussion kind="mission" targetRef={m.slug} />
     </>
   );
 }
