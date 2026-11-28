@@ -1,5 +1,6 @@
 import type { HomePayload } from "@/lib/types";
 import Link from "next/link";
+import { Photo } from "./photo";
 import { Icon } from "./icons";
 import { SiteHeader } from "./site-header";
 import { Brand, MissionCard } from "./ui";
@@ -53,11 +54,17 @@ export function Landing({ home }: { home: HomePayload | null; campaign?: unknown
           </div>
           <div className="hero-art">
             <div className="hero-photo-main">
-              <img src="/media/cleanup.jpg" alt="Illustrative community clean-up" />
+              <Photo
+                src="/media/cleanup.jpg"
+                alt="Illustrative community clean-up"
+                size="detail"
+                loading="eager"
+                fetchPriority="high"
+              />
               <div className="photo-caption">Good things happen when we show up.</div>
             </div>
             <div className="hero-photo-small">
-              <img src="/media/park.jpg" alt="A green community park" />
+              <Photo src="/media/park.jpg" alt="A green community park" loading="eager" />
             </div>
             <div className="art-sticker">
               <Icon name="heart" />
@@ -133,9 +140,10 @@ export function Landing({ home }: { home: HomePayload | null; campaign?: unknown
         <section className="marketing-wrap marketing-section">
           <div className="discovery-story">
             <div className="discovery-photo">
-              <img
+              <Photo
                 src="/media/park-litter.jpg"
                 alt="Illustrative photo of litter near a public park"
+                size="detail"
               />
               <span className="image-chip">A place worth caring for</span>
             </div>
@@ -193,7 +201,11 @@ export function Landing({ home }: { home: HomePayload | null; campaign?: unknown
               </div>
             </div>
             <div className="org-feature-visual">
-              <img src="/media/footpath.jpg" alt="Illustrative neighbourhood footpath" />
+              <Photo
+                src="/media/footpath.jpg"
+                alt="Illustrative neighbourhood footpath"
+                size="detail"
+              />
               <div className="org-feature-note">
                 <span className="feature-icon">
                   <Icon name="community" />

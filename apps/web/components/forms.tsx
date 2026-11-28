@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { ContextHelp } from "./context-help";
+import { Photo } from "./photo";
 import { CollectionRefresh } from "./collection-refresh";
 import {
   ValidatedForm,
@@ -308,10 +309,11 @@ export function UploadField({
   return (
     <div>
       {key ? (
-        <img
+        <Photo
           className="profile-image-preview"
           src={key.startsWith("https://") ? key : `/media/${key}`}
           alt={`${label} preview`}
+          size="thumb"
         />
       ) : null}
       <label className="upload-zone">

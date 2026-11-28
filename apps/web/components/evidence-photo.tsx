@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./icons";
 import { PhotoCredit } from "./photo-credit";
+import { Photo } from "./photo";
 
 export function EvidencePhoto({ src, alt }: { src: string; alt: string }) {
   const [open, setOpen] = useState(false);
@@ -32,7 +33,7 @@ export function EvidencePhoto({ src, alt }: { src: string; alt: string }) {
         onClick={() => setOpen(true)}
         aria-label="Expand photo"
       >
-        <img className="detail-photo" src={src} alt={alt} />
+        <Photo className="detail-photo" src={src} alt={alt} size="detail" loading="eager" />
         <span>
           <Icon name="search" />
           View full photo

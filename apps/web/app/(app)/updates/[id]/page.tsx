@@ -3,6 +3,7 @@ import { api } from "@/lib/server-api";
 import { when } from "@/lib/format";
 import { Discussion } from "@/features/community/discussion";
 import { PageHeading } from "@/components/ui";
+import { Photo } from "@/components/photo";
 
 export default async function OrganisationUpdate({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -32,10 +33,11 @@ export default async function OrganisationUpdate({ params }: { params: Promise<{
         </Link>
         <p className="comment-body">{post.body}</p>
         {post.photo_url ? (
-          <img
+          <Photo
             className="detail-photo"
-            src={`/media/${post.photo_url}`}
+            src={post.photo_url.startsWith("/") ? post.photo_url : `/media/${post.photo_url}`}
             alt="Organisation update"
+            size="detail"
           />
         ) : null}
       </article>

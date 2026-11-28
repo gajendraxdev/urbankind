@@ -6,6 +6,7 @@ import { CategoryIcon, ModuleIcon } from "./civic-icons";
 import { type CivicModule } from "@/lib/iconography";
 import { missionAvailability } from "@/lib/discovery-content";
 import { ContextHelp } from "./context-help";
+import { Photo } from "./photo";
 
 export function Brand() {
   return (
@@ -27,7 +28,7 @@ export function Pill({ status, children }: { status?: string; children: React.Re
 export function IssueCard({ issue }: { issue: Issue }) {
   return (
     <Link className="card" href={`/issues/${issue.slug}`}>
-      {issue.photo ? <img src={issue.photo} alt="" /> : <span />}
+      {issue.photo ? <Photo src={issue.photo} alt="" width={128} height={128} /> : <span />}
       <span>
         <p className="meta">
           <CategoryIcon category={issue.category} />
@@ -59,7 +60,7 @@ export function MissionCard({ mission }: { mission: Mission }) {
   const availability = missionAvailability(mission);
   return (
     <Link className="tile" href={`/missions/${mission.slug}`}>
-      {mission.photo ? <img src={mission.photo} alt="" /> : null}
+      {mission.photo ? <Photo src={mission.photo} alt="" width={384} height={256} /> : null}
       <span className="pad">
         <p className="kicker">{mission.neighbourhood}</p>
         <h3>{mission.title}</h3>
@@ -87,7 +88,7 @@ export function MissionCard({ mission }: { mission: Mission }) {
 export function OrgCard({ org }: { org: Org }) {
   return (
     <Link className="tile" href={`/organisations/${org.slug}`}>
-      {org.cover ? <img src={org.cover} alt="" /> : null}
+      {org.cover ? <Photo src={org.cover} alt="" width={384} height={256} /> : null}
       <span className="pad">
         <p className="kicker">
           {org.kindLabel}

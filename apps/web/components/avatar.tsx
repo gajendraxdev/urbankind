@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { photoSource } from "@/lib/photo-source";
 
 /** Decorative beside an account/author name, with a consistent image-error fallback. */
 export function Avatar({
@@ -17,9 +18,12 @@ export function Avatar({
     <span className={`avatar ${className}`.trim()} aria-hidden="true">
       {src && failed !== src ? (
         <img
-          src={src}
+          src={photoSource(src, "thumb")}
           alt=""
           decoding="async"
+          loading="lazy"
+          width={64}
+          height={64}
           referrerPolicy="no-referrer"
           onError={() => setFailed(src)}
         />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { photoSource } from "@/lib/photo-source";
 
 export function Compare({
   before,
@@ -30,9 +31,20 @@ export function Compare({
 
   return (
     <div className="cmp" ref={box}>
-      <img src={after} alt={`After: ${label}`} />
+      <img
+        src={photoSource(after, "detail")}
+        alt={`After: ${label}`}
+        loading="lazy"
+        decoding="async"
+      />
       <div className="cmp-before" style={{ width: `${split}%` }}>
-        <img ref={photo} src={before} alt="" />
+        <img
+          ref={photo}
+          src={photoSource(before, "detail")}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
       </div>
       <span className="cmp-tag cmp-tag-a">Before</span>
       <span className="cmp-tag cmp-tag-b">After</span>

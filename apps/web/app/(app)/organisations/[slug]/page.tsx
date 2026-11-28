@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ExternalLinks } from "@/features/profiles/external-links";
 import { JoinOrganisation } from "@/features/organisations/join-organisation";
 import { SupportButton } from "@/features/support/support-button";
+import { Photo } from "@/components/photo";
 
 export default async function OrganisationPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -28,7 +29,9 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
       <Link className="text-link" href="/organisations">
         Meet more organisations
       </Link>
-      {o.cover ? <img className="detail-photo" src={o.cover} alt={o.name} /> : null}
+      {o.cover ? (
+        <Photo className="detail-photo" src={o.cover} alt={o.name} size="detail" loading="eager" />
+      ) : null}
       <div className="page-heading" style={{ marginTop: 28 }}>
         <div>
           <p className="kicker">
@@ -36,7 +39,7 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
           </p>
           <h1>{o.name}</h1>
           {o.logo ? (
-            <img className="organisation-logo" src={o.logo} alt={`${o.name} logo`} />
+            <Photo className="organisation-logo" src={o.logo} alt={`${o.name} logo`} size="thumb" />
           ) : null}
           <div className="pills">
             {o.verified ? (

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Photo } from "@/components/photo";
 import { OrgCard, MissionCard } from "@/components/ui";
 import { ResourceCard, type ResourceRequest } from "@/features/community/resources";
 import { when, rupee } from "@/lib/format";
@@ -116,9 +117,10 @@ export function FeedList({ initial, path }: { initial: CollectionPage<FeedPost>;
           </div>
           <p className="comment-body">{p.body}</p>
           {p.photo_url ? (
-            <img
+            <Photo
               src={p.photo_url.startsWith("/") ? p.photo_url : `/media/${p.photo_url}`}
               alt="Organisation update"
+              size="detail"
             />
           ) : null}
           <Link className="text-link" href={`/updates/${p.id}#discussion`}>
