@@ -121,3 +121,44 @@ export async function activateDemoSupport(db: Database, email: string) {
     return { applied: true, counts };
   });
 }
+
+/** A separately confirmed settings update for one already-verified organisation. Never approves identity. */
+export async function activateVerifiedOrganisationSupport(
+  db: Database,
+  email: string,
+  slug: string,
+) {
+  demoEmail(email, "org", 1);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 100)
+    throw new Error("An explicit organisation slug is required.");
+  const operator = email.toLowerCase();
+  const key = `verified_support_activation_${slug}`;
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SET LOCAL lock_timeout='5s'`);
+    await tx.execute(sql`SET LOCAL statement_timeout='20s'`);
+    const [org] = await tx.execute<{ id: number; verified: boolean }>(
+      sql`SELECT id,verified FROM organisations WHERE slug=${slug} FOR UPDATE`,
+    );
+    if (!org?.verified) throw new Error("The named organisation must already be verified.");
+    const [previous] = await tx
+      .select()
+      .from(platformSettings)
+      .where(eq(platformSettings.key, key));
+    if (previous) return { applied: false, organisations: 1 };
+    const [settings] = await tx.execute(
+      sql`SELECT * FROM organisation_support_settings WHERE org_id=${org.id} FOR UPDATE`,
+    );
+    await tx.insert(platformSettings).values({
+      key,
+      value: { version: 1, slug, beforeSupport: settings ?? null },
+      updatedBy: operator,
+    });
+    await tx.execute(sql`INSERT INTO organisation_support_settings(org_id,enabled,message,updated_by)
+      VALUES(${org.id},true,'',${operator}) ON CONFLICT(org_id) DO UPDATE SET enabled=true,
+      revision=organisation_support_settings.revision+1,updated_by=excluded.updated_by,updated_at=now()
+      WHERE NOT organisation_support_settings.enabled`);
+    await tx.execute(sql`INSERT INTO audit_logs(actor_id,action,target,detail)
+      VALUES(${operator},'organisation.support_settings',${slug},'Explicit operator-authorised mock support activation. Existing identity verification and content preserved.')`);
+    return { applied: true, organisations: 1 };
+  });
+}

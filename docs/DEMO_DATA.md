@@ -58,6 +58,11 @@ for recovery. Rerunning is a no-op, so later owner settings are not silently res
 Cancelled, closed and completed events remain ineligible. No payment or notification is seeded.
 These sample approvals demonstrate application workflows and do not certify real-world identity.
 
+For an existing verified organisation owned by a different account, `enable-verified-support`
+requires its exact `organisation` slug. This separate one-time operation changes only mock
+support settings, preserves identity decisions, and saves the previous settings under
+`verified_support_activation_<slug>`. It cannot verify an unverified organisation.
+
 Seeded records use normal discovery, search, maps, nearby suggestions, counts, charts and
 workflows. Their provenance does not grant or remove permissions. They retain the existing
 remarks in their content. There is no separate runtime demo mode or read-only UI.

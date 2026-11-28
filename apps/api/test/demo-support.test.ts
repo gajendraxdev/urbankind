@@ -5,7 +5,11 @@ import { sql } from "drizzle-orm";
 import { civicFixture } from "./helpers/fixture.ts";
 import { seedDemoData } from "../src/services/demo-seed.ts";
 import { seedDemoShowcase } from "../src/services/demo-showcase.ts";
-import { activateDemoSupport, demoSupportSettingKey } from "../src/services/demo-support.ts";
+import {
+  activateDemoSupport,
+  activateVerifiedOrganisationSupport,
+  demoSupportSettingKey,
+} from "../src/services/demo-support.ts";
 
 test(
   "explicit mock support activation is scoped, atomic and idempotent",
@@ -196,6 +200,56 @@ test(
       (await f.call("GET", `/support/organisation/${real.body.data.slug}`)).body.data.available,
       false,
       "a rerun preserves later owner choices",
+    );
+    const namedSlug = unrelated.body.data.slug;
+    await assert.rejects(
+      activateVerifiedOrganisationSupport(f.db, operator, "bad' slug"),
+      /explicit organisation slug/,
+    );
+    await assert.rejects(
+      activateVerifiedOrganisationSupport(f.db, operator, "missing-group"),
+      /already be verified/,
+    );
+    await assert.rejects(
+      activateVerifiedOrganisationSupport(f.db, operator, namedSlug),
+      /already be verified/,
+    );
+    await f.db.execute(
+      sql`UPDATE organisations SET verified=true,verification_status='verified' WHERE slug=${namedSlug}`,
+    );
+    const namedBefore = Array.from(
+      await f.db.execute(sql`SELECT * FROM organisations WHERE slug=${namedSlug}`),
+    );
+    assert.deepEqual(await activateVerifiedOrganisationSupport(f.db, operator, namedSlug), {
+      applied: true,
+      organisations: 1,
+    });
+    assert.deepEqual(
+      Array.from(await f.db.execute(sql`SELECT * FROM organisations WHERE slug=${namedSlug}`)),
+      namedBefore,
+      "named settings operation preserves identity and content",
+    );
+    assert.equal(
+      (await f.call("GET", `/support/organisation/${namedSlug}`)).body.data.available,
+      true,
+    );
+    const namedMarker = (
+      await f.db.execute(
+        sql`SELECT value FROM platform_settings WHERE key=${`verified_support_activation_${namedSlug}`}`,
+      )
+    )[0].value as { beforeSupport: unknown };
+    assert.equal(namedMarker.beforeSupport, null);
+    await f.db.execute(
+      sql`UPDATE organisation_support_settings SET enabled=false WHERE org_id=(SELECT id FROM organisations WHERE slug=${namedSlug})`,
+    );
+    assert.equal(
+      (await activateVerifiedOrganisationSupport(f.db, operator, namedSlug)).applied,
+      false,
+    );
+    assert.equal(
+      (await f.call("GET", `/support/organisation/${namedSlug}`)).body.data.available,
+      false,
+      "named action also preserves later owner changes",
     );
   },
 );

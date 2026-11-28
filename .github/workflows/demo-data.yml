@@ -8,13 +8,17 @@ on:
         required: true
         default: seed
         type: choice
-        options: [seed, show, hide, enable-support]
+        options: [seed, show, hide, enable-support, enable-verified-support]
       batch:
         description: Choose the existing small batches or the larger interactive showcase
         required: true
         default: original
         type: choice
         options: [original, expansion, showcase]
+      organisation:
+        description: Exact existing verified organisation slug (enable-verified-support only)
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -42,6 +46,7 @@ jobs:
           DEMO_SEED_EMAIL: ${{ secrets.DEMO_SEED_EMAIL }}
           DEMO_ACTION: ${{ inputs.action }}
           DEMO_BATCH: ${{ inputs.batch }}
+          SUPPORT_ORGANISATION: ${{ inputs.organisation }}
         run: |
           set -Eeuo pipefail
           : "${DEPLOY_HOST:?Add DEPLOY_HOST}"
@@ -57,9 +62,14 @@ jobs:
           (( 10#$DEPLOY_PORT >= 1 && 10#$DEPLOY_PORT <= 65535 ))
           [[ "$DEPLOY_PATH" =~ ^/(var/www|srv|home)/[a-zA-Z0-9_./-]+$ ]]
           [[ "$DEPLOY_PATH/" != *'/../'* && "$DEPLOY_PATH/" != *'/./'* ]]
-          [[ "$DEMO_ACTION" =~ ^(seed|show|hide|enable-support)$ ]]
+          [[ "$DEMO_ACTION" =~ ^(seed|show|hide|enable-support|enable-verified-support)$ ]]
           [[ "$DEMO_BATCH" =~ ^(original|expansion|showcase)$ ]]
           [[ "$DEMO_ACTION" != 'enable-support' || "$DEMO_BATCH" == 'showcase' ]]
+          if [[ "$DEMO_ACTION" == 'enable-verified-support' ]]; then
+            [[ "$SUPPORT_ORGANISATION" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ && ${#SUPPORT_ORGANISATION} -le 100 ]]
+          else
+            SUPPORT_ORGANISATION=''
+          fi
           [[ "$DEMO_SEED_EMAIL" =~ ^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]]
           key_dir="$(mktemp -d)"
           trap 'rm -rf -- "$key_dir"' EXIT
@@ -71,9 +81,9 @@ jobs:
             -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
           # Only the already-deployed, CI-tested runtime is executed on the VM.
           timeout 150s ssh "${ssh_options[@]}" -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" \
-            "timeout --signal=TERM --kill-after=5s 120s bash -s -- '$DEPLOY_PATH' '$DEMO_ACTION' '$DEMO_SEED_EMAIL' '$GITHUB_SHA' '$DEMO_BATCH'" <<'REMOTE'
+            "timeout --signal=TERM --kill-after=5s 120s bash -s -- '$DEPLOY_PATH' '$DEMO_ACTION' '$DEMO_SEED_EMAIL' '$GITHUB_SHA' '$DEMO_BATCH' '${SUPPORT_ORGANISATION:-}'" <<'REMOTE'
           set -Eeuo pipefail
-          base="$1"; action="$2"; email="$3"; commit="$4"; batch="$5"
+          base="$1"; action="$2"; email="$3"; commit="$4"; batch="$5"; organisation="$6"
           if ! command -v node >/dev/null && [[ -s "$HOME/.nvm/nvm.sh" ]]; then
             set +u
             source "$HOME/.nvm/nvm.sh"
@@ -85,6 +95,7 @@ jobs:
           flock -n 9
           extra=()
           if [[ "$action" == 'enable-support' ]]; then extra+=(--confirm-mock-verification); fi
+          if [[ "$action" == 'enable-verified-support' ]]; then extra+=("--organisation=$organisation"); fi
           node "$base/current/api/dist/seed-demo.js" "$base/shared/.env" \
             --confirm-demo --action="$action" --batch="$batch" --email="$email" --expect-commit="$commit" "${extra[@]}"
           REMOTE

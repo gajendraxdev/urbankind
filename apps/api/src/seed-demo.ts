@@ -9,7 +9,10 @@ import { seedDemoShowcase } from "./services/demo-showcase.ts";
 import { showcaseSettingKey } from "./services/showcase-plan.ts";
 import path from "node:path";
 import { demoSettingKey, interactiveDemoSettingKey } from "./services/demo-data.ts";
-import { activateDemoSupport } from "./services/demo-support.ts";
+import {
+  activateDemoSupport,
+  activateVerifiedOrganisationSupport,
+} from "./services/demo-support.ts";
 
 const args = process.argv.slice(2);
 if (!args.includes("--confirm-demo")) throw new Error("Explicit --confirm-demo is required.");
@@ -39,6 +42,9 @@ try {
     if (batch !== "showcase" || !args.includes("--confirm-mock-verification"))
       throw new Error("Support activation requires the showcase batch and explicit mock approval.");
     console.log(JSON.stringify(await activateDemoSupport(db, email)));
+  } else if (action === "enable-verified-support") {
+    const slug = args.find((arg) => arg.startsWith("--organisation="))?.slice(15) ?? "";
+    console.log(JSON.stringify(await activateVerifiedOrganisationSupport(db, email, slug)));
   } else if (action === "seed")
     console.log(
       JSON.stringify(
