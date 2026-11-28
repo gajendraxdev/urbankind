@@ -15,6 +15,7 @@ import { auditMembership, teamHref } from "../services/organisation-membership.t
 import { notifyUsers } from "../services/notifications.ts";
 import { pendingMembership } from "../services/membership-queries.ts";
 import { organisationVerificationRoutes } from "./organisation-verification.ts";
+import { organisationDiscoveryRoutes } from "./organisation-discovery.ts";
 
 const registrationSchema = organisationDetailsSchema
   .pick({
@@ -33,6 +34,7 @@ const registrationSchema = organisationDetailsSchema
     cover: organisationDetailsSchema.shape.cover.default(""),
   });
 export async function organisationsWorkflows(app: FastifyInstance) {
+  await organisationDiscoveryRoutes(app);
   await organisationProfileRoutes(app);
   await organisationTeamRoutes(app);
   await organisationMembershipRoutes(app);

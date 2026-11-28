@@ -4,6 +4,10 @@ Discovery lists use database cursor pagination. The default page has 12 records;
 
 Maps use their own lightweight report-point contract and visible-area query. Panning or zooming schedules a debounced area read. List pagination does not hide resolved reports. The map query remains bounded, applies publication and selected-location filters on the server, and identifies partial results.
 
+Map refreshes retain the last successful pins while updating. Failures show a retry action and identify the retained results as previous results. A successful empty response clears old pins normally; changing scope remounts the map so another location's pins are never retained.
+
+Organisation details return bounded initial issue and mission collections with separate totals and continuation cursors. `GET /organisations/:slug/issues` and `/missions` accept validated `limit` and `before` queries. Issue ordering keeps open reports above resolutions; mission cursors retain chronological start-time and ID ordering with full timestamp precision. Each collection has its own Load more action.
+
 ## Image sizes
 
 | Use             | Maximum long edge | Format |
@@ -13,6 +17,8 @@ Maps use their own lightweight report-point contract and visible-area query. Pan
 | Detail          | 1,600 px          | WebP   |
 
 Derivatives retain the complete frame and do not upscale. Original image references remain unchanged. Full-screen evidence viewing can still request the original. Cards and below-the-fold photos use browser lazy loading and asynchronous decoding.
+
+Bundled cards expose responsive sources using each encoded file's actual width, including portrait images. Browser size hints follow the card layout breakpoints. Wide uploaded-image tiles explicitly request detail-sized bytes when dimensions are unavailable; compact report cards and map pins retain their smaller roles. No request-time image encoder or shared cache is introduced for private uploads.
 
 ## Bundled seed assets
 

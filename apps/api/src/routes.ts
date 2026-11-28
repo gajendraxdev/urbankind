@@ -37,6 +37,8 @@ import { ownedMedia } from "./services/media-records.ts";
 import { joinMission } from "./services/mission-signups.ts";
 import { runtimeCommit } from "./services/runtime-release.ts";
 import { config } from "./config.ts";
+import { organisationIssues, organisationMissions } from "./services/organisation-discovery.ts";
+import { discoveryLimit } from "./services/pagination.ts";
 import { demoRoutes } from "./modules/demo.ts";
 import { issueDiscoveryRoutes } from "./modules/issue-discovery.ts";
 import { databaseReady } from "./services/readiness.ts";
@@ -418,12 +420,21 @@ export async function registerRoutes(app: FastifyInstance) {
         : orgFromRow(found[0])
       : null;
     if (!organisation) throw notFound("This organisation could not be found.");
-    const issues = await listIssues(app.db, sql`WHERE o.slug = ${slug} ORDER BY i.created_at DESC`);
-    const missions = await listMissions(
-      app.db,
-      sql`WHERE o.slug = ${slug} ORDER BY m.starts_at ASC`,
-    );
-    return reply.data({ organisation, issues, missions });
+    const { limit } = z.object({ limit: discoveryLimit }).parse(request.query);
+    const [issuePage, missionPage] = await Promise.all([
+      organisationIssues(app.db, Number(found[0].id), { limit }),
+      organisationMissions(app.db, Number(found[0].id), { limit }),
+    ]);
+    return reply.data({
+      organisation,
+      issues: issuePage.issues,
+      missions: missionPage.missions,
+      limit,
+      pagination: {
+        issues: { total: issuePage.total, nextCursor: issuePage.nextCursor },
+        missions: { total: missionPage.total, nextCursor: missionPage.nextCursor },
+      },
+    });
   });
 
   app.get("/missions/:slug", async (request, reply) => {

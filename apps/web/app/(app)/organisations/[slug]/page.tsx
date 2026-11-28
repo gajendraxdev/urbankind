@@ -1,4 +1,5 @@
-import { IssueCard, MissionCard } from "@/components/ui";
+import { MissionHistory } from "@/features/organisations/mission-history";
+import { IssueList } from "@/features/discovery/issue-list";
 import { api } from "@/lib/server-api";
 import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
@@ -9,9 +10,16 @@ import { Photo } from "@/components/photo";
 
 export default async function OrganisationPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const d = await api<{ organisation: Org; issues: Issue[]; missions: Mission[] }>(
-    `/organisations/${slug}`,
-  );
+  const d = await api<{
+    organisation: Org;
+    issues: Issue[];
+    missions: Mission[];
+    limit: number;
+    pagination: {
+      issues: { total: number; nextCursor: string | null };
+      missions: { total: number; nextCursor: string | null };
+    };
+  }>(`/organisations/${slug}`);
   const o = d.organisation;
   const authority =
     o.kind === "government"
@@ -148,11 +156,11 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
         <h2>Turning care into action.</h2>
       </div>
       {d.missions.length ? (
-        <div className="grid-2">
-          {d.missions.map((m) => (
-            <MissionCard key={m.slug} mission={m} />
-          ))}
-        </div>
+        <MissionHistory
+          initial={{ missions: d.missions, ...d.pagination.missions }}
+          slug={slug}
+          limit={d.limit}
+        />
       ) : (
         <p className="muted">No missions published yet.</p>
       )}
@@ -160,7 +168,10 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
         <h2>Issues we’re working on.</h2>
       </div>
       {d.issues.length ? (
-        d.issues.map((i) => <IssueCard key={i.slug} issue={i} />)
+        <IssueList
+          initial={{ issues: d.issues, limit: d.limit, ...d.pagination.issues }}
+          path={`/organisations/${slug}/issues`}
+        />
       ) : (
         <p className="muted">Adopted community issues will appear here.</p>
       )}
