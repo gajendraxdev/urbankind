@@ -17,6 +17,16 @@ export default function PhotoCreditsPage() {
           Photograph sources, creators and licences are listed below. Photos have been resized and
           JPEG encoded.
         </p>
+        <section className="panel form-stack">
+          <h2>Community photo collection</h2>
+          <p>
+            Additional photographs and original illustrations have individual source, creator,
+            licence and image-adjustment records in the collection credits.
+          </p>
+          <a className="text-link" href="/media/demo-v3/sources.json">
+            Browse the complete collection credits
+          </a>
+        </section>
         {sources.map((source) => (
           <section className="panel form-stack" id={source.file} key={source.file}>
             <h2>{source.file}</h2>

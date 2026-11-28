@@ -78,6 +78,9 @@ jobs:
       - name: Verify deployment contracts
         run: pnpm test:deployment
 
+      - name: Verify licensed showcase assets and image diversity
+        run: node scripts/verify-seed-assets.mjs
+
       - name: Formatting, types, database and provider tests, production web build
         run: pnpm check
 

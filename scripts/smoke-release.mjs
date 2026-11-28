@@ -203,6 +203,50 @@ try {
     (await (await fetch("http://127.0.0.1:4000/issues?city=pune")).json()).data.total,
     2,
   );
+  // The larger batch is explicit, idempotent, and runs only from the sealed runtime.
+  const showcaseArgs = [
+    ...demoArgs,
+    "--action=seed",
+    "--batch=showcase",
+    "--email=demo-operator@example.test",
+  ];
+  await complete(start(process.execPath, showcaseArgs, api));
+  await complete(start(process.execPath, showcaseArgs, api));
+  const showcaseHome = (await (await fetch("http://127.0.0.1:4000/home?scope=everywhere")).json())
+    .data;
+  assert.deepEqual(showcaseHome.stats, {
+    issues: 192,
+    resolved: 30,
+    volunteers: 186,
+    organisations: 16,
+  });
+  const showcases = (
+    await (await fetch("http://127.0.0.1:4000/organisations?scope=everywhere")).json()
+  ).data.organisations;
+  assert.equal(showcases.length, 16);
+  await complete(
+    start(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
+    const {createDb}=await import('@urbankind/db');
+    const {sql}=await import('drizzle-orm');
+    const db=createDb(process.env.DATABASE_URL);
+    try {
+      const [person]=await db.execute(sql.raw("SELECT public_id FROM profiles WHERE user_id='demo-operator+user-demo-1001@example.test'"));
+      const profile=await fetch('http://127.0.0.1:4000/people/'+person.public_id);
+      if(profile.status!==200)throw new Error('Showcase public profile is unavailable.');
+      const photo=(await profile.json()).data.profile.avatarUrl;
+      if(!photo || (await fetch('http://127.0.0.1:4000'+photo)).status!==200)throw new Error('Owned showcase portrait is unavailable.');
+    } finally {await db.$client.end();}
+  `,
+      ],
+      api,
+    ),
+  );
+  assert.equal((await fetch("http://127.0.0.1:3000/media/demo-v3/sources.json")).status, 200);
   assert.equal(worker.exitCode, null, "Demo seeding must not disturb the worker.");
   console.log(
     "Sealed runtime artifact passed: migrations, API, worker, web, proxy and static assets.",

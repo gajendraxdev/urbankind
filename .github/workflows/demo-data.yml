@@ -4,17 +4,17 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: Seed the small versioned dataset, or show/hide its discovery cards
+        description: Seed a versioned batch, or update its historical visibility metadata
         required: true
         default: seed
         type: choice
         options: [seed, show, hide]
       batch:
-        description: Original read-only dataset or new interactive issue batch
+        description: Choose the existing small batches or the larger interactive showcase
         required: true
         default: original
         type: choice
-        options: [original, expansion]
+        options: [original, expansion, showcase]
 
 permissions:
   contents: read
@@ -58,7 +58,7 @@ jobs:
           [[ "$DEPLOY_PATH" =~ ^/(var/www|srv|home)/[a-zA-Z0-9_./-]+$ ]]
           [[ "$DEPLOY_PATH/" != *'/../'* && "$DEPLOY_PATH/" != *'/./'* ]]
           [[ "$DEMO_ACTION" =~ ^(seed|show|hide)$ ]]
-          [[ "$DEMO_BATCH" =~ ^(original|expansion)$ ]]
+          [[ "$DEMO_BATCH" =~ ^(original|expansion|showcase)$ ]]
           [[ "$DEMO_SEED_EMAIL" =~ ^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]]
           key_dir="$(mktemp -d)"
           trap 'rm -rf -- "$key_dir"' EXIT
