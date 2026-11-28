@@ -26,11 +26,19 @@ export async function profileRoutes(app: FastifyInstance) {
       app.db,
       sql`SELECT o.slug,o.name,o.kind,m.role FROM organisation_members m JOIN organisations o ON o.id=m.org_id WHERE m.user_id=${request.viewer.id}`,
     );
+    const [photoJob] =
+      !profile.avatarKey && !profile.avatarSource
+        ? await query<{ pending: boolean }>(
+            app.db,
+            sql`SELECT true AS pending FROM google_photo_jobs WHERE user_id=${request.viewer.id} AND status IN ('pending','processing')`,
+          )
+        : [];
     return reply.data({
       user: {
         id: request.viewer.id,
         email: request.viewer.email,
         name: profile.displayName,
+        photoPending: !!photoJob?.pending,
         neighbourhood: profile.neighbourhood,
         city: profile.citySlug,
         role: profile.role,

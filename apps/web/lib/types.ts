@@ -117,6 +117,7 @@ export type Me = {
     role: string;
     interests: string;
     profile: PersonalProfile;
+    photoPending?: boolean;
     discussionNotifications?: boolean;
     notificationEmails?: boolean;
     onboarded: boolean;

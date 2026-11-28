@@ -19,6 +19,7 @@ test("Google profile photos and privacy", { timeout: 60000 }, async (t) => {
   const f = await civicFixture(t);
   const { googlePhotoUrl, importGoogleProfilePhoto } =
     await import("../src/services/google-profile-photo.ts");
+  const { processNextGooglePhoto } = await import("../src/services/google-photo-queue.ts");
   await t.test(
     "Google photo URLs reject arbitrary hosts, credentials, insecure schemes and ports",
     () => {
@@ -112,11 +113,17 @@ test("Google profile photos and privacy", { timeout: 60000 }, async (t) => {
       assert.equal(withoutPhoto.status, 302);
       assert.doesNotMatch(withoutPhoto.response.headers.location!, /error=google/);
       assert.ok(withoutPhoto.response.cookies.some((c) => c.name === "uk_session"));
+      assert.equal(imageRequests, 0, "OAuth completes before downloading or storing the photo.");
+      assert.equal(await processNextGooglePhoto(f.db), true);
+      assert.equal(imageRequests, 1);
+      await f.db.execute(sql`UPDATE google_photo_jobs SET available_at=now()`);
       imageUnavailable = false;
       const result = await login();
       assert.equal(result.status, 302, result.response.body);
       assert.doesNotMatch(result.response.headers.location!, /error=google/);
       const cookie = `uk_session=${result.response.cookies.find((c) => c.name === "uk_session")!.value}`;
+      assert.equal(imageRequests, 1, "Repeated login does not process the pending job inline.");
+      assert.equal(await processNextGooglePhoto(f.db), true);
       const me = (await f.call("GET", "/me", undefined, cookie)).body.data.user;
       assert.equal(me.name, "Aditi Rao");
       assert.match(me.profile.avatar, /^avatars\/[a-f0-9]+\.jpg$/);

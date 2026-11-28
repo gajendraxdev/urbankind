@@ -15,7 +15,7 @@ import { query } from "../domain.ts";
 import { AppError, badRequest, unauthorized } from "../errors.ts";
 import { sendSignInCode } from "../services/email.ts";
 import { integrationSettings, emailReady } from "../services/integration-settings.ts";
-import { importGoogleProfilePhoto } from "../services/google-profile-photo.ts";
+import { enqueueGooglePhoto } from "../services/google-photo-queue.ts";
 
 const emailSchema = z
   .string()
@@ -212,7 +212,9 @@ export async function authRoutes(app: FastifyInstance) {
         email,
         typeof claims.name === "string" ? claims.name.slice(0, 80) : undefined,
       );
-      await importGoogleProfilePhoto(app.db, email, claims.picture);
+      await enqueueGooglePhoto(app.db, email, claims.picture).catch(() =>
+        request.log.warn("Optional Google photo could not be queued."),
+      );
       return reply.redirect(`${config.webOrigin}${postSignInDestination(user, saved.next)}`);
     } catch {
       reply.clearCookie("uk_oauth", cookieOptions());

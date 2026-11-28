@@ -85,6 +85,29 @@ export function PlatformProvider({
     void refresh();
   }, [refresh, pathname]);
   useEffect(() => {
+    if (!user?.photoPending) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const deadline = Date.now() + 5 * 60_000;
+    async function updatePhoto() {
+      const version = requestVersion.current;
+      try {
+        if (document.visibilityState !== "hidden") {
+          const me = await api<Me>("/me", { signal: AbortSignal.timeout(5000) });
+          if (!cancelled && version === requestVersion.current) setUser(me.user);
+        }
+      } catch {
+        /* Optional refresh must not interrupt the current screen. */
+      }
+      if (!cancelled && Date.now() < deadline) timer = setTimeout(updatePhoto, 5000);
+    }
+    timer = setTimeout(updatePhoto, 5000);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [user?.id, user?.photoPending]);
+  useEffect(() => {
     api<{ cities: City[] }>("/cities")
       .then((v) => setCities(v.cities))
       .catch(() => {});
