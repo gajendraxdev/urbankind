@@ -17,10 +17,14 @@
 }
 .site-bar nav {
   display: flex;
+  align-items: center;
   gap: 27px;
   margin-left: auto;
 }
 .site-bar nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -30,6 +34,9 @@
   align-items: center;
   gap: 22px;
   margin-left: 15px;
+}
+.site-header-actions > .account-menu {
+  flex-shrink: 0;
 }
 .site-bar .header-signin {
   font-size: 13px;
@@ -882,6 +889,7 @@
   height: 100%;
 }
 .site-bar .location-trigger {
+  flex-shrink: 0;
   background: transparent;
   border-color: transparent;
   padding: 8px;
@@ -955,6 +963,24 @@
 }
 @media (max-width: 380px) {
   .site-bar .location-trigger strong {
-    max-width: 48px;
+    max-width: 80px;
+  }
+}
+@media (max-width: 1100px) {
+  .site-bar .header-signin {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .site-bar .end > .btn {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .site-bar .brand strong {
+    display: none;
+  }
+  .site-bar .location-trigger strong {
+    font-size: 12px;
   }
 }

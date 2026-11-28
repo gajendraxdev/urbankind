@@ -3,10 +3,12 @@ import Link from "next/link";
 import { usePlatform } from "./provider";
 import { BrowsingLocation } from "./location-switcher";
 import { Brand } from "./ui";
-import { SignOut } from "./sign-out";
+import { AccountMenu } from "./account-menu";
 import { MobileNavigation } from "./mobile-navigation";
 import { mainNavigation } from "@/lib/iconography";
 const landingNavigation = [
+  ["/city", "Community", "home"],
+  ["/report", "Report an issue", "report"],
   ["/#how", "How it works", "spark"],
   ["/explore", "Explore communities", "explore"],
   ["/#organisations", "For organisations", "building"],
@@ -37,9 +39,8 @@ export function SiteHeader({ browse = false }: { browse?: boolean }) {
               Sign in
             </Link>
           ) : null}
-          {user ? <SignOut /> : null}
         </nav>
-        <div className="end">
+        <div className="end site-header-actions">
           <BrowsingLocation />
           <Link href={user ? "/city" : "/login"} className="header-signin">
             {user ? "My community" : "Sign in"}
@@ -47,6 +48,7 @@ export function SiteHeader({ browse = false }: { browse?: boolean }) {
           <Link className="btn" href={user ? "/report" : "/signup"}>
             {user ? "Report an issue" : "Get involved"}
           </Link>
+          {user ? <AccountMenu /> : null}
           {browse ? (
             <MobileNavigation
               items={mainNavigation}
