@@ -363,6 +363,9 @@ export const notificationDeliveries = pgTable(
     lockedAt: timestamp("locked_at", { withTimezone: true }),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     error: text("error"),
+    invitationId: uuid("invitation_id").references(() => organisationInvitations.id, {
+      onDelete: "cascade",
+    }),
   },
   (t) => [index("notification_deliveries_claim_idx").on(t.status, t.availableAt)],
 );
@@ -374,6 +377,56 @@ export const auditLogs = pgTable("audit_logs", {
   detail: text("detail"),
   createdAt: createdAt(),
 });
+
+export const organisationInvitations = pgTable(
+  "organisation_invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: bigint("org_id", { mode: "number" })
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+    role: text("role").notNull(),
+    status: text("status").notNull().default("pending"),
+    createdBy: text("created_by").notNull(),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true })
+      .notNull()
+      .default(sql`now()+interval '7 days'`),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("organisation_invitation_pending_idx")
+      .on(t.orgId, t.email)
+      .where(sql`${t.status}='pending'`),
+    index("organisation_invitations_recipient_idx").on(t.email, t.createdAt.desc()),
+    index("organisation_invitations_org_recent_idx").on(t.orgId, t.createdAt.desc()),
+  ],
+);
+
+export const organisationJoinRequests = pgTable(
+  "organisation_join_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    orgId: bigint("org_id", { mode: "number" })
+      .notNull()
+      .references(() => organisations.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.userId),
+    message: text("message").notNull().default(""),
+    status: text("status").notNull().default("pending"),
+    createdAt: createdAt(),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decidedBy: text("decided_by"),
+  },
+  (t) => [
+    uniqueIndex("organisation_join_request_pending_idx")
+      .on(t.orgId, t.userId)
+      .where(sql`${t.status}='pending'`),
+    index("organisation_join_requests_applicant_idx").on(t.userId, t.createdAt.desc()),
+  ],
+);
 
 export const resourceRequests = pgTable("resource_requests", {
   id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
