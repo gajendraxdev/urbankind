@@ -28,7 +28,7 @@ Without a viewport, the bootstrap returns the matching geographic extent and at 
 `GET /issues` remains open-first and uses cursor pagination (`before`); its `limit` defaults to 12 and accepts 1–50. The response includes the effective `limit`. Organisation, mission, update, campaign, resource and activity discovery share that default and maximum. Home previews are bounded to four issues, four upcoming missions and three organisations; their metrics still count all matching records.
 
 `GET /admin/organisation-reviews` requires an administrator session. It returns only pending,
-non-demo, non-government applications, ordered by organisation ID ascending. Optional `after`
+non-government applications, ordered by organisation ID ascending. Optional `after`
 is a positive ID cursor; `limit` defaults to 20 and accepts 1–50. The response data is
 `{organisations, total, nextCursor}`; `total` counts all matching pending requests and
 `nextCursor` is the last returned ID when another page exists, otherwise null. Each row includes
@@ -38,13 +38,13 @@ receive 403, and invalid cursors/page sizes receive 400. Responses are private a
 The legacy `/admin.organisations` snapshot remains bounded and now filters pending applications
 before its limit; the administration UI uses the paginated endpoint.
 
-`GET /home` returns at most six organisations, with real profiles before demo examples,
-then verified profiles, name and ID for deterministic ordering. This limit does not change real
-activity totals. The organisation directory remains the full discovery destination.
+`GET /home` returns at most three organisations, ordered by verification, name and ID.
+It includes four issue previews and four upcoming mission previews. Preview limits do not
+change complete activity totals. Directories remain the full discovery destinations.
 
 Reports include `publicationStatus`: `pending`, `review`, `published` or `rejected`. `POST /issues` saves a private submission and returns 201, which does not mean publication succeeded. The worker publishes suitable evidence, or leaves it for manual review; missing/failed AI never publishes automatically. Guests and other users receive 404 for unpublished report details and report-only photos. Reporters find their private submissions in `/activity`; admins see the review queue at `/admin`. `POST /admin/issues/:slug/moderate` accepts `status: published|rejected|reopened` and a reason of at least 10 characters. Approval is a publication decision, not official verification. The frontend animates pending checks and shows published, not-published or awaiting-review results.
 
-Pass `x-city: mumbai` or `?city=mumbai` for city-scoped reads. The default is the `uk_city` cookie, then Pune. Unknown area slugs return 400; resolve a point first to register an area. Details addressed by slug remain globally accessible. Writes that require an account use the `uk_session` HttpOnly cookie. The browser sends credentials and the server renderer forwards them. Mutations reject a mismatched Origin header. Limits are 10 OTP requests/verifications per IP/minute and 60 other mutations per IP/minute, plus a per-email resend cooldown and per-code attempt counter.
+For city-scoped reads, `?city=mumbai` takes precedence over `x-city`, followed by the `uk_city` cookie and the API fallback of Pune. Public screens use Everywhere until a browsing location is chosen. Unknown area slugs return 400; resolve a point first to register an area. Details addressed by slug remain globally accessible. Writes that require an account use the `uk_session` HttpOnly cookie. The browser sends credentials and the server renderer forwards them. Mutations reject a mismatched Origin header. Limits are 10 OTP requests/verifications per IP/minute and 60 other mutations per IP/minute, plus a per-email resend cooldown and per-code attempt counter.
 
 | Status    | Meaning                                                                   |
 | --------- | ------------------------------------------------------------------------- |
@@ -59,7 +59,7 @@ Pass `x-city: mumbai` or `?city=mumbai` for city-scoped reads. The default is th
 
 `POST /locations/resolve` accepts `{lat,lng}` without requiring an account and returns `{city,lat,lng,address,neighbourhood,source}`. `source` is `google`, `nearby` or `coordinates`; only `google` supplies a provider-derived administrative label. No permission prompt is triggered by the server. Device-location permission is requested by the browser after the user chooses it. This route shares the normal mutation Origin and IP rate limits.
 
-`?scope=everywhere` broadens home, issues, missions, organisations, feed, resource requests and hotspots beyond the browsing area. Global home returns `city: "Everywhere"` and `citySlug: null`; activity totals include all eligible records. Public discovery includes only ordinary records or explicitly enabled, versioned demo examples. `GET /hotspots` returns approximate 0.005-degree groups with at least two open non-demo reports, including centre coordinates and report counts. It does not classify civic risk.
+`?scope=everywhere` broadens home, issues, missions, organisations, feed, resource requests and hotspots beyond the browsing area. Global home returns `city: "Everywhere"` and `citySlug: null`; activity totals include all eligible records. Seed provenance does not restrict discovery or counts. `GET /hotspots` returns approximate 0.005-degree groups with at least two open published reports, including centre coordinates and report counts. It does not classify civic risk.
 
 `GET /issues` supports `category`, `state=all|open|resolved` and `q` (up to 200 characters). Text search matches literal text in the title, description, neighbourhood or address. Filters and publication visibility apply before the configured page limit (12 by default, up to 50). The response is `{issues,total,nextCursor,limit}`. Active reports appear before closed reports; each group uses creation time and ID, newest first. Pass the opaque `before=<nextCursor>` with unchanged filters and location. It preserves the boundary's status group, full timestamp precision and ID; older slug-based bookmarks remain accepted. Records changing groups between requests may be seen again, and the client deduplicates by slug. Open and Resolved filters keep their usual meaning. Maps independently fetch bounded viewport data through `/issues/map`; list pagination cannot hide resolved map pins.
 
@@ -88,29 +88,29 @@ Report creation and mission creation derive their area from the submitted coordi
 
 `GET /workspace/:slug/profile` returns `{profile,revision}` and requires an organisation owner/manager and returns the editable profile, including draft links and media keys. Ordinary members and other accounts receive 403; visitors receive 401. `PATCH /organisations/:slug` requires `expectedRevision` from that snapshot plus a nonempty subset of `{name,kind,city,neighbourhood,summary,about,focus,website,cover,logo,serviceAreas,languages,foundingYear,contactEmail,contactPhone,publicAddress,links}`. Image replacements require owned media; unchanged images can be retained by another authorised manager. Service areas are descriptive labels rather than permission boundaries. Public contact details must be entered explicitly and are never copied from an account email. Verification evidence and reviewer notes are absent from this profile contract.
 
-Changing the name, type, city or neighbourhood of a verified/pending organisation atomically clears its verification, resets status to `unverified`, clears the old evidence fields, and records `organisation.identity_changed`. Profile edits increment the revision. Stale edits return 409 without applying any fields, and the browser keeps the unsaved form. The response includes `reviewRequired:true` when identity review was invalidated; the organisation submits a new review request separately. Other profile edits preserve identity review. All profile edits record an audit action without copying contact or link values into the audit detail. The organisation slug remains stable. Government types/official capabilities remain deferred.
+Changing the name, type, city or neighbourhood of a verified/pending organisation atomically clears its verification, resets status to `unverified`, clears the old evidence fields, and records `organisation.identity_changed`. Profile edits increment the revision. Stale edits return 409 without applying any fields, and the browser keeps the unsaved form. The response includes `reviewRequired:true` when identity review was invalidated; the organisation submits a new review request separately. Other profile edits preserve identity review. All profile edits record an audit action without copying contact or link values into the audit detail. The organisation slug remains stable. Government organisations use separate identity and coordination-scope review, documented in [Community API](COMMUNITY_API.md); no official municipal integration is implied.
 
-Links have `{id,platform,label,url,published}`: a UUID, supported platform (`website`, `whatsapp`, `discord`, `telegram`, `instagram`, `linkedin`), label up to 60 characters, HTTPS URL up to 500 characters, and explicit publication flag (default false). Up to eight links are allowed, with unique IDs. Platform-specific hosts are allowlisted; credentials, custom ports and non-HTTPS URLs are rejected. Unknown audience/membership fields are rejected. Public APIs remove draft links on the server, including from organisation lists and detail pages. A public personal link also requires its parent profile to be public. No URL previews, external posting, group membership controls or messaging integration are performed. Abuse reporting and administrator link-removal tooling are part of the subsequent moderation phase.
+Links have `{id,platform,label,url,published}`: a UUID, supported platform (`website`, `whatsapp`, `discord`, `telegram`, `instagram`, `linkedin`), label up to 60 characters, HTTPS URL up to 500 characters, and explicit publication flag (default false). Up to eight links are allowed, with unique IDs. Platform-specific hosts are allowlisted; credentials, custom ports and non-HTTPS URLs are rejected. Public APIs remove draft links on the server, including from organisation lists and detail pages. A public personal link also requires its parent profile to be public. Organisation links can be public or member-only through the audience controls documented in [Community API](COMMUNITY_API.md). Abuse reports and administrator destination blocking are implemented. External group membership, URL previews, external posting and messaging integrations are not performed.
 
 ## Discovery and activity
 
-| Method and path                                   | Behavior                                                                                    |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `GET /health`                                     | API process health; does not claim database/provider health                                 |
-| `GET /cities`                                     | Supported city records and centres                                                          |
-| `GET /home`                                       | City-specific real activity totals and featured/demo-labelled content                       |
-| `GET /issues`                                     | City-scoped reports; optional `category` and `state=open,resolved,all`; currently latest 60 |
-| `GET /issues/nearby?lat=...&lng=...`              | Up to five nearby reports within 450 metres; optional category                              |
-| `GET /issues/:slug`                               | Report, timeline, related missions, nearby reports and viewer state                         |
-| `GET /organisations` / `GET /organisations/:slug` | Discovery/profile and organisation's issues/missions                                        |
-| `GET /missions` / `GET /missions/:slug`           | City missions/details and viewer participation                                              |
-| `GET /campaigns/:slug`                            | Budget, simulated contributions and current viewer contribution                             |
-| `GET /feed`                                       | Recent public organisation updates for the city                                             |
-| `GET /resource-requests`                          | Public material/skill requests and pledged quantities                                       |
-| `GET /insights`                                   | Database aggregates by category/status/neighbourhood/month; includes all published records  |
-| `GET /activity`                                   | Signed-in user's reports, missions, contributions and organisations                         |
-| `GET /notifications` / `POST /notifications/read` | Private notifications and mark-read action                                                  |
-| `GET /integrations`                               | Availability flags and the intentionally public, referrer-restricted Maps browser key       |
+| Method and path                                   | Behavior                                                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GET /health`                                     | API process health; does not claim database/provider health                                |
+| `GET /cities`                                     | Supported city records and centres                                                         |
+| `GET /home`                                       | Scoped activity totals and bounded issue, mission and organisation previews                |
+| `GET /issues`                                     | Scoped reports; category/status/search filters; cursor pagination, default 12, maximum 50  |
+| `GET /issues/nearby?lat=...&lng=...`              | Up to five nearby reports within 450 metres; optional category                             |
+| `GET /issues/:slug`                               | Report, timeline, related missions, nearby reports and viewer state                        |
+| `GET /organisations` / `GET /organisations/:slug` | Discovery/profile and organisation's issues/missions                                       |
+| `GET /missions` / `GET /missions/:slug`           | City missions/details and viewer participation                                             |
+| `GET /campaigns/:slug`                            | Budget, simulated contributions and current viewer contribution                            |
+| `GET /feed`                                       | Recent public organisation updates for the city                                            |
+| `GET /resource-requests`                          | Public material/skill requests and pledged quantities                                      |
+| `GET /insights`                                   | Database aggregates by category/status/neighbourhood/month; includes all published records |
+| `GET /activity`                                   | Signed-in user's reports, missions, contributions and organisations                        |
+| `GET /notifications` / `POST /notifications/read` | Private notifications and mark-read action                                                 |
+| `GET /integrations`                               | Availability flags and the intentionally public, referrer-restricted Maps browser key      |
 
 ## Reporting and participation
 

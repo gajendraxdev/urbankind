@@ -2,7 +2,7 @@
 
 **Better cities, built together.** A multi-city civic impact network connecting citizens, volunteers, NGOs, trusts and local organisations.
 
-This is the local TypeScript project. The published `citypulse.hatchable.site` site is a separate deployment. The adjacent `ukc` and `ukl` folders are design references and are not part of this workspace.
+This TypeScript monorepo powers [UrbanKind](https://urbankind.thesudoer.com). It contains the web application, API, background worker and shared packages.
 
 ## Start locally
 
@@ -20,7 +20,7 @@ pnpm dev
 
 For the smaller, labelled dataset on a deployed instance, see [Demo data](docs/DEMO_DATA.md).
 
-Open [the local app](http://localhost:3000) and [API health](http://localhost:4000/health). `pnpm dev` runs the Next.js frontend, Fastify API and separate PostgreSQL-backed image worker. The worker idles until OpenAI is configured (temporary upload cleanup still runs).
+Open [the local app](http://localhost:3000) and [API health](http://localhost:4000/health). `pnpm dev` runs the Next.js frontend, Fastify API and PostgreSQL-backed worker. The worker processes queued Google profile photos, notification emails and upload cleanup independently of AI configuration. Report image analysis requires OpenAI to be enabled and configured.
 
 Local signup works with explicitly labelled development codes when `DEV_AUTH=true`. Production ignores development auth and requires a configured email provider or Google credentials. Set your existing account email in `ADMIN_EMAILS` to manage reviews and additional cities. Provider setup is documented in [INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
@@ -72,7 +72,7 @@ pnpm format:check
 pnpm build
 ```
 
-The lifecycle suite uses a temporary isolated PostgreSQL schema and removes its own fixtures. The live database user needs schema-creation permission. See [TESTING.md](docs/TESTING.md) for provider simulation and browser checks.
+The lifecycle suite uses a temporary isolated PostgreSQL schema and removes its own fixtures. The local test database user needs schema-creation permission. See [TESTING.md](docs/TESTING.md) for provider simulation and browser checks.
 
 ## Further context
 
@@ -81,7 +81,7 @@ The lifecycle suite uses a temporary isolated PostgreSQL schema and removes its 
 - [Provider configuration](docs/INTEGRATIONS.md)
 - [Verification](docs/TESTING.md)
 - [Local validation and optional Git hook](docs/LOCAL_CHECKS.md)
-- [Planned community communication and profile expansion](docs/COMMUNITY_AND_PROFILES_PLAN.md)
+- [Community and profile roadmap](docs/COMMUNITY_AND_PROFILES_PLAN.md)
 - [GitHub Actions, PM2 and server deployment](docs/DEPLOYMENT.md)
 
-The upgrade replaces plaintext session tokens with hashed tokens; existing browser sessions need to sign in again. Always apply migrations before starting the upgraded API. Store `.env` files and uploads outside source control.
+Session tokens are stored as hashes. Deployment applies additive migrations before activating the API and worker. Store `.env` files and uploads outside source control.
