@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: Seed a versioned batch, or update its historical visibility metadata
+        description: Seed a batch, update visibility metadata, or explicitly approve sample organisations for mock support
         required: true
         default: seed
         type: choice
-        options: [seed, show, hide]
+        options: [seed, show, hide, enable-support]
       batch:
         description: Choose the existing small batches or the larger interactive showcase
         required: true
@@ -57,8 +57,9 @@ jobs:
           (( 10#$DEPLOY_PORT >= 1 && 10#$DEPLOY_PORT <= 65535 ))
           [[ "$DEPLOY_PATH" =~ ^/(var/www|srv|home)/[a-zA-Z0-9_./-]+$ ]]
           [[ "$DEPLOY_PATH/" != *'/../'* && "$DEPLOY_PATH/" != *'/./'* ]]
-          [[ "$DEMO_ACTION" =~ ^(seed|show|hide)$ ]]
+          [[ "$DEMO_ACTION" =~ ^(seed|show|hide|enable-support)$ ]]
           [[ "$DEMO_BATCH" =~ ^(original|expansion|showcase)$ ]]
+          [[ "$DEMO_ACTION" != 'enable-support' || "$DEMO_BATCH" == 'showcase' ]]
           [[ "$DEMO_SEED_EMAIL" =~ ^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$ ]]
           key_dir="$(mktemp -d)"
           trap 'rm -rf -- "$key_dir"' EXIT
@@ -82,7 +83,9 @@ jobs:
           [[ "$base" == "$(realpath -m -- "$base")" && -d "$base" ]]
           exec 9> "$base/.deploy.lock"
           flock -n 9
+          extra=()
+          if [[ "$action" == 'enable-support' ]]; then extra+=(--confirm-mock-verification); fi
           node "$base/current/api/dist/seed-demo.js" "$base/shared/.env" \
-            --confirm-demo --action="$action" --batch="$batch" --email="$email" --expect-commit="$commit"
+            --confirm-demo --action="$action" --batch="$batch" --email="$email" --expect-commit="$commit" "${extra[@]}"
           REMOTE
           printf 'Completed demo action: `%s`, batch `%s`, deployed commit `%s`.\n' "$DEMO_ACTION" "$DEMO_BATCH" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
