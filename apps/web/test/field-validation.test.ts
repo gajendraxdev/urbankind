@@ -1,6 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fieldValidationMessage as message, fieldLengthHint } from "../lib/field-validation.ts";
+import {
+  fieldValidationMessage as message,
+  fieldLengthHint,
+  fieldMatchesPath,
+} from "../lib/field-validation.ts";
+
+test("nested list errors identify the shared input without confusing indexed links", () => {
+  assert.equal(fieldMatchesPath("skills", "details.skills.2"), true);
+  assert.equal(fieldMatchesPath("languages", "details.languages.0"), true);
+  assert.equal(fieldMatchesPath("links.1.url", "details.links.1.url"), true);
+  assert.equal(fieldMatchesPath("links.1.url", "details.links.11.url"), false);
+  assert.equal(fieldMatchesPath("links.1.url", "details.links.0.url"), false);
+  assert.equal(fieldMatchesPath("name", "display_name"), false);
+  assert.equal(fieldMatchesPath("", "details.bio"), false);
+});
 
 test("verification requirements remain visible and trimmed text must meet the minimum", () => {
   assert.equal(fieldLengthHint(10, 1000), "10 to 1,000 characters.");

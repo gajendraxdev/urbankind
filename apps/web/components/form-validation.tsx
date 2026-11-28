@@ -17,7 +17,7 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import { ApiError } from "@/lib/api";
-import { fieldLengthHint, fieldValidationMessage } from "@/lib/field-validation";
+import { fieldLengthHint, fieldValidationMessage, fieldMatchesPath } from "@/lib/field-validation";
 
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 type FieldIssue = {
@@ -185,18 +185,13 @@ export const ValidatedForm = forwardRef<HTMLFormElement, Props>(function Validat
         let grouped = false;
         const matches = fields.filter((control) => {
           const key = control.dataset.errorName ?? control.name;
-          return key && (key === name || name.endsWith("." + key));
+          return fieldMatchesPath(key, name);
         });
         for (const control of matches)
           if (!next.some((issue) => issue.id === control.id)) next.push(issueFor(control, text));
         if (!matches.length)
           for (const group of groups.current.values())
-            if (
-              name === group.name ||
-              name.endsWith("." + group.name) ||
-              name.startsWith(group.name + ".") ||
-              name.includes("." + group.name + ".")
-            ) {
+            if (fieldMatchesPath(group.name, name)) {
               grouped = true;
               if (!next.some((issue) => issue.id === group.target.id))
                 next.push({

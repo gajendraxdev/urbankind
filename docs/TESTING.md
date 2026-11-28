@@ -8,7 +8,7 @@ Issue pagination tests cover 90 reports with microsecond timestamp ties, active-
 
 Disposable browser fixtures exercised a short resolution note and successful independent verification, administrator reopening and active-first discovery, short profile names, nested server errors while fields were disabled, HTTPS link errors and removal recovery, required photo feedback, coordinate bounds and invalid login email. Header checks covered 320, 390, 640, 768, 1024 and 1440px widths, account-menu logout and guest/member mobile navigation. No production account or seeded data was modified by these checks.
 
-Final local checks passed: 51 web tests, 115 API tests, eight deployment tests, 35 local provider requests, formatting, all configured type checks and the production web build. The real profile error-contract check was also rerun after adding its nested-path assertions.
+Local checks passed: 115 API tests, eight deployment tests, 35 local provider requests, formatting, all configured type checks and the production web build. After the final nested string-list mapping review, all 52 web tests passed. The real profile error-contract check was also rerun after adding its nested-path assertions.
 
 ## Normal records and notifications, 28 November 2026
 

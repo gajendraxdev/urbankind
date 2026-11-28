@@ -18,6 +18,17 @@ export type FieldConstraints = {
   patternMessage?: string;
 };
 
+/** String-list inputs represent their nested entries; indexed link fields stay distinct. */
+export function fieldMatchesPath(field: string, path: string) {
+  return (
+    !!field &&
+    (path === field ||
+      path.startsWith(field + ".") ||
+      path.endsWith("." + field) ||
+      path.includes("." + field + "."))
+  );
+}
+
 /** Browser-independent wording, also checking restored and controlled values. */
 export function fieldValidationMessage(field: FieldConstraints): string | null {
   if (field.customError) return field.customError;
