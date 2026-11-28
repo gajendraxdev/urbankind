@@ -78,7 +78,7 @@ export async function activityRoutes(app: FastifyInstance) {
     const pages = await Promise.all(sections.map((s) => activityPage(app.db, user.id, s, {})));
     const [resolved] = await query<{ n: number }>(
       app.db,
-      sql`SELECT count(*)::int AS n FROM issues WHERE reporter_id=${user.id} AND status='verified_resolved' AND NOT demo AND publication_status='published'`,
+      sql`SELECT count(*)::int AS n FROM issues WHERE reporter_id=${user.id} AND status='verified_resolved' AND publication_status='published'`,
     );
     const data = Object.assign({}, ...pages.map((p, i) => ({ [sections[i]]: p[sections[i]] })));
     reply.header("Cache-Control", "private,no-store");

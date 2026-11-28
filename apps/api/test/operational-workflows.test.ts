@@ -48,71 +48,98 @@ async function mission(f: Fixture, cookie: string, org: string) {
   assert.equal(r.status, 201, r.response.body);
   return r.body.data.slug as string;
 }
-test("demo reports reject direct mutations and related mission creation", async (t) => {
+test("seeded reports use normal ownership, evidence and independent resolution workflows", async (t) => {
   const f = await civicFixture(t),
-    owner = await f.login("demo-guard-owner@example.test"),
-    other = await f.login("demo-guard-other@example.test"),
+    owner = await f.login("seed-owner@example.test"),
+    other = await f.login("seed-other@example.test"),
     org = await organisation(f, owner),
     photo = await f.uploadImage(owner);
+  await f.db.execute(sql`UPDATE organisations SET demo=true WHERE slug=${org}`);
   await f.db.execute(
-    sql`INSERT INTO issues(slug,title,summary,category,severity,status,neighbourhood,address,lat,lng,photo_url,reporter_name,publication_status,demo) VALUES('demo-guard','Demo garden report','An illustrative report for checking server-side read-only rules.','parks','low','reported','Central','Garden entrance',18.52,73.85,'/media/park.jpg','Demo neighbour','published',true)`,
+    sql`INSERT INTO issues(slug,title,summary,category,severity,status,neighbourhood,address,lat,lng,photo_url,reporter_name,publication_status,demo) VALUES('uk-demo-v1-workflow','Garden report','A garden needs attention. (Demo)','parks','low','reported','Central','Garden entrance',18.52,73.85,'/media/park.jpg','Neighbour','published',true)`,
   );
   assert.equal(
-    (await f.call("POST", "/issues/demo-guard/adopt", { organisation: org }, owner)).status,
-    409,
-  );
-  await f.db.execute(
-    sql`UPDATE issues SET org_id=(SELECT id FROM organisations WHERE slug=${org}),status='action_planned' WHERE slug='demo-guard'`,
+    (await f.call("POST", "/issues/uk-demo-v1-workflow/adopt", { organisation: org }, other))
+      .status,
+    403,
   );
   assert.equal(
-    (
-      await f.call(
-        "POST",
-        "/issues/demo-guard/completion",
-        {
-          organisation: org,
-          photo,
-          note: "A disposable example must never accept real completion.",
-        },
-        owner,
-      )
-    ).status,
-    409,
+    (await f.call("POST", "/issues/uk-demo-v1-workflow/adopt", { organisation: org }, owner))
+      .status,
+    200,
   );
   const create = await f.call(
     "POST",
     "/missions",
     {
       organisation: org,
-      issue: "demo-guard",
-      title: "Demo related mission",
-      summary: "Do not create a real mission for a demonstration.",
+      issue: "uk-demo-v1-workflow",
+      title: "Care for the community garden",
+      summary: "Neighbours meet to care for the garden.",
       startsAt: new Date(Date.now() + 86400000).toISOString(),
       goal: 2,
       neighbourhood: "Central",
       address: "Garden entrance",
       lat: 18.52,
       lng: 73.85,
-      safety: "Follow the organiser's instructions.",
+      safety: "Follow organiser instructions.",
       photo: "",
     },
     owner,
   );
-  assert.equal(create.status, 409, create.response.body);
-  await f.db.execute(sql`UPDATE issues SET status='resolution_submitted' WHERE slug='demo-guard'`);
+  assert.equal(create.status, 201, create.response.body);
+  assert.equal(
+    (await f.call("POST", "/missions/join", { slug: create.body.data.slug }, other)).status,
+    200,
+  );
   assert.equal(
     (
       await f.call(
         "POST",
-        "/issues/demo-guard/verify",
-        { note: "An independent user must not modify demo evidence." },
+        "/issues/uk-demo-v1-workflow/completion",
+        { organisation: org, photo, note: "Work is complete and the route is clear." },
         other,
       )
     ).status,
-    409,
+    403,
   );
+  const completion = await f.call(
+    "POST",
+    "/issues/uk-demo-v1-workflow/completion",
+    { organisation: org, photo, note: "Work is complete and the route is clear." },
+    owner,
+  );
+  assert.equal(completion.status, 200, completion.response.body);
+  assert.equal(
+    (
+      await f.call(
+        "POST",
+        "/issues/uk-demo-v1-workflow/verify",
+        { note: "I checked my own completion work." },
+        owner,
+      )
+    ).status,
+    403,
+  );
+  const verified = await f.call(
+    "POST",
+    "/issues/uk-demo-v1-workflow/verify",
+    { note: "I independently checked the submitted completion evidence." },
+    other,
+  );
+  assert.equal(verified.status, 200, verified.response.body);
+  const data = (await f.call("GET", "/home")).body.data;
+  assert.equal(data.stats.issues, 1);
+  assert.equal(data.stats.resolved, 1);
+  assert.equal(data.stats.volunteers, 1);
+  assert.equal(data.stats.organisations, 0);
+  const record = (
+    await f.db.execute(sql`SELECT demo,summary FROM issues WHERE slug='uk-demo-v1-workflow'`)
+  )[0];
+  assert.equal(record.demo, true);
+  assert.equal(record.summary, "A garden needs attention. (Demo)");
 });
-test("report reviews page beyond 100, exclude demo and preserve oldest-first order", async (t) => {
+test("report reviews page beyond 100, include all provenance and preserve oldest-first order", async (t) => {
   const f = await civicFixture(t),
     admin = await f.login("profile-admin@example.test"),
     citizen = await f.login("review-neighbour@example.test");

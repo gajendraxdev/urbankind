@@ -270,10 +270,10 @@ test("multi-city civic lifecycle and permission boundaries", { timeout: 90000 },
           3,
         );
         await db.execute(sql`UPDATE issues SET demo=true WHERE slug=${remote.data.issue.slug}`);
-        assert.equal((await call("GET", "/issues?scope=everywhere")).data.issues.length, 2);
+        assert.equal((await call("GET", "/issues?scope=everywhere")).data.issues.length, 3);
         assert.equal(
           (await call("GET", "/issues/nearby?lat=45.12&lng=10.23")).data.issues.length,
-          0,
+          1,
         );
       },
     );

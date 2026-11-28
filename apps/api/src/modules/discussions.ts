@@ -10,7 +10,6 @@ import {
 import { query } from "../domain.ts";
 import { AppError, conflict, notFound } from "../errors.ts";
 import { requireViewer } from "./access.ts";
-import { demoVisible } from "../services/demo-data.ts";
 import {
   checkRevision,
   commentDto,
@@ -131,7 +130,7 @@ export async function discussionRoutes(app: FastifyInstance) {
       );
       if (recipient && recipient !== user.id)
         await tx.execute(
-          sql`INSERT INTO notifications(user_id,title,href) SELECT user_id,${target.demo ? "A new reply was added to your demo discussion." : b.parentId ? "Someone replied to your community comment." : "A new comment was added to your community discussion."},${target.href} FROM profiles WHERE user_id=${recipient} AND discussion_notifications`,
+          sql`INSERT INTO notifications(user_id,title,href,kind) SELECT user_id,${b.parentId ? "Someone replied to your community comment." : "A new comment was added to your community discussion."},${target.href},'discussion' FROM profiles WHERE user_id=${recipient} AND discussion_notifications`,
         );
       return Number(created.id);
     });
@@ -228,7 +227,7 @@ export async function discussionRoutes(app: FastifyInstance) {
     const id = positiveId.parse((request.params as { id: string }).id);
     const [post] = await query(
       app.db,
-      sql`SELECT p.id,p.body,p.photo_url,p.created_at,o.slug AS org_slug,o.name AS org_name,o.verified,o.demo FROM posts p JOIN organisations o ON o.id=p.org_id WHERE p.id=${id} AND ${demoVisible("o")}`,
+      sql`SELECT p.id,p.body,p.photo_url,p.created_at,o.slug AS org_slug,o.name AS org_name,o.verified,o.demo FROM posts p JOIN organisations o ON o.id=p.org_id WHERE p.id=${id}`,
     );
     if (!post) throw notFound("Update not found.");
     return reply.data({ post });

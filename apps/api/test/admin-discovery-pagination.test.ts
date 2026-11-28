@@ -33,7 +33,7 @@ test("pending organisation reviews remain reachable beyond newer reviewed organi
   await t.test("filters before limiting, with stable cursor pages and no duplicates", async () => {
     const first = await f.call("GET", "/admin/organisation-reviews", undefined, admin);
     assert.equal(first.status, 200, first.response.body);
-    assert.equal(first.body.data.total, 45);
+    assert.equal(first.body.data.total, 46);
     assert.equal(first.body.data.organisations.length, 20);
     assert.equal(first.body.data.organisations[0].slug, "pending-review-1");
     assert.match(String(first.response.headers["cache-control"]), /private.*no-store/);
@@ -61,17 +61,19 @@ test("pending organisation reviews remain reachable beyond newer reviewed organi
         admin,
       );
       assert.equal(next.status, 200, next.response.body);
-      assert.equal(next.body.data.total, 44);
+      assert.equal(next.body.data.total, 45);
       sizes.push(next.body.data.organisations.length);
       slugs.push(...next.body.data.organisations.map((row: { slug: string }) => row.slug));
       cursor = next.body.data.nextCursor;
     }
-    assert.deepEqual(sizes, [20, 5]);
-    assert.equal(new Set(slugs).size, 45);
+    assert.deepEqual(sizes, [20, 6]);
+    assert.equal(new Set(slugs).size, 46);
     assert.ok(slugs.includes("pending-review-45"));
-    assert.ok(slugs.every((slug: string) => slug.startsWith("pending-review-")));
+    assert.ok(
+      slugs.every((slug: string) => slug.startsWith("pending-review-") || slug === "demo-pending"),
+    );
     const legacy = (await f.call("GET", "/admin", undefined, admin)).body.data.organisations;
-    assert.equal(legacy.length, 44);
+    assert.equal(legacy.length, 45);
     assert.ok(
       legacy.every((row: { verification_status: string }) => row.verification_status === "pending"),
     );

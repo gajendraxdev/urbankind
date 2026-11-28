@@ -4,6 +4,7 @@ import { z } from "zod";
 import { query } from "../domain.ts";
 import { conflict, notFound } from "../errors.ts";
 import { requireAdmin } from "./access.ts";
+import { notifyUsers } from "../services/notifications.ts";
 const slug = z
   .string()
   .regex(/^[a-z0-9-]+$/)
@@ -58,11 +59,29 @@ export async function moderationWorkflows(app: FastifyInstance) {
         if (current && current.publication_status !== b.expectedPublicationStatus)
           throw conflict("This report changed. Reload the review queue before deciding.");
       }
-      const [issue] = await query<{ id: number }>(
+      const [issue] = await query<{
+        id: number;
+        reporter_id: string | null;
+        completed_by: string | null;
+      }>(
         tx,
-        sql`UPDATE issues SET publication_status=${b.status === "rejected" ? "rejected" : "published"},resolution_round=CASE WHEN ${b.status}='reopened' AND status<>'reopened' THEN resolution_round+1 ELSE resolution_round END,status=CASE WHEN ${b.status}='published' THEN CASE WHEN status='rejected' THEN 'reported' ELSE status END ELSE ${b.status} END WHERE slug=${issueSlug} RETURNING id`,
+        sql`UPDATE issues SET publication_status=${b.status === "rejected" ? "rejected" : "published"},resolution_round=CASE WHEN ${b.status}='reopened' AND status<>'reopened' THEN resolution_round+1 ELSE resolution_round END,status=CASE WHEN ${b.status}='published' THEN CASE WHEN status='rejected' THEN 'reported' ELSE status END ELSE ${b.status} END WHERE slug=${issueSlug} RETURNING id,reporter_id,completed_by`,
       );
       if (!issue) throw notFound("Report not found.");
+      await notifyUsers(
+        tx,
+        [issue.reporter_id, ...(b.status === "reopened" ? [issue.completed_by] : [])],
+        {
+          title:
+            b.status === "published"
+              ? "Your report was published after review."
+              : b.status === "reopened"
+                ? "This report was reopened for further action."
+                : "Your report was not approved for publication.",
+          href: `/issues/${issueSlug}`,
+          kind: "report_status",
+        },
+      );
       await tx.execute(
         sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${issue.id},${b.status === "published" ? "Published after review" : b.status === "reopened" ? "Reopened" : "Not published"},${b.note},now())`,
       );

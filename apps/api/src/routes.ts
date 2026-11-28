@@ -39,9 +39,9 @@ import { joinMission } from "./services/mission-signups.ts";
 import { runtimeCommit } from "./services/runtime-release.ts";
 import { config } from "./config.ts";
 import { demoRoutes } from "./modules/demo.ts";
-import { demoVisible } from "./services/demo-data.ts";
 import { issueDiscoveryRoutes } from "./modules/issue-discovery.ts";
 import { databaseReady } from "./services/readiness.ts";
+import { notifyUsers } from "./services/notifications.ts";
 import { publicDiscoveryRoutes } from "./modules/public-discovery.ts";
 
 const slugSchema = z
@@ -106,33 +106,33 @@ export async function registerRoutes(app: FastifyInstance) {
       app.db,
       sql`
       SELECT
-        (SELECT COUNT(*)::int FROM issues WHERE ${local} AND NOT demo AND publication_status='published') AS issues,
-        (SELECT COUNT(*)::int FROM issues WHERE ${local} AND NOT demo AND publication_status='published' AND status = 'verified_resolved') AS resolved,
-        (SELECT COUNT(*)::int FROM mission_signups s JOIN missions m ON m.id=s.mission_id WHERE ${city ? sql`m.city_slug=${city.slug}` : sql`true`} AND NOT m.demo) AS volunteers,
-        (SELECT COUNT(*)::int FROM organisations WHERE ${local} AND NOT demo AND verified) AS organisations
+        (SELECT COUNT(*)::int FROM issues WHERE ${local} AND publication_status='published') AS issues,
+        (SELECT COUNT(*)::int FROM issues WHERE ${local} AND publication_status='published' AND status = 'verified_resolved') AS resolved,
+        (SELECT COUNT(*)::int FROM mission_signups s JOIN missions m ON m.id=s.mission_id WHERE ${city ? sql`m.city_slug=${city.slug}` : sql`true`}) AS volunteers,
+        (SELECT COUNT(*)::int FROM organisations WHERE ${local} AND verified) AS organisations
     `,
     );
     const row = statsRows[0] ?? {};
     const featuredList = await listIssues(
       app.db,
-      sql`WHERE ${city ? sql`i.city_slug=${city.slug}` : sql`true`} AND ${demoVisible("i")} ORDER BY i.created_at DESC,i.id DESC LIMIT 1`,
+      sql`WHERE ${city ? sql`i.city_slug=${city.slug}` : sql`true`} ORDER BY i.created_at DESC,i.id DESC LIMIT 1`,
     );
     const featured = featuredList[0] ?? null;
     const issues = (
       await listIssues(
         app.db,
-        sql`WHERE ${city ? sql`i.city_slug=${city.slug}` : sql`true`} AND ${demoVisible("i")} ORDER BY i.created_at DESC,i.id DESC LIMIT 12`,
+        sql`WHERE ${city ? sql`i.city_slug=${city.slug}` : sql`true`} ORDER BY i.created_at DESC,i.id DESC LIMIT 12`,
       )
     ).filter((issue) => issue.slug !== featured?.slug);
     const missions = await listMissions(
       app.db,
-      sql`WHERE ${city ? sql`m.city_slug=${city.slug}` : sql`true`} AND ${demoVisible("m")} AND m.status='open' AND m.starts_at>now() ORDER BY m.starts_at ASC LIMIT 6`,
+      sql`WHERE ${city ? sql`m.city_slug=${city.slug}` : sql`true`} AND m.status='open' AND m.starts_at>now() ORDER BY m.starts_at ASC LIMIT 6`,
     );
     const orgs = await query<Record<string, unknown>>(
       app.db,
       sql`
       SELECT *
-      FROM organisations WHERE ${local} AND ${demoVisible()} ORDER BY demo ASC,verified DESC,name ASC,id ASC LIMIT 6
+      FROM organisations WHERE ${local} ORDER BY verified DESC,name ASC,id ASC LIMIT 6
     `,
     );
     return reply.data({
@@ -236,7 +236,7 @@ export async function registerRoutes(app: FastifyInstance) {
     const verification = request.viewer
       ? await query(
           app.db,
-          sql`SELECT 1 FROM issues i WHERE i.slug=${slug} AND i.publication_status='published' AND NOT i.demo AND i.status='resolution_submitted' AND i.reporter_id IS DISTINCT FROM ${request.viewer.id} AND i.completed_by IS DISTINCT FROM ${request.viewer.id} AND NOT EXISTS(SELECT 1 FROM organisation_members m WHERE m.org_id=i.org_id AND m.user_id=${request.viewer.id})`,
+          sql`SELECT 1 FROM issues i WHERE i.slug=${slug} AND i.publication_status='published' AND i.status='resolution_submitted' AND i.reporter_id IS DISTINCT FROM ${request.viewer.id} AND i.completed_by IS DISTINCT FROM ${request.viewer.id} AND NOT EXISTS(SELECT 1 FROM organisation_members m WHERE m.org_id=i.org_id AND m.user_id=${request.viewer.id})`,
         )
       : [];
     return reply.data({
@@ -325,6 +325,11 @@ export async function registerRoutes(app: FastifyInstance) {
         await tx.execute(
           sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${rows[0].id},'Submitted for review','Private submission received; publication checks are pending.',now())`,
         );
+        await notifyUsers(tx, [user.id], {
+          title: "Your report was received and is awaiting publication checks.",
+          href: `/issues/${nextSlug}`,
+          kind: "report_submitted",
+        });
         return rows;
       });
     let inserted;
@@ -537,7 +542,7 @@ export async function registerRoutes(app: FastifyInstance) {
       .parse(request.body);
     const amount = wholeRupees(body.amount);
     if (amount === null || amount < 100 || amount > 50000) {
-      throw badRequest("A demonstration gift is a whole number of rupees between 100 and 50,000.");
+      throw badRequest("A contribution must be a whole number of rupees between 100 and 50,000.");
     }
     const found = await query<{ id: number; target_inr: number }>(
       app.db,
@@ -551,7 +556,7 @@ export async function registerRoutes(app: FastifyInstance) {
       SELECT 1 FROM contributions WHERE campaign_id = ${campaign.id} AND user_id = ${user.id} LIMIT 1
     `,
     );
-    if (existing.length) throw conflict("You already added a demonstration gift to this campaign.");
+    if (existing.length) throw conflict("You already contributed to this campaign.");
     const name = displayName(user);
     const savedGift = await query(
       app.db,

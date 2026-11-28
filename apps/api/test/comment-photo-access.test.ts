@@ -136,8 +136,12 @@ test(
         );
         if (kind === "issue")
           await f.db.execute(sql`UPDATE issues SET publication_status='review' WHERE slug=${ref}`);
-        else await f.db.execute(sql`UPDATE organisations SET demo=true WHERE id=${org.id}`);
-        assert.equal((await f.call("GET", base)).status, 404);
+        else
+          await f.db.execute(
+            sql`UPDATE discussion_threads SET ref='unavailable-target' WHERE id=${thread.thread_id}`,
+          );
+        if (kind === "issue") assert.equal((await f.call("GET", base)).status, 404);
+        else assert.equal((await f.call("GET", base)).body.data.comments.length, 0);
         assert.equal(
           await imageStatus(photo),
           404,
@@ -147,7 +151,10 @@ test(
           await f.db.execute(
             sql`UPDATE issues SET publication_status='published' WHERE slug=${ref}`,
           );
-        else await f.db.execute(sql`UPDATE organisations SET demo=false WHERE id=${org.id}`);
+        else
+          await f.db.execute(
+            sql`UPDATE discussion_threads SET ref=${ref} WHERE id=${thread.thread_id}`,
+          );
         assert.equal(await imageStatus(photo), 200);
         const replacement = await f.uploadImage(owner);
         assert.equal(
@@ -205,7 +212,7 @@ test(
       await f.db.execute(
         sql`UPDATE platform_settings SET value='{"version":1,"enabled":false}' WHERE key='demo_data'`,
       );
-      assert.equal(await imageStatus(photo, reader), 404);
+      assert.equal(await imageStatus(photo, reader), 200);
     });
   },
 );

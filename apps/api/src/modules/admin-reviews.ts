@@ -19,7 +19,7 @@ export async function adminReviewRoutes(app: FastifyInstance) {
         limit: z.coerce.number().int().min(1).max(50).default(20),
       })
       .parse(request.query);
-    const filter = sql`NOT demo AND ${input.state === "pending" ? sql`publication_status IN ('pending','review')` : sql`true`}`;
+    const filter = sql`${input.state === "pending" ? sql`publication_status IN ('pending','review')` : sql`true`}`;
     const [count] = await query<{ total: number }>(
       app.db,
       sql`SELECT count(*)::int AS total FROM issues WHERE ${filter}`,
@@ -54,7 +54,7 @@ export async function adminReviewRoutes(app: FastifyInstance) {
         limit: z.coerce.number().int().min(1).max(50).default(20),
       })
       .parse(request.query);
-    const pending = sql`NOT demo AND kind<>'government' AND verification_status='pending'`;
+    const pending = sql`kind<>'government' AND verification_status='pending'`;
     const [count] = await query<{ total: number }>(
       app.db,
       sql`SELECT count(*)::int AS total FROM organisations WHERE ${pending}`,

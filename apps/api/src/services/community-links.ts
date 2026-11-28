@@ -53,10 +53,7 @@ export async function reportableLink(
       id: number | string;
       owner_id: string;
       visibility?: string;
-    }>(
-      db,
-      sql`SELECT links,id,owner_id FROM organisations WHERE slug=${ref} AND NOT demo FOR SHARE`,
-    );
+    }>(db, sql`SELECT links,id,owner_id FROM organisations WHERE slug=${ref} FOR SHARE`);
   if (!row) throw notFound("This link is unavailable.");
   const link = externalLinksSchema
     .parse(row.links)

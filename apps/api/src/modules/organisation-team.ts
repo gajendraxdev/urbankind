@@ -5,7 +5,6 @@ import { query } from "../domain.ts";
 import { conflict, notFound } from "../errors.ts";
 import { requireViewer } from "./access.ts";
 import { lockOrganisation } from "../services/organisation-access.ts";
-import { requireLiveRecord } from "../services/civic-eligibility.ts";
 
 export async function organisationTeamRoutes(app: FastifyInstance) {
   app.post("/organisations/:slug/team", async (request, reply) => {
@@ -34,7 +33,7 @@ export async function organisationTeamRoutes(app: FastifyInstance) {
         sql`SELECT id,owner_id,demo,team_revision FROM organisations WHERE slug=${slug} FOR UPDATE`,
       );
       if (!row) throw notFound("Organisation not found.");
-      requireLiveRecord(row);
+
       const [self] = await query(
         tx,
         sql`SELECT 1 FROM organisation_members WHERE org_id=${row.id} AND user_id=${user.id}`,

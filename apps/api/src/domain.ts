@@ -13,7 +13,6 @@ import {
 } from "@urbankind/shared";
 import { sql, type SQL } from "drizzle-orm";
 import { badRequest } from "./errors.ts";
-import { interactiveDemo } from "./services/demo-data.ts";
 
 const categorySet = new Set<string>(categories);
 const statusSet = new Set<string>(statuses);
@@ -226,7 +225,7 @@ const issueFrom = sql`
 SELECT i.slug, i.title, i.summary, i.category, i.severity, i.status,
        i.neighbourhood, i.address, i.lat, i.lng,
        i.photo_url, i.after_photo_url, i.reporter_name, i.risk_note, i.created_at, i.city_slug, i.demo, i.analysis_status, i.analysis, i.completion_note,
-       i.publication_status, ${interactiveDemo("i")} AS demo_interactive, i.base_confirms + COALESCE(c.confirms, 0) AS confirms,
+       i.publication_status, i.base_confirms + COALESCE(c.confirms, 0) AS confirms,
        o.slug AS org_slug, o.name AS org_name
 FROM issues i
 LEFT JOIN organisations o ON o.id = i.org_id
@@ -241,7 +240,7 @@ const missionFrom = sql`
 SELECT m.slug, m.title, m.summary, m.neighbourhood, m.address, m.revision,m.outcome_note,m.completion_photo,
        m.lat, m.lng, m.starts_at, m.volunteer_goal,
        m.base_volunteers + COALESCE(s.signups, 0) AS volunteers,
-       m.photo_url, m.safety, m.bring, m.city_slug, m.status, m.demo, ${interactiveDemo("m")} AS demo_interactive,
+       m.photo_url, m.safety, m.bring, m.city_slug, m.status, m.demo,
        o.slug AS org_slug, o.name AS org_name, o.kind AS org_kind,
        i.slug AS issue_slug, i.title AS issue_title,
        c.campaigns
@@ -289,7 +288,6 @@ export function issueFromRow(row: IssueRow) {
     city: String(row.city_slug),
     demo: row.demo === true,
     analysisStatus: String(row.analysis_status),
-    demoInteractive: row.demo_interactive === true,
     publicationStatus: String(row.publication_status),
     analysis: row.analysis ?? null,
     completionNote: row.completion_note ?? null,
@@ -332,7 +330,6 @@ export function missionFromRow(row: IssueRow) {
     city: String(row.city_slug),
     status: String(row.status),
     demo: row.demo === true,
-    demoInteractive: row.demo_interactive === true,
   };
 }
 
@@ -391,7 +388,6 @@ export async function nearbyIssues(
 ) {
   const bounds = box(input.lat, input.lng);
   const filters = [
-    sql`NOT i.demo`,
     sql`i.lat BETWEEN ${bounds.minLat} AND ${bounds.maxLat}`,
     sql`i.lng BETWEEN ${bounds.minLng} AND ${bounds.maxLng}`,
     sql`i.status NOT IN ('duplicate', 'rejected')`,

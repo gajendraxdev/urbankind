@@ -44,6 +44,11 @@ test(
       sql`INSERT INTO issues(slug,title,summary,category,severity,status,neighbourhood,address,lat,lng,photo_url,reporter_name,reporter_id,city_slug,publication_status) VALUES('authority-road','A damaged public road','There is visible road damage at this intersection.','roads','medium','reported','Central','Main street',18.52,73.85,'','Neighbour','authority-reporter@example.test','pune','published'),('authority-waste','Waste in the street','Waste is blocking a busy neighbourhood footpath.','waste','medium','reported','Central','Main street',18.52,73.85,'','Neighbour','authority-reporter@example.test','pune','published')`,
     );
     const ownId = (await f.call("GET", "/me", undefined, owner)).body.data.user.profile.publicId;
+    // Provenance cannot grant authority rights or prevent the normal review lifecycle.
+    await f.db.execute(sql`UPDATE organisations SET demo=true WHERE slug=${slug}`);
+    await f.db.execute(
+      sql`UPDATE issues SET demo=true WHERE slug IN ('authority-road','authority-waste')`,
+    );
     const assign = {
       issue: "authority-road",
       assignee: ownId,

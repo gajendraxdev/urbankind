@@ -4,7 +4,6 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { config } from "../config.ts";
 import { query } from "../domain.ts";
 import { AppError, badRequest, unauthorized } from "../errors.ts";
-import { requireLiveRecord } from "../services/civic-eligibility.ts";
 
 export function requireViewer(request: FastifyRequest) {
   if (!request.viewer) throw unauthorized();
@@ -33,7 +32,7 @@ export async function requireOrg(app: FastifyInstance, request: FastifyRequest, 
     WHERE o.slug=${slug} AND m.user_id=${user.id} AND m.role IN ('owner','admin') LIMIT 1`,
   );
   if (!org) throw new AppError(403, "forbidden", "You do not manage this organisation.");
-  requireLiveRecord(org);
+
   return org;
 }
 export async function selectedCity(app: FastifyInstance, request: FastifyRequest) {

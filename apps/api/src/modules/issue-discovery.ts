@@ -3,7 +3,6 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { clean, knownCategory, listIssues, query } from "../domain.ts";
 import { badRequest } from "../errors.ts";
-import { demoVisible } from "../services/demo-data.ts";
 import { everywhere, selectedCity } from "./access.ts";
 
 const pageSize = 60;
@@ -22,7 +21,7 @@ export async function issueDiscoveryRoutes(app: FastifyInstance) {
       })
       .parse(request.query);
     const city = everywhere(request) ? null : await selectedCity(app, request);
-    const filters = [sql`i.publication_status='published'`, demoVisible("i")];
+    const filters = [sql`i.publication_status='published'`];
     if (city) filters.push(sql`i.city_slug=${city.slug}`);
     const category = clean(input.category, 40);
     if (category && category !== "all") {

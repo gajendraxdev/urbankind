@@ -3,8 +3,6 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { query } from "../domain.ts";
 import { badRequest, conflict, notFound } from "../errors.ts";
-import { demoVisible } from "../services/demo-data.ts";
-import { requireLiveRecord } from "../services/civic-eligibility.ts";
 import { lockOrganisation } from "../services/organisation-access.ts";
 import { requireOrg, requireViewer, selectedCity, everywhere } from "./access.ts";
 import type { Executor } from "../services/discussions.ts";
@@ -33,7 +31,7 @@ async function lockRequest(db: Executor, id: number) {
     sql`SELECT r.*,o.demo FROM resource_requests r JOIN organisations o ON o.id=r.org_id WHERE r.id=${id} FOR UPDATE OF r`,
   );
   if (!r) throw notFound("Request not found.");
-  requireLiveRecord(r);
+
   return r;
 }
 async function lockRequestOrganisation(db: Executor, id: number, userId: string) {
@@ -50,11 +48,11 @@ export async function resourceManagementRoutes(app: FastifyInstance) {
     const city = await selectedCity(app, request);
     const [total] = await query<{ n: number }>(
       app.db,
-      sql`SELECT count(*)::int AS n FROM resource_requests r JOIN organisations o ON o.id=r.org_id WHERE ${everywhere(request) ? sql`true` : sql`r.city_slug=${city.slug}`} AND ${demoVisible("o")}`,
+      sql`SELECT count(*)::int AS n FROM resource_requests r JOIN organisations o ON o.id=r.org_id WHERE ${everywhere(request) ? sql`true` : sql`r.city_slug=${city.slug}`}`,
     );
     const rows = await query(
       app.db,
-      sql`SELECT r.*,o.slug AS org_slug,o.name AS org_name,o.demo,COALESCE((SELECT SUM(quantity) FROM resource_pledges WHERE request_id=r.id AND status<>'withdrawn'),0)::int AS pledged,(SELECT json_build_object('quantity',quantity,'note',note,'status',status,'revision',revision) FROM resource_pledges WHERE request_id=r.id AND user_id=${request.viewer?.id ?? ""}) AS viewer_pledge FROM resource_requests r JOIN organisations o ON o.id=r.org_id WHERE ${everywhere(request) ? sql`true` : sql`r.city_slug=${city.slug}`} AND ${demoVisible("o")} ${b.before ? sql`AND r.id<${b.before}` : sql``} ORDER BY r.id DESC LIMIT ${b.limit + 1}`,
+      sql`SELECT r.*,o.slug AS org_slug,o.name AS org_name,o.demo,COALESCE((SELECT SUM(quantity) FROM resource_pledges WHERE request_id=r.id AND status<>'withdrawn'),0)::int AS pledged,(SELECT json_build_object('quantity',quantity,'note',note,'status',status,'revision',revision) FROM resource_pledges WHERE request_id=r.id AND user_id=${request.viewer?.id ?? ""}) AS viewer_pledge FROM resource_requests r JOIN organisations o ON o.id=r.org_id WHERE ${everywhere(request) ? sql`true` : sql`r.city_slug=${city.slug}`} ${b.before ? sql`AND r.id<${b.before}` : sql``} ORDER BY r.id DESC LIMIT ${b.limit + 1}`,
     );
     reply.header("Cache-Control", "private,no-store");
     return reply.data({

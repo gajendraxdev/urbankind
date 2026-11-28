@@ -111,7 +111,7 @@ export async function authorityRoutes(app: FastifyInstance) {
       categories: string[];
     }>(
       app.db,
-      sql`SELECT a.org_id AS approved_id,a.subtype,a.services,a.communities,a.categories FROM organisations o LEFT JOIN authority_profiles a ON a.org_id=o.id AND o.verified AND a.status='approved' AND a.identity_revision=o.review_revision WHERE o.slug=${slug} AND o.kind='government' AND NOT o.demo`,
+      sql`SELECT a.org_id AS approved_id,a.subtype,a.services,a.communities,a.categories FROM organisations o LEFT JOIN authority_profiles a ON a.org_id=o.id AND o.verified AND a.status='approved' AND a.identity_revision=o.review_revision WHERE o.slug=${slug} AND o.kind='government'`,
     );
     if (!row) throw notFound("Public authority not found.");
     if (row.approved_id === null) return reply.data({ authority: null, status: "not_approved" });

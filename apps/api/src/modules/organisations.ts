@@ -10,7 +10,6 @@ import { requireViewer } from "./access.ts";
 import { organisationProfileRoutes } from "./organisation-profiles.ts";
 import { organisationTeamRoutes } from "./organisation-team.ts";
 import { lockOrganisation } from "../services/organisation-access.ts";
-import { requireLiveRecord } from "../services/civic-eligibility.ts";
 
 const registrationSchema = organisationDetailsSchema
   .pick({
@@ -38,7 +37,7 @@ export async function organisationsWorkflows(app: FastifyInstance) {
       sql`SELECT o.id,o.demo FROM organisations o JOIN organisation_members m ON m.org_id=o.id WHERE o.slug=${(request.params as { slug: string }).slug} AND m.user_id=${user.id}`,
     );
     if (!org) throw new AppError(403, "forbidden", "You are not on this organisation team.");
-    requireLiveRecord(org);
+
     reply.header("Cache-Control", "private,no-store");
     return reply.data({
       revision: Number(

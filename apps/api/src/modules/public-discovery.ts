@@ -2,7 +2,6 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "drizzle-orm";
 import { query, listMissions, orgFromRow } from "../domain.ts";
 import { everywhere, selectedCity } from "./access.ts";
-import { demoVisible } from "../services/demo-data.ts";
 import { discoveryPage } from "../services/pagination.ts";
 import { z } from "zod";
 
@@ -10,7 +9,7 @@ export async function publicDiscoveryRoutes(app: FastifyInstance) {
   app.get("/organisations", async (request, reply) => {
     const b = discoveryPage.parse(request.query),
       city = everywhere(request) ? null : await selectedCity(app, request);
-    const filter = sql`${city ? sql`city_slug=${city.slug}` : sql`true`} AND ${demoVisible()}`;
+    const filter = sql`${city ? sql`city_slug=${city.slug}` : sql`true`}`;
     const [n] = await query<{ n: number }>(
       app.db,
       sql`SELECT count(*)::int AS n FROM organisations WHERE ${filter}`,
@@ -31,7 +30,7 @@ export async function publicDiscoveryRoutes(app: FastifyInstance) {
         .parse(request.query),
       city = everywhere(request) ? null : await selectedCity(app, request);
     const upcoming = sql`COALESCE(m.status='open' AND m.starts_at>now(),false)`;
-    const filter = sql`${city ? sql`m.city_slug=${city.slug}` : sql`true`} AND ${demoVisible("m")} AND ${b.view === "upcoming" ? upcoming : b.view === "archive" ? sql`NOT (${upcoming})` : sql`true`}`;
+    const filter = sql`${city ? sql`m.city_slug=${city.slug}` : sql`true`} AND ${b.view === "upcoming" ? upcoming : b.view === "archive" ? sql`NOT (${upcoming})` : sql`true`}`;
     const [n] = await query<{ n: number }>(
       app.db,
       sql`SELECT count(*)::int AS n FROM missions m WHERE ${filter}`,
@@ -59,7 +58,7 @@ export async function publicDiscoveryRoutes(app: FastifyInstance) {
   app.get("/feed", async (request, reply) => {
     const b = discoveryPage.parse(request.query),
       city = everywhere(request) ? null : await selectedCity(app, request);
-    const filter = sql`${city ? sql`p.city_slug=${city.slug}` : sql`true`} AND ${demoVisible("o")}`;
+    const filter = sql`${city ? sql`p.city_slug=${city.slug}` : sql`true`}`;
     const [n] = await query<{ n: number }>(
       app.db,
       sql`SELECT count(*)::int AS n FROM posts p JOIN organisations o ON o.id=p.org_id WHERE ${filter}`,
@@ -77,7 +76,7 @@ export async function publicDiscoveryRoutes(app: FastifyInstance) {
   app.get("/campaigns", async (request, reply) => {
     const b = discoveryPage.parse(request.query),
       city = everywhere(request) ? null : await selectedCity(app, request);
-    const filter = sql`${city ? sql`m.city_slug=${city.slug}` : sql`true`} AND ${demoVisible("o")}`;
+    const filter = sql`${city ? sql`m.city_slug=${city.slug}` : sql`true`}`;
     const [n] = await query<{ n: number }>(
       app.db,
       sql`SELECT count(*)::int AS n FROM campaigns c JOIN missions m ON m.id=c.mission_id JOIN organisations o ON o.id=c.org_id WHERE ${filter}`,

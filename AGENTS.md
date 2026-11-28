@@ -4,7 +4,7 @@ Work in this monorepo, not the adjacent `ukc` or `ukl` design-reference folders.
 
 - Keep route/page composition separate from domain workflows and provider adapters.
 - API authorization, selected-city filtering, lifecycle transitions and ownership checks belong on the server.
-- Do not fabricate impact, real payments, organisation verification or AI availability. Label demonstration content and exclude it from real activity totals.
+- Seeded records use normal discovery, counts and workflows. Preserve their existing content remarks and provenance without adding seed-specific restrictions. Do not fabricate payments, organisation verification, AI availability or completion evidence.
 - Keep provider secrets server-side. Preserve existing `.env` values and never print credentials.
 - Keep the landing page, citizen application, organisation workspace and admin experience visually consistent while fitting their different tasks.
 - Maintain keyboard focus, loading/error/empty states and tablet/mobile navigation.

@@ -5,9 +5,7 @@ import { query } from "../domain.ts";
 import { badRequest, conflict, notFound } from "../errors.ts";
 import { requireViewer } from "./access.ts";
 import { lockOrganisation } from "../services/organisation-access.ts";
-import { requireLiveRecord } from "../services/civic-eligibility.ts";
 import { ownedMedia } from "../services/media-records.ts";
-import { requireDemoParticipation } from "../services/demo-data.ts";
 
 export async function missionManagementRoutes(app: FastifyInstance) {
   app.post("/missions/:slug/withdraw", async (request, reply) => {
@@ -19,7 +17,7 @@ export async function missionManagementRoutes(app: FastifyInstance) {
         sql`SELECT id,demo,status,starts_at FROM missions WHERE slug=${slug} FOR UPDATE`,
       );
       if (!mission) throw notFound("Mission not found.");
-      await requireDemoParticipation(tx, { ...mission, slug });
+
       if (mission.status !== "open" || new Date(mission.starts_at).getTime() <= Date.now())
         throw conflict("Registration changes are closed for this mission.");
       await tx.execute(
@@ -63,7 +61,7 @@ export async function missionManagementRoutes(app: FastifyInstance) {
         volunteer_goal: number;
         base_volunteers: number;
       }>(tx, sql`SELECT * FROM missions WHERE slug=${slug} FOR UPDATE`);
-      requireLiveRecord(m);
+
       if (m.revision !== b.expectedRevision)
         throw conflict("The mission changed. Reload before saving.");
       if (m.status !== "open") throw conflict("Only an open mission can be changed.");

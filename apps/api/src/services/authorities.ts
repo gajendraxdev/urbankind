@@ -27,7 +27,7 @@ export async function authorityContext(
 ) {
   const [o] = await query<Authority>(
     db,
-    sql`SELECT o.id,o.slug,o.name,o.owner_id,o.kind,o.verified,o.review_revision,(SELECT role FROM organisation_members WHERE org_id=o.id AND user_id=${user?.id ?? ""}) AS role FROM organisations o WHERE o.slug=${slug} AND NOT o.demo ${lock ? sql`FOR UPDATE OF o` : sql``}`,
+    sql`SELECT o.id,o.slug,o.name,o.owner_id,o.kind,o.verified,o.review_revision,(SELECT role FROM organisation_members WHERE org_id=o.id AND user_id=${user?.id ?? ""}) AS role FROM organisations o WHERE o.slug=${slug} ${lock ? sql`FOR UPDATE OF o` : sql``}`,
   );
   if (!o || o.kind !== "government") throw notFound("Public authority not found.");
   const [a] = await query<{

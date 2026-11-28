@@ -1,10 +1,12 @@
 # UrbanKind architecture
 
-The [operational workflows](OPERATIONAL_WORKFLOWS.md) document covers the report action panel, server demo guards, transactional membership/mission/pledge transitions, privacy requests, bounded discovery and schema readiness added on 28 November 2026.
+The [operational workflows](OPERATIONAL_WORKFLOWS.md) document covers the report action panel, shared workflow eligibility, transactional membership/mission/pledge transitions, privacy requests, bounded discovery and schema readiness added on 28 November 2026.
 
 UrbanKind is a multi-city civic impact network. Citizens report and confirm local issues; organisations organise suitable community action; independent neighbours verify the resulting change. It is independent of municipal authorities. Hazardous infrastructure work is routed away from volunteer adoption.
 
 ## Workspace
+
+The [notification subsystem](NOTIFICATIONS.md) separates shared inbox state, authenticated routes, transactional notification creation, a durable email outbox and worker delivery. Provider failures cannot roll back completed actions. The bell and inbox share unread state; email preferences are separate from in-app discussion preferences.
 
 Settings groups personal content under Edit profile and visibility controls under Privacy. Photo selection/removal is an independent automatic save, with actual upload/preparation/persistence states and retry of an already uploaded object. Separate content and privacy scopes compare their own prior snapshots under the profile row lock; saving a photo cannot submit a bio draft or reset privacy. Other profile edits have a sticky Save action above mobile navigation. Owner-only preview reuses the public profile presenter without publishing a private account. Avatar images are absolutely positioned inside fixed-size, clipped frames so portrait and landscape intrinsic dimensions cannot stretch the grid or overflow mobile layouts. Legacy Profile/Public profile bookmarks resolve to Edit profile. Demo records and seed behavior are unchanged by this settings work.
 
@@ -25,11 +27,7 @@ After Google ID-token signature, issuer, audience, expiry and nonce checks, the 
 
 ## Location context
 
-Demo practice is a separate insert-only v2 batch, controlled by its own versioned marker.
-The shared SQL eligibility predicate drives discovery, DTO capabilities and discussion access;
-mission signup checks the same marker under the normal mission row lock. Only comments and
-signup/withdrawal are enabled. Existing v1 examples and all demo repair/financial operations
-remain read-only. Both batches remain excluded from real impact statistics. See [Demo data](DEMO_DATA.md).
+Seeded records use the same application paths as other records. Provenance and historical version markers do not control discovery, statistics, actions, discussions, media access or notifications. Existing content, identifiers, ownership, photos and remarks are not rewritten. Publication status, stored discussion locks, membership, capacity, evidence and independent-review requirements still apply. See [Demo data](DEMO_DATA.md).
 
 Visitors use a public header and discovery layout instead of the member sidebar and personal dashboards. Before a location is chosen, public report, mission, organisation, feed and support lists default to Everywhere rather than silently defaulting to Pune. The optional discovery prompt offers explicit device detection, search and skipping; selecting an area returns an Everywhere view to local discovery. Exact browsing coordinates remain local to the browser and location-resolution request; server-rendered lists use the selected community slug. This is community-based discovery, not a claimed distance-radius search. Empty views show a reporting action and an Everywhere alternative, while request failures remain retryable errors. Guest `/city` shows real populated sections and no zero-filled aggregate cards. Account, settings, notifications, organisation registration and workspace pages require the actual API session before rendering; login preserves the requested destination. Public report drafting remains available before login. Admin authorization remains independently enforced.
 
@@ -39,11 +37,11 @@ Browsing starts with an optional location, chosen through an accessible custom d
 
 `POST /locations/resolve` validates world coordinates. A server-only Google Geocoding adapter extracts locality (with postal-town/district fallbacks), region, country and neighbourhood from address components. It reuses or registers the resulting community. Without provider configuration or during an outage, it uses a known community within 35 km as an explicitly approximate label; elsewhere a deterministic half-degree map area is created. Exact report coordinates remain authoritative. Approximate labels are not municipal boundaries. New Indian communities use Asia/Kolkata; other new areas currently use UTC for aggregate charts. Existing administrator-supplied city timezones are preserved.
 
-Reports and missions resolve their own geography on the server from their coordinates, regardless of the browsing cookie or profile home. No city-distance reporting restriction or organisation-base adoption restriction applies. Suitable work, ownership, capacity and independent-verification rules still apply everywhere. Issues, missions, organisations, support and community screens offer local/everywhere discovery. Issue category, status and literal text search run on the server before pagination, with 60 reports per page and a stable creation-time/ID cursor. The list and map share the loaded results; the count and Load more action make additional matches reachable. Filters live in the URL. Both visitor and member home discovery default to Everywhere until a browsing location is chosen; profile home remains a separate preference. Details are globally linkable. Legacy demonstrations stay out of normal discovery. The optional versioned live demo dataset appears only when explicitly enabled in platform settings, with Demo labels and read-only civic actions. All demo data remains excluded from nearby suggestions, hotspots and real impact totals. See DEMO_DATA.md for seed, show and hide operations.
+Reports and missions resolve their own geography on the server from their coordinates, regardless of the browsing cookie or profile home. No city-distance reporting restriction or organisation-base adoption restriction applies. Suitable work, ownership, capacity and independent-verification rules still apply everywhere. Issues, missions, organisations, support and community screens offer local/everywhere discovery. Issue category, status and literal text search run on the server before pagination, with 60 reports per page and a stable creation-time/ID cursor. The list and map share the loaded results; the count and Load more action make additional matches reachable. Filters live in the URL. Both visitor and member home discovery default to Everywhere until a browsing location is chosen; profile home remains a separate preference. Details are globally linkable. Seed provenance does not affect discovery, nearby suggestions, hotspots or application totals. Existing labels remain within the record content.
 
-Map cluster colours consider every report: an urgent open report takes priority, and a cluster is resolved only when all its reports are resolved. Mission cards use shared availability rules for future dates, capacity, closed/completed states and demo events; past/closed missions remain in a separate archive. Home discovery prioritises upcoming missions. Optional hotspot summaries stream separately with a bounded request and cannot prevent the Issues list from rendering.
+Map cluster colours consider every report: an urgent open report takes priority, and a cluster is resolved only when all its reports are resolved. Mission cards use shared availability rules for future dates, capacity, closed/completed states; past/closed missions remain in a separate archive. Home discovery prioritises upcoming missions. Optional hotspot summaries stream separately with a bounded request and cannot prevent the Issues list from rendering.
 
-`GET /hotspots` derives areas with at least two open non-demo reports using 0.005-degree map cells. These are approximate report-density groups, not official risk levels, deduplicated incident counts or city boundaries. Counts cover stored reports rather than just the latest discovery page.
+`GET /hotspots` derives areas with at least two open published reports using 0.005-degree map cells. These are approximate report-density groups, not official risk levels, deduplicated incident counts or city boundaries. Counts cover stored reports rather than just the latest discovery page.
 
 ## Identity and permissions
 
@@ -68,7 +66,7 @@ Organisation owners/managers have a complete profile editor, with separate logo/
 7. A citizen outside the reporting and organising parties independently verifies the resolution. This MVP uses one independent verifier; it is a community check, not official certification.
 8. The issue, missions, history, activity and city stats reflect the outcome.
 
-Mission signup, contribution uniqueness and resource quantities are checked at the database boundary. Foreign keys protect civic records. Demo records are visibly labelled and excluded from real activity totals and charts.
+Mission signup, contribution uniqueness and resource quantities are checked at the database boundary. Foreign keys protect civic records. Seeded records keep their content remarks and contribute to the same counts and charts according to their actual status.
 
 ## Images and background work
 

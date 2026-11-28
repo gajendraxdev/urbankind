@@ -8,7 +8,6 @@ import { ownedMedia } from "../services/media-records.ts";
 import { resolveLocation } from "../services/locations.ts";
 import { requireViewer } from "./access.ts";
 import { lockOrganisation } from "../services/organisation-access.ts";
-import { requireLiveRecord } from "../services/civic-eligibility.ts";
 import { missionManagementRoutes } from "./mission-management.ts";
 const slug = z
   .string()
@@ -53,7 +52,7 @@ export async function missionsWorkflows(app: FastifyInstance) {
         }>(tx, sql`SELECT * FROM issues WHERE slug=${b.issue} FOR UPDATE`);
         if (!issue || Number(issue.org_id) !== Number(org.id))
           throw badRequest("Adopt this issue before creating its mission.");
-        requireLiveRecord(issue);
+
         if (issue.publication_status !== "published")
           throw conflict("This report is not published.");
         if (!["action_planned", "in_progress", "reopened"].includes(issue.status))

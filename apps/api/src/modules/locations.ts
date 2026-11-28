@@ -14,7 +14,7 @@ export async function locationRoutes(app: FastifyInstance) {
       SELECT floor(lat*200)::int AS y, floor(lng*200)::int AS x,
              avg(lat)::float AS lat, avg(lng)::float AS lng,
              count(*)::int AS reports, min(neighbourhood) AS neighbourhood
-      FROM issues WHERE publication_status='published' AND NOT demo AND status NOT IN ('verified_resolved','duplicate','rejected')
+      FROM issues WHERE publication_status='published' AND status NOT IN ('verified_resolved','duplicate','rejected')
       AND ${everywhere(request) ? sql`true` : sql`city_slug=${city.slug}`}
       GROUP BY floor(lat*200),floor(lng*200) HAVING count(*)>=2
       ORDER BY reports DESC,y,x LIMIT 6`,

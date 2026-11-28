@@ -5,7 +5,6 @@ import type { Viewer } from "../app.ts";
 import { config } from "../config.ts";
 import { query, toIso } from "../domain.ts";
 import { AppError, conflict, notFound } from "../errors.ts";
-import { interactiveDemo } from "./demo-data.ts";
 
 export type Executor = Pick<Database, "execute">;
 export type DiscussionTarget = {
@@ -31,17 +30,17 @@ export async function discussionTarget(
   if (kind === "issue")
     [row] = await query<{ id: number; org_id: number | null; recipient: string | null }>(
       db,
-      sql`SELECT p.id,p.demo,NULL::bigint AS org_id,p.reporter_id AS recipient FROM issues p WHERE p.slug=${ref} AND p.publication_status='published' AND (NOT p.demo OR ${interactiveDemo("p")}) ${share}`,
+      sql`SELECT p.id,p.demo,NULL::bigint AS org_id,p.reporter_id AS recipient FROM issues p WHERE p.slug=${ref} AND p.publication_status='published' ${share}`,
     );
   else if (kind === "post")
     [row] = await query<{ id: number; org_id: number | null; recipient: string | null }>(
       db,
-      sql`SELECT p.id,p.org_id,p.author_id AS recipient FROM posts p JOIN organisations o ON o.id=p.org_id WHERE p.id::text=${ref} AND NOT o.demo ${share}`,
+      sql`SELECT p.id,p.org_id,p.author_id AS recipient FROM posts p JOIN organisations o ON o.id=p.org_id WHERE p.id::text=${ref} ${share}`,
     );
   else
     [row] = await query<{ id: number; org_id: number | null; recipient: string | null }>(
       db,
-      sql`SELECT p.id,p.demo,p.org_id,o.owner_id AS recipient FROM missions p JOIN organisations o ON o.id=p.org_id WHERE p.slug=${ref} AND ((NOT p.demo AND NOT o.demo) OR ${interactiveDemo("p")}) ${share}`,
+      sql`SELECT p.id,p.demo,p.org_id,o.owner_id AS recipient FROM missions p JOIN organisations o ON o.id=p.org_id WHERE p.slug=${ref} ${share}`,
     );
   if (!row) throw notFound("This discussion is unavailable.");
   const admin = !!viewer && config.admins.includes(viewer.email);

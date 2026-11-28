@@ -2,11 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { query, toIso } from "../domain.ts";
-import { notFound } from "../errors.ts";
-import { demoNamespace, demoSettingKey, preventDemoMutation } from "../services/demo-data.ts";
+import { demoSettingKey } from "../services/demo-data.ts";
+import { discussionTarget } from "../services/discussions.ts";
 
 export async function demoRoutes(app: FastifyInstance) {
-  app.addHook("preHandler", async (request) => preventDemoMutation(request));
   app.get("/demo/status", async (_request, reply) => {
     const [setting] = await query<{ enabled: boolean }>(
       app.db,
@@ -18,16 +17,8 @@ export async function demoRoutes(app: FastifyInstance) {
     const { kind, ref } = z
       .object({ kind: z.enum(["issue", "post"]), ref: z.string().max(100) })
       .parse(request.params);
-    const [enabled] = await query(
-      app.db,
-      sql`SELECT 1 FROM platform_settings WHERE key=${demoSettingKey} AND value->'enabled'='true'::jsonb`,
-    );
-    if (!enabled) throw notFound("Demo examples are unavailable.");
-    const parent =
-      kind === "issue"
-        ? sql`SELECT 1 FROM issues WHERE slug=${ref} AND demo AND slug LIKE ${demoNamespace + "%"} AND publication_status='published'`
-        : sql`SELECT 1 FROM posts p JOIN organisations o ON o.id=p.org_id WHERE p.id::text=${ref} AND o.demo AND o.slug LIKE ${demoNamespace + "%"}`;
-    if (!(await query(app.db, parent)).length) throw notFound("Demo discussion not found.");
+    // Compatibility for old links; new pages use the ordinary discussion UI.
+    await discussionTarget(app.db, kind, ref, request.viewer);
     const comments = await query<{
       body: string;
       display_name: string;

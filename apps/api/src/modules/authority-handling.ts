@@ -55,7 +55,7 @@ export async function authorityHandlingRoutes(app: FastifyInstance) {
       const manager = authorityManager(a);
       const rows = await query(
         tx,
-        sql`SELECT i.id,i.slug,i.title,i.category,i.city_slug,a.status,a.revision,p.display_name AS assignee,p.public_id AS assignee_ref FROM issues i LEFT JOIN authority_assignments a ON a.issue_id=i.id LEFT JOIN profiles p ON p.user_id=a.assignee_id WHERE i.publication_status='published' AND NOT i.demo AND (${JSON.stringify(a.communities)}::jsonb ? i.city_slug) AND (${JSON.stringify(a.categories)}::jsonb ? i.category) AND ${b.mode === "eligible" && manager ? sql`a.id IS NULL AND i.status NOT IN ('verified_resolved','duplicate','rejected')` : sql`a.org_id=${a.id} AND ${manager ? sql`true` : sql`a.assignee_id=${user.id}`}`} ${b.before ? sql`AND i.id<${b.before}` : sql``} ORDER BY i.id DESC LIMIT 31`,
+        sql`SELECT i.id,i.slug,i.title,i.category,i.city_slug,a.status,a.revision,p.display_name AS assignee,p.public_id AS assignee_ref FROM issues i LEFT JOIN authority_assignments a ON a.issue_id=i.id LEFT JOIN profiles p ON p.user_id=a.assignee_id WHERE i.publication_status='published' AND (${JSON.stringify(a.communities)}::jsonb ? i.city_slug) AND (${JSON.stringify(a.categories)}::jsonb ? i.category) AND ${b.mode === "eligible" && manager ? sql`a.id IS NULL AND i.status NOT IN ('verified_resolved','duplicate','rejected')` : sql`a.org_id=${a.id} AND ${manager ? sql`true` : sql`a.assignee_id=${user.id}`}`} ${b.before ? sql`AND i.id<${b.before}` : sql``} ORDER BY i.id DESC LIMIT 31`,
       );
       return {
         reports: rows.slice(0, 30),
@@ -88,7 +88,7 @@ export async function authorityHandlingRoutes(app: FastifyInstance) {
       if (!staff) throw notFound("Choose a current authority team member.");
       const [i] = await query<IssueRow>(
         tx,
-        sql`SELECT id,slug,city_slug,category,org_id,reporter_id,status FROM issues WHERE slug=${b.issue} AND publication_status='published' AND NOT demo FOR UPDATE`,
+        sql`SELECT id,slug,city_slug,category,org_id,reporter_id,status FROM issues WHERE slug=${b.issue} AND publication_status='published' FOR UPDATE`,
       );
       if (!i) throw notFound("Published report not found.");
       authorityScope(a, i);
@@ -127,7 +127,7 @@ export async function authorityHandlingRoutes(app: FastifyInstance) {
     const data = await app.db.transaction(async (tx) => {
       const [i] = await query<{ id: number; reporter_id: string | null }>(
         tx,
-        sql`SELECT id,reporter_id FROM issues WHERE slug=${p.slug} AND publication_status='published' AND NOT demo FOR SHARE`,
+        sql`SELECT id,reporter_id FROM issues WHERE slug=${p.slug} AND publication_status='published' FOR SHARE`,
       );
       if (!i) throw notFound("Published report not found.");
       const [a] = await query<Assignment & { slug: string; name: string; kind: string }>(
@@ -185,7 +185,7 @@ export async function authorityHandlingRoutes(app: FastifyInstance) {
       const context = await authorityContext(tx, parent.slug, user, true);
       const [i] = await query<IssueRow>(
         tx,
-        sql`SELECT id,slug,city_slug,category,org_id,reporter_id,status FROM issues WHERE slug=${p.slug} AND publication_status='published' AND NOT demo FOR UPDATE`,
+        sql`SELECT id,slug,city_slug,category,org_id,reporter_id,status FROM issues WHERE slug=${p.slug} AND publication_status='published' FOR UPDATE`,
       );
       if (!i) throw notFound("Published report not found.");
       const [a] = await query<Assignment>(

@@ -9,7 +9,7 @@ import { seedDemoExpansion, expansionCounts } from "../src/services/demo-expansi
 import { joinMission } from "../src/services/mission-signups.ts";
 
 test(
-  "additive demo batch preserves existing records and allows scoped practice",
+  "additive demo batch preserves existing records and uses normal workflows",
   { timeout: 90000 },
   async (t) => {
     const f = await civicFixture(t);
@@ -89,11 +89,11 @@ test(
     }
     assert.equal(hashes.size, 30, "Distinct image bytes, not renamed copies");
     const list = (await f.call("GET", "/issues?scope=everywhere")).body.data.issues;
-    assert.equal(list.filter((r: { demoInteractive: boolean }) => r.demoInteractive).length, 24);
+    assert.equal(list.length, 36);
     assert.deepEqual((await f.call("GET", "/home?scope=everywhere")).body.data.stats, {
-      issues: 0,
+      issues: 36,
       resolved: 0,
-      volunteers: 0,
+      volunteers: 12,
       organisations: 0,
     });
     assert.equal((await f.call("GET", "/hotspots")).body.data.hotspots.length, 0);
@@ -155,7 +155,7 @@ test(
     );
     assert.equal(
       (await f.call("POST", "/missions/join", { slug: "uk-demo-v1-pune-morning" }, cookie)).status,
-      409,
+      200,
     );
     assert.equal(
       (
@@ -168,31 +168,44 @@ test(
       ).status,
       409,
     );
-    for (const url of [
-      `/issues/${ref}/adopt`,
-      `/issues/${ref}/completion`,
-      `/missions/${mission}/manage`,
-    ])
-      assert.equal(
-        (await f.call("POST", url, { organisation: "any-org" }, cookie)).status,
-        409,
-        url,
-      );
+    assert.equal(
+      (await f.call("POST", `/issues/${ref}/adopt`, { organisation: "any-org" }, cookie)).status,
+      403,
+    );
+    assert.equal(
+      (
+        await f.call(
+          "POST",
+          `/missions/${mission}/manage`,
+          {
+            action: "cancel",
+            expectedRevision: 1,
+            note: "An unrelated member cannot cancel this activity.",
+          },
+          cookie,
+        )
+      ).status,
+      403,
+    );
     await f.db.execute(
       sql`UPDATE platform_settings SET value=jsonb_set(value,'{enabled}','false') WHERE key='demo_data_v2'`,
     );
-    assert.equal((await f.call("GET", discussion)).status, 404);
-    assert.equal((await f.call("GET", "/issues?scope=everywhere")).body.data.issues.length, 12);
-    assert.equal((await f.call("POST", "/missions/join", { slug: mission }, cookie)).status, 409);
-    await assert.rejects(
-      joinMission(f.db, mission, { id: "participant@example.test", name: "Participant" }),
+    assert.equal((await f.call("GET", discussion)).status, 200);
+    assert.equal((await f.call("GET", "/issues?scope=everywhere")).body.data.issues.length, 36);
+    assert.equal((await f.call("POST", "/missions/join", { slug: mission }, cookie)).status, 200);
+    assert.equal(
+      (await joinMission(f.db, mission, { id: "participant@example.test", name: "Participant" }))
+        .added,
+      false,
     );
-    // An arbitrary demo row cannot opt itself into practice by being in the same database.
-    await assert.rejects(
-      joinMission(f.db, "uk-demo-v1-pune-morning", {
-        id: "participant@example.test",
-        name: "Participant",
-      }),
+    assert.equal(
+      (
+        await joinMission(f.db, "uk-demo-v1-pune-morning", {
+          id: "participant@example.test",
+          name: "Participant",
+        })
+      ).added,
+      false,
     );
   },
 );

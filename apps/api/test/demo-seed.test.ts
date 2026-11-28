@@ -44,7 +44,7 @@ test(
 );
 
 test(
-  "small demo seed is connected, labelled, idempotent and separate from real activity",
+  "small demo seed is connected, labelled, idempotent and uses normal application counts and permissions",
   { timeout: 90000 },
   async (t) => {
     const f = await civicFixture(t);
@@ -133,9 +133,9 @@ test(
       assert.equal(home.featured.city, city.slug);
     }
     assert.deepEqual((await f.call("GET", "/home")).body.data.stats, {
-      issues: 1,
+      issues: 3,
       resolved: 0,
-      volunteers: 0,
+      volunteers: 1,
       organisations: 0,
     });
     assert.equal((await f.call("GET", "/hotspots")).body.data.hotspots.length, 0);
@@ -154,19 +154,20 @@ test(
         .comments[0].profile,
       null,
     );
-    for (const [url, payload] of [
-      ["/missions/join", { slug: "uk-demo-v1-pune-morning" }],
-      ["/issues/confirm", { slug: "uk-demo-v1-pune-report-1" }],
-      ["/campaigns/contribute", { slug: "uk-demo-v1-pune-kit", amount: 500 }],
+    for (const [url, payload, expected] of [
+      ["/missions/join", { slug: "uk-demo-v1-pune-morning" }, 200],
+      ["/issues/confirm", { slug: "uk-demo-v1-pune-report-1" }, 200],
+      ["/campaigns/contribute", { slug: "uk-demo-v1-pune-kit", amount: 500 }, 201],
       [
         "/posts",
         {
           organisation: "uk-demo-v1-pune-organisation",
-          body: "This must not publish real activity.",
+          body: "An unrelated account cannot publish this update.",
         },
+        403,
       ],
     ] as const)
-      assert.equal((await f.call("POST", url, payload, cookie)).status, 409, url);
+      assert.equal((await f.call("POST", url, payload, cookie)).status, expected, url);
     const requests = (await f.call("GET", "/resource-requests")).body.data.requests;
     assert.equal(requests.length, 1);
     assert.equal(
@@ -174,11 +175,11 @@ test(
         await f.call(
           "POST",
           `/resource-requests/${requests[0].id}/pledge`,
-          { quantity: 1, note: "This must not create a real pledge." },
+          { quantity: 1, note: "I can contribute one pair of reusable gloves." },
           cookie,
         )
       ).status,
-      409,
+      201,
     );
     const post = (await f.call("GET", "/feed")).body.data.posts[0];
     assert.equal((await f.call("GET", `/posts/${post.id}`)).body.data.post.demo, true);
@@ -191,12 +192,12 @@ test(
     );
     assert.equal(
       (await f.call("GET", "/organisations?scope=everywhere")).body.data.organisations.length,
-      1,
+      7,
     );
-    assert.equal((await f.call("GET", "/issues?scope=everywhere")).body.data.issues.length, 1);
+    assert.equal((await f.call("GET", "/issues?scope=everywhere")).body.data.issues.length, 13);
     assert.equal(
       (await f.call("GET", "/demo/discussions/issue/uk-demo-v1-pune-report-1")).status,
-      404,
+      200,
     );
     assert.equal(
       (await f.call("GET", "/me", undefined, cookie)).body.data.user.email,

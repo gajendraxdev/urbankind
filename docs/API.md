@@ -1,11 +1,15 @@
 # API reference
 
-Enabled v2 demo issue and mission DTOs expose `demoInteractive: true` alongside `demo: true`.
-Their ordinary `/discussions/issue/:ref` and `/discussions/mission/:ref` endpoints support
-authenticated comments, replies and author edits; `/missions/join` and
-`/missions/:slug/withdraw` support practice registration. Authentication, moderation, capacity
-and timing rules still apply. Other demo mutations remain blocked. v1 examples remain
-read-only; disabling the v2 marker revokes its public participation and discovery.
+## Notification state
+
+- `GET /notifications` requires a session and returns `{notifications, unreadCount, latestId}`. The newest 50 items are returned; unread totals cover all. This private, non-cacheable read never marks items read.
+- `POST /notifications/:id/read` marks the owner's item and returns `{saved, unreadCount}`. Foreign IDs return 404.
+- `POST /notifications/read` accepts `{throughId}` and returns `{saved, throughId, unreadCount}`. Legacy empty requests use the current maximum.
+- `PATCH /me/notification-preferences` accepts `{email: boolean}`. Owner-only `/me` includes `user.notificationEmails`. Discussion preferences remain independent.
+
+See [delivery behavior and verification](NOTIFICATIONS.md).
+
+Seed provenance is informational. All records use normal discovery, counts, discussions and workflows, with the same publication, ownership, moderation, capacity and verification rules. Existing remarks and stored records are preserved. Historical seed markers no longer determine runtime access.
 
 For report actions, paginated discovery/history, team access changes, mission management, pledges, privacy requests and readiness, see [Operational workflows](OPERATIONAL_WORKFLOWS.md). That document describes the current additions to the historical contracts below.
 
@@ -45,7 +49,7 @@ Pass `x-city: mumbai` or `?city=mumbai` for city-scoped reads. The default is th
 
 `POST /locations/resolve` accepts `{lat,lng}` without requiring an account and returns `{city,lat,lng,address,neighbourhood,source}`. `source` is `google`, `nearby` or `coordinates`; only `google` supplies a provider-derived administrative label. No permission prompt is triggered by the server. Device-location permission is requested by the browser after the user chooses it. This route shares the normal mutation Origin and IP rate limits.
 
-`?scope=everywhere` broadens home, issues, missions, organisations, feed, resource requests and hotspots beyond the browsing area. Global home returns `city: "Everywhere"` and `citySlug: null`; real activity totals still exclude demo data. Public discovery includes only ordinary records or explicitly enabled, versioned demo examples. `GET /hotspots` returns approximate 0.005-degree groups with at least two open non-demo reports, including centre coordinates and report counts. It does not classify civic risk.
+`?scope=everywhere` broadens home, issues, missions, organisations, feed, resource requests and hotspots beyond the browsing area. Global home returns `city: "Everywhere"` and `citySlug: null`; activity totals include all eligible records. Public discovery includes only ordinary records or explicitly enabled, versioned demo examples. `GET /hotspots` returns approximate 0.005-degree groups with at least two open non-demo reports, including centre coordinates and report counts. It does not classify civic risk.
 
 `GET /issues` supports `category`, `state=all|open|resolved` and `q` (up to 200 characters). Text search matches literal text in the title, description, neighbourhood or address. Filters and publication visibility apply before the 60-record page limit. The response is `{issues,total,nextCursor}`; pass `before=<nextCursor>` with the same filters and location to fetch older matches. The cursor is a report slug and ordering uses creation time plus ID, so new reports arriving between requests do not duplicate or skip the older page. The map shows the loaded matching reports; the frontend exposes the total and Load more action.
 
@@ -91,7 +95,7 @@ Links have `{id,platform,label,url,published}`: a UUID, supported platform (`web
 | `GET /campaigns/:slug`                            | Budget, simulated contributions and current viewer contribution                             |
 | `GET /feed`                                       | Recent public organisation updates for the city                                             |
 | `GET /resource-requests`                          | Public material/skill requests and pledged quantities                                       |
-| `GET /insights`                                   | Database aggregates by category/status/neighbourhood/month; excludes demo data              |
+| `GET /insights`                                   | Database aggregates by category/status/neighbourhood/month; includes all published records  |
 | `GET /activity`                                   | Signed-in user's reports, missions, contributions and organisations                         |
 | `GET /notifications` / `POST /notifications/read` | Private notifications and mark-read action                                                  |
 | `GET /integrations`                               | Availability flags and the intentionally public, referrer-restricted Maps browser key       |

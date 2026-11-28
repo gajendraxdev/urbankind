@@ -8,7 +8,7 @@ import { ownedMedia } from "../services/media-records.ts";
 import { requireViewer } from "./access.ts";
 import { lockOrganisation } from "../services/organisation-access.ts";
 import { needsQualifiedAuthority, adoptableStatuses } from "@urbankind/shared";
-import { requireLiveRecord } from "../services/civic-eligibility.ts";
+import { notifyUsers } from "../services/notifications.ts";
 const slug = z
   .string()
   .regex(/^[a-z0-9-]+$/)
@@ -27,12 +27,13 @@ export async function issuesWorkflows(app: FastifyInstance) {
         org_id: number | null;
         city_slug: string;
         category: string;
+        reporter_id: string | null;
         status: string;
         publication_status: string;
         demo: boolean;
       }>(tx, sql`SELECT * FROM issues WHERE slug=${issueSlug} FOR UPDATE`);
       if (!issue) throw notFound("Report not found.");
-      requireLiveRecord(issue);
+
       if (issue.publication_status !== "published") throw conflict("This report is not published.");
       if (issue.org_id) throw conflict("An organisation has already adopted this report.");
       if (!adoptableStatuses.includes(issue.status))
@@ -47,6 +48,11 @@ export async function issuesWorkflows(app: FastifyInstance) {
       await tx.execute(
         sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${issue.id},'Action planned','A community organisation adopted this report.',now())`,
       );
+      await notifyUsers(tx, [issue.reporter_id], {
+        title: "An organisation has adopted your report.",
+        href: `/issues/${issueSlug}`,
+        kind: "report_adopted",
+      });
     });
     return reply.data({ saved: true });
   });
@@ -76,7 +82,7 @@ export async function issuesWorkflows(app: FastifyInstance) {
       );
       if (!issue || Number(issue.org_id) !== Number(org.id))
         throw new AppError(403, "forbidden", "Your organisation does not manage this issue.");
-      requireLiveRecord(issue);
+
       if (issue.publication_status !== "published") throw conflict("This report is not published.");
       if (!["in_progress", "action_planned", "reopened"].includes(issue.status))
         throw conflict("This report is not ready for completion evidence.");
@@ -86,10 +92,11 @@ export async function issuesWorkflows(app: FastifyInstance) {
       await tx.execute(
         sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${issue.id},'Resolution submitted',${b.note},now())`,
       );
-      if (issue.reporter_id)
-        await tx.execute(
-          sql`INSERT INTO notifications(user_id,title,href) VALUES(${issue.reporter_id},'Completion evidence is ready for review.',${`/issues/${(request.params as { slug: string }).slug}`})`,
-        );
+      await notifyUsers(tx, [issue.reporter_id, user.id], {
+        title: "Resolution evidence was submitted for independent review.",
+        href: `/issues/${(request.params as { slug: string }).slug}`,
+        kind: "resolution_submitted",
+      });
     });
     return reply.data({ saved: true });
   });
@@ -111,7 +118,7 @@ export async function issuesWorkflows(app: FastifyInstance) {
         sql`SELECT * FROM issues WHERE slug=${(request.params as { slug: string }).slug} FOR UPDATE`,
       );
       if (!issue) throw notFound("Report not found.");
-      requireLiveRecord(issue);
+
       if (issue.publication_status !== "published") throw conflict("This report is not published.");
       if (issue.status !== "resolution_submitted")
         throw conflict("Completion evidence must be submitted before verification.");
@@ -135,6 +142,11 @@ export async function issuesWorkflows(app: FastifyInstance) {
       await tx.execute(
         sql`INSERT INTO issue_events(issue_id,label,detail,happened_at) VALUES(${issue.id},'Community verified',${b.note},now())`,
       );
+      await notifyUsers(tx, [issue.reporter_id, issue.completed_by], {
+        title: "The community verified this resolution.",
+        href: `/issues/${(request.params as { slug: string }).slug}`,
+        kind: "resolution_verified",
+      });
     });
     return reply.data({ saved: true });
   });
@@ -154,7 +166,7 @@ export async function issuesWorkflows(app: FastifyInstance) {
     }>(app.db, sql`SELECT * FROM issues WHERE slug=${(request.params as { slug: string }).slug}`);
     if (!issue || issue.reporter_id !== user.id)
       throw new AppError(403, "forbidden", "Only the reporter can request image analysis.");
-    requireLiveRecord(issue);
+
     if (!["not_configured", "failed", "not_requested"].includes(issue.analysis_status))
       throw conflict("Analysis is already queued or completed.");
     await app.db.transaction(async (tx) => {
