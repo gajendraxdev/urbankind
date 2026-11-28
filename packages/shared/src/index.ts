@@ -99,3 +99,4 @@ export * from "./authority.ts";
 export * from "./issue-actions.ts";
 export * from "./profile-settings.ts";
 export * from "./membership.ts";
+export * from "./support.ts";

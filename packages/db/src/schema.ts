@@ -178,6 +178,54 @@ export const campaignItems = pgTable("campaign_items", {
   sortOrder: integer("sort_order").notNull(),
 });
 
+export const organisationSupportSettings = pgTable("organisation_support_settings", {
+  orgId: bigint("org_id", { mode: "number" })
+    .primaryKey()
+    .references(() => organisations.id, { onDelete: "cascade" }),
+  enabled: boolean("enabled").notNull().default(false),
+  message: text("message").notNull().default(""),
+  revision: integer("revision").notNull().default(1),
+  updatedBy: text("updated_by").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const donationOrders = pgTable(
+  "donation_orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => profiles.userId),
+    orgId: bigint("org_id", { mode: "number" })
+      .notNull()
+      .references(() => organisations.id),
+    missionId: bigint("mission_id", { mode: "number" }).references(() => missions.id),
+    campaignId: bigint("campaign_id", { mode: "number" }).references(() => campaigns.id),
+    kind: text("kind").notNull(),
+    targetSlug: text("target_slug").notNull(),
+    targetTitle: text("target_title").notNull(),
+    organisationName: text("organisation_name").notNull(),
+    donorName: text("donor_name").notNull(),
+    amountInr: integer("amount_inr").notNull(),
+    currency: text("currency").notNull().default("INR"),
+    mode: text("mode").notNull().default("mock"),
+    status: text("status").notNull().default("pending"),
+    requestKey: uuid("request_key").notNull(),
+    createdAt: createdAt(),
+    expiresAt: timestamp("expires_at", { withTimezone: true })
+      .notNull()
+      .default(sql`now()+interval '30 minutes'`),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("donation_orders_user_id_request_key_key").on(t.userId, t.requestKey),
+    index("donation_orders_user_recent_idx").on(t.userId, t.createdAt.desc(), t.id.desc()),
+    index("donation_orders_org_recent_idx").on(t.orgId, t.createdAt.desc(), t.id.desc()),
+    index("donation_orders_campaign_success_idx")
+      .on(t.campaignId)
+      .where(sql`${t.status}='succeeded'`),
+  ],
+);
+
 export const contributions = pgTable(
   "contributions",
   {
