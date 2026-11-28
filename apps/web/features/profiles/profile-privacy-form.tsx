@@ -61,7 +61,7 @@ export function ProfilePrivacyForm() {
         key={version}
         disabled={loading}
         title="Profile visibility"
-        description="Public profiles share your photo, bio, causes, skills, languages and published links. Your login email and neighbourhood stay private. Individual links are published from Edit profile."
+        description="Public profiles share your bio, causes, skills, languages and published links. Your name and photo appear beside your public comments and replies even when your profile is private. Your login email and neighbourhood stay private."
         path="/me/profile/privacy"
         method="PATCH"
         button="Save privacy settings"

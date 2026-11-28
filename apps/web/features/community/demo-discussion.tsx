@@ -9,7 +9,13 @@ export async function DemoDiscussion({
   targetRef: string;
 }) {
   const data = await api<{
-    comments: { body: string; name: string; profile: string | null; createdAt: string | null }[];
+    comments: {
+      body: string;
+      name: string;
+      avatarUrl: string | null;
+      profile: string | null;
+      createdAt: string | null;
+    }[];
   }>(`/demo/discussions/${kind}/${encodeURIComponent(targetRef)}`).catch(() => null);
   if (!data?.comments.length) return null;
   return (
@@ -22,6 +28,7 @@ export async function DemoDiscussion({
         <article key={index} className="discussion-comment">
           <CommentAuthor
             name={comment.name}
+            avatarUrl={comment.avatarUrl}
             profile={comment.profile}
             createdAt={comment.createdAt}
           />

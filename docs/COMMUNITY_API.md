@@ -1,5 +1,12 @@
 # Community and authority contract
 
+Visible public comments and replies include the author's current `avatarUrl` even when their
+profile is private. The `publicId` and profile link remain null for private profiles, and
+`GET /people/:publicId` still returns 404. Hidden/removed comments omit author identity.
+The media endpoint permits the current photo while at least one visible comment belongs to
+an accessible discussion; old or removed photos and photos referenced only by hidden comments
+do not gain public access. Signed object-storage downloads keep their existing short expiry.
+
 This phase adds public discussions on published issues, non-demo organisation updates and missions. Visitors read; authenticated people write. Replies have one level. Authors may edit or remove/restore their own visible/removed comments. Hidden content is unavailable publicly. Issue moderation belongs to platform admins; managers may moderate only their organisation's update/mission discussions. Locking stops new comments, edits and restoration, while authors may still remove their content. Moderation requires a reason and a current revision. Comments are plain text, paginated and rate-limited in the database. In-app reply notifications exclude self-notifications and respect a separate account preference.
 
 - `GET /discussions/:kind/:ref?before=ID` returns pinned comments, a page of root comments, initial replies, viewer permissions, lock state and cursors. Kind is issue, post or mission; ref is a slug or post ID.

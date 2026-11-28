@@ -81,11 +81,12 @@ const sections: LegalSection[] = [
           administrators and organisation managers can access information needed for their roles.
         </p>
         <p>
-          Comments and replies display your name publicly, even if your personal profile is private.
-          Organisation links marked members-only are returned only to current organisation members.
-          Authority application evidence, review contacts and reviewer notes are available only to
-          organisation managers and platform administrators; approved services, public work updates
-          and completion evidence are public.
+          Public comments and replies display your name and current profile photo, even if your
+          personal profile is private. This does not publish your profile page or its private
+          details. Organisation links marked members-only are returned only to current organisation
+          members. Authority application evidence, review contacts and reviewer notes are available
+          only to organisation managers and platform administrators; approved services, public work
+          updates and completion evidence are public.
         </p>
         <p>
           Public content can be copied, indexed or shared by others. Making a profile private cannot
