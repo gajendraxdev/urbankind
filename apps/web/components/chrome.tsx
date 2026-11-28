@@ -11,6 +11,7 @@ import { SignOut } from "./sign-out";
 import { VisitorChrome } from "./visitor-chrome";
 import { AccountMenu } from "./account-menu";
 import { Avatar } from "./avatar";
+import { NotificationBell } from "@/features/notifications/notification-bell";
 export function AppChrome({
   children,
   signedIn,
@@ -99,11 +100,7 @@ export function AppChrome({
             <BrowsingLocation />
             <div className="top-actions">
               <MobileNavigation items={navigation} />
-              {user ? (
-                <Link href="/notifications" aria-label="Notifications" className="icon-button">
-                  <Icon name="bell" />
-                </Link>
-              ) : null}
+              {user ? <NotificationBell /> : null}
               {user ? (
                 <AccountMenu />
               ) : (

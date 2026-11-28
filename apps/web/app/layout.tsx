@@ -1,4 +1,5 @@
 import { PlatformProvider } from "@/components/provider";
+import { NotificationProvider } from "@/features/notifications/notification-provider";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import "./globals.css";
@@ -33,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           initialCity={selectedCity ?? "pune"}
           initialLocationChosen={!!selectedCity}
         >
-          {children}
+          <NotificationProvider>{children}</NotificationProvider>
         </PlatformProvider>
       </body>
     </html>

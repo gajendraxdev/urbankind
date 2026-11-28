@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PersonalProfileForm } from "@/features/profiles/personal-profile-form";
 import { DiscussionNotificationPreferences } from "@/features/community/notification-preferences";
+import { WorkflowEmailPreferences } from "@/features/notifications/email-preferences";
 import { PageHeading } from "@/components/ui";
 import { SectionNavigation } from "@/components/section-navigation";
 import { usePlatform } from "@/components/provider";
@@ -51,6 +52,7 @@ export function SettingsExperience() {
           <PersonalProfileForm />
         </div>
         <div hidden={section !== "Notifications"}>
+          <WorkflowEmailPreferences />
           <DiscussionNotificationPreferences />
         </div>
         <div hidden={section !== "Privacy"}>

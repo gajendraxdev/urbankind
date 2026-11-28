@@ -13,7 +13,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 # Set DATABASE_URL to your existing PostgreSQL credentials. Do not overwrite an existing .env.
 pnpm install
 pnpm --filter @urbankind/db db:migrate
-# Optional legacy demonstration fixtures (excluded from normal discovery).
+# Optional labelled sample records (normal application behavior).
 pnpm --filter @urbankind/api seed
 pnpm dev
 ```
@@ -39,13 +39,13 @@ Local signup works with explicitly labelled development codes when `DEV_AUTH=tru
 - Organisation registration, complete profile editing, logos/covers, public contacts, service areas, ownership, teams and manual identity review.
 - Individually published HTTPS social/community links, with server-enforced profile privacy and destination validation.
 - Issue adoption, mission creation, capacity-limited volunteering, completion evidence and independent community verification.
-- Public organisation updates, notifications, personal activity, material/skill pledges and budgeted simulated fundraising.
+- Public organisation updates, unread notification badges, queued workflow emails with account preferences, personal activity, material/skill pledges and budgeted simulated fundraising. See [notifications](docs/NOTIFICATIONS.md).
 - Comments and one level of replies on published issues, updates and missions, with author controls, abuse reports, discussion locks, pinned announcements and audited moderation.
 - Member-only organisation links, reviewed destination blocking and independent in-app discussion notification preferences.
 - Government/public authority applications, manual identity/scope review, staff assignments, completion evidence, independent verification and reopening. Authority coordination is separate from official municipal complaint systems.
 - Redesigned public site, citizen application, organisation workspace and admin screens, including mobile/tablet navigation and loading/error/empty states.
 
-External service adapters are implemented but live Google, SMTP/email, OpenAI and R2 accounts require your credentials and provider-side setup. Contributions are simulations: no real payment collection or settlement. Organisation reviews and community checks are manual, not official government certification. Demo content is labelled and excluded from real activity totals.
+External service adapters are implemented but live Google, SMTP/email, OpenAI and R2 accounts require your credentials and provider-side setup. Contributions are simulations: no real payment collection or settlement. Organisation reviews and community checks are manual, not official government certification. Seeded content retains its existing remarks and uses normal counts, discovery and workflows.
 
 ## Project structure
 

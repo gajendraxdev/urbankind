@@ -922,6 +922,37 @@ svg.icon.inline-arrow {
   align-items: center;
   gap: 19px;
 }
+.notification-bell {
+  position: relative;
+  overflow: visible;
+}
+.notification-count {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 20px;
+  background: #a83c24;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+.notification-card[data-unread="true"] {
+  border-color: #86a88d;
+  background: #f2f8f1;
+}
+.notification-card {
+  margin-bottom: 12px;
+}
+.notification-card h3 {
+  overflow-wrap: anywhere;
+}
 .icon-button {
   height: 40px;
   width: 40px;

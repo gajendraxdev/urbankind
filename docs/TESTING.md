@@ -1,5 +1,13 @@
 # Verification
 
+## Normal records and notifications, 28 November 2026
+
+Seeded records use ordinary counts, discovery, ownership and workflows without changing seed scripts or stored content. Tests compare home/list/insight totals, preserve data snapshots, exercise normal moderation and independent resolution checks, and read bundled photos through the real worker against local OpenAI simulation.
+
+Notification tests use disposable schemas and loopback SMTP. They check no historical email backfill, account isolation, totals above 50, read watermarks, transactional rollback, actual report-to-resolution recipients, independent concurrent worker connections, opt-out, retry/recovery, expiry and simulated Resend idempotency. Client-store tests cover stale polls and account changes. See [notification operations](NOTIFICATIONS.md).
+
+Validation passed: formatting, all type checks, 47 web tests, 109 API tests, 35 local OpenAI/R2 requests and the production build. The additional Resend review regression also passed in the focused 10-test notification suite. Desktop and 390px mobile browser acceptance confirmed individual reads, mark-all, a subsequent unread badge, no horizontal overflow and persisted email preferences. No production content or real email recipient was used for these tests.
+
 Run from the repository root on Node 24 or newer:
 
 ```powershell
@@ -11,7 +19,7 @@ pnpm build
 
 The lifecycle test creates a uniquely named PostgreSQL schema and a private test upload directory, applies the real migrations there, exercises the actual Fastify routes and database writes, and removes only those test artifacts. The configured database user therefore needs schema-creation permission. Production data is not used as fixtures.
 
-Coverage includes account creation/onboarding/sign-out, code cooldown, safe return paths, area isolation, reporting outside the browsing area, deterministic new areas, invalid world coordinates, home-location preservation, Google address-component parsing/provider failure, demo exclusion and derived hotspots, organisation ownership/review, issue adoption, mission capacity, image decoding/ownership, independent resolution verification, concurrent duplicate contributions, resource over-pledging, CSRF-origin checks, admin denial and unavailable AI.
+Coverage includes account creation/onboarding/sign-out, code cooldown, safe return paths, area isolation, reporting outside the browsing area, deterministic new areas, invalid world coordinates, home-location preservation, Google address-component parsing/provider failure, seeded-record parity and derived hotspots, organisation ownership/review, issue adoption, mission capacity, image decoding/ownership, independent resolution verification, concurrent duplicate contributions, resource over-pledging, CSRF-origin checks, admin denial and unavailable AI.
 
 ## Provider simulation
 
@@ -48,7 +56,7 @@ Check desktop, 850px tablet and 390px mobile widths. Verify the custom picker se
 
 ## Location and layout verification â€” 26 November 2026
 
-- Isolated API/database tests cover reports outside the browsing area, new coordinate areas, invalid coordinates, unchanged profile home, cross-base adoption/mission creation, Everywhere discovery, demo exclusion and derived hotspots. Google response-component extraction and provider failure use a synthetic fetch fixture; no live Google call is claimed.
+- Isolated API/database tests cover reports outside the browsing area, new coordinate areas, invalid coordinates, unchanged profile home, cross-base adoption/mission creation, Everywhere discovery, seeded-record parity and derived hotspots. Google response-component extraction and provider failure use a synthetic fetch fixture; no live Google call is claimed.
 - Browser checks completed at 1920px, 1280px, 850px and 390px: equal header/content edges; custom community search and coordinate lookup; focus entering search and returning on Escape; persistent choice after reload; email signup through location onboarding; Chennai home preference retained while browsing Mumbai; reporting layout; role-aware navigation; mobile access to all public sections; and clean support/settings screens. The disposable browser-check account was removed after sign-out.
 - Type checks, source/documentation formatting and an isolated Next production build passed. `.next-build` was used so the existing development server was not interrupted.
 - Live browser device-location permission and Google's billed Places/Geocoding services still need acceptance on the configured deployment. Permission denial and timeout offer the search/map fallback in code; live device permission was not granted during automated checks. Maps and geocoding keys were not supplied.

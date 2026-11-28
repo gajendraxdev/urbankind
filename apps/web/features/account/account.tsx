@@ -4,7 +4,7 @@ import { Avatar } from "@/components/avatar";
 import { usePlatform } from "@/components/provider";
 import { EmptyState, PageHeading } from "@/components/ui";
 import { api } from "@/lib/api";
-import { when } from "@/lib/format";
+
 import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -177,83 +177,6 @@ export function Account() {
           <Icon name="chevron" />
         </Link>
       </div>
-    </>
-  );
-}
-export function Notifications() {
-  const { user, loading } = usePlatform(),
-    [items, setItems] = useState<
-      { id: number; title: string; href: string; read: boolean; created_at: string }[]
-    >([]),
-    [error, setError] = useState("");
-  useEffect(() => {
-    if (user)
-      api<{ notifications: typeof items }>("/notifications")
-        .then((v) => setItems(v.notifications))
-        .catch((e) => setError(e.message));
-  }, [user?.id]);
-  if (loading) return <div className="skeleton" />;
-  if (!user)
-    return (
-      <EmptyState
-        icon="bell"
-        title="Stay close to the change."
-        description="Sign in to see updates from your reports, missions and organisation."
-        href="/login?next=%2Fnotifications"
-        label="Sign in"
-      />
-    );
-  return (
-    <>
-      <PageHeading
-        icon="bell"
-        title="Notifications"
-        description="Updates on your reports, missions and organisation."
-        action={
-          items.some((i) => !i.read) ? (
-            <button
-              className="btn-quiet"
-              onClick={async () => {
-                try {
-                  await api("/notifications/read", { method: "POST" });
-                  setItems(items.map((i) => ({ ...i, read: true })));
-                } catch (e) {
-                  setError(e instanceof Error ? e.message : "Please try again.");
-                }
-              }}
-            >
-              Mark all as read
-            </button>
-          ) : undefined
-        }
-      />
-      <div className="notification-preferences-link">
-        <Link className="text-link" href="/settings?section=Notifications">
-          Manage notification preferences <Icon name="chevron" />
-        </Link>
-      </div>
-      {error ? <p className="banner bad">{error}</p> : null}
-      {items.length ? (
-        items.map((n) => (
-          <Link className="card" href={n.href} key={n.id}>
-            <span className="feature-icon">
-              <Icon name="bell" />
-            </span>
-            <span>
-              <h3>{n.title}</h3>
-              <p className="fine">
-                {when(n.created_at)} · {n.read ? "Read" : "New update"}
-              </p>
-            </span>
-          </Link>
-        ))
-      ) : (
-        <EmptyState
-          icon="bell"
-          title="All quiet for now."
-          description="When there’s progress on your reports or organisation, you’ll hear about it here."
-        />
-      )}
     </>
   );
 }
