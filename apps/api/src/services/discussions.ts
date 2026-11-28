@@ -136,10 +136,7 @@ export function commentDto(
         ? {
             name: row.display_name ?? "Community member",
             publicId: row.public_id ?? null,
-            avatarUrl:
-              row.avatar_key && (row.visibility === "public" || row.author_id === viewer?.id)
-                ? `/media/${row.avatar_key}`
-                : null,
+            avatarUrl: row.avatar_key ? `/media/${row.avatar_key}` : null,
           }
         : null,
     owns: !!viewer && row.author_id === viewer.id,

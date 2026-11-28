@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import type { Database } from "@urbankind/db";
 import { query } from "../domain.ts";
 import { badRequest } from "../errors.ts";
+import { hasPublicComment } from "./public-comment-authors.ts";
 export async function ownedMedia(
   app: { db: Pick<Database, "execute"> },
   userId: string,
@@ -24,7 +25,7 @@ export function mediaReferences(key: string | SQL, publicOnly = false) {
     OR EXISTS(SELECT 1 FROM organisations WHERE cover_url IN (${key},${legacyPath}) OR logo_url=${key})
     OR EXISTS(SELECT 1 FROM posts WHERE photo_url IN (${key},${legacyPath}))
     OR EXISTS(SELECT 1 FROM authority_updates u JOIN authority_assignments a ON a.id=u.assignment_id JOIN issues i ON i.id=a.issue_id WHERE u.photo_key=${key} ${publicOnly ? sql`AND i.publication_status='published'` : sql``})
-    OR EXISTS(SELECT 1 FROM profiles WHERE avatar_key=${key} ${publicOnly ? sql`AND visibility='public'` : sql``})
+    OR EXISTS(SELECT 1 FROM profiles avatar_profile WHERE avatar_profile.avatar_key=${key} ${publicOnly ? sql`AND (avatar_profile.visibility='public' OR ${hasPublicComment(sql`avatar_profile.user_id`)})` : sql``})
   )`;
 }
 

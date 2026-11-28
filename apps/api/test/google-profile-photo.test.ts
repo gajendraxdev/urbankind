@@ -220,12 +220,14 @@ test("Google profile photos and privacy", { timeout: 60000 }, async (t) => {
   );
 
   await t.test(
-    "discussion avatars respect public visibility for roots, replies and reply pagination",
+    "public comments and replies show photos without publishing private profiles",
     async (t) => {
       const owner = await f.login("avatar-author@example.test");
       const other = await f.login("avatar-neighbour@example.test");
       const photo = await f.uploadImage(owner);
       await f.editProfile({ ...emptyDetails, avatar: photo }, owner);
+      const me = (await f.call("GET", "/me", undefined, owner)).body.data.user;
+      assert.equal((await f.app.inject({ method: "GET", url: `/media/${photo}` })).statusCode, 404);
       await f.db.execute(
         sql`INSERT INTO issues(slug,title,summary,category,severity,status,neighbourhood,address,lat,lng,photo_url,reporter_name,publication_status) VALUES ('avatar-discussion','Garden waste','Waste is blocking a shared garden entrance.','waste','low','reported','Central','Garden entrance',18.52,73.85,'','Neighbour','published')`,
       );
@@ -245,9 +247,24 @@ test("Google profile photos and privacy", { timeout: 60000 }, async (t) => {
       );
       for (const reader of [undefined, other]) {
         const page = (await f.call("GET", base, undefined, reader)).body.data;
-        assert.equal(page.comments[0].author.avatarUrl, null);
-        assert.equal(page.comments[0].replies[0].author.avatarUrl, null);
-        assert.ok(!JSON.stringify(page).includes(photo));
+        assert.equal(page.comments[0].author.avatarUrl, `/media/${photo}`);
+        assert.equal(page.comments[0].replies[0].author.avatarUrl, `/media/${photo}`);
+        assert.equal(page.comments[0].author.publicId, null);
+        assert.equal(page.comments[0].replies[0].author.publicId, null);
+        assert.equal(
+          (await f.call("GET", `/people/${me.profile.publicId}`, undefined, reader)).status,
+          404,
+        );
+        assert.equal(
+          (
+            await f.app.inject({
+              method: "GET",
+              url: `/media/${photo}`,
+              headers: reader ? { cookie: reader } : {},
+            })
+          ).statusCode,
+          200,
+        );
       }
       assert.equal(
         (await f.call("GET", base, undefined, owner)).body.data.comments[0].author.avatarUrl,
