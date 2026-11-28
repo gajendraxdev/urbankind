@@ -29,11 +29,23 @@ export async function processNextNotification(db: Database) {
       expired: boolean;
       notification_emails: boolean;
       kind: string;
+      invitation_valid: boolean | null;
     }>(
       db,
-      sql`SELECT n.user_id,n.title,n.href,n.kind,n.created_at<now()-interval '3 days' AS expired,p.notification_emails FROM notifications n JOIN profiles p ON p.user_id=n.user_id WHERE n.id=${job.notification_id}`,
+      sql`SELECT n.user_id,n.title,n.href,n.kind,n.created_at<now()-interval '3 days' AS expired,
+        COALESCE(p.notification_emails,n.kind='organisation_invitation' AND i.id IS NOT NULL) AS notification_emails,
+        CASE WHEN n.kind='organisation_invitation' THEN i.status='pending' AND i.expires_at>now() AND i.email=n.user_id ELSE true END AS invitation_valid
+        FROM notifications n LEFT JOIN profiles p ON p.user_id=n.user_id
+        JOIN notification_deliveries d ON d.notification_id=n.id
+        LEFT JOIN organisation_invitations i ON i.id=d.invitation_id WHERE n.id=${job.notification_id}`,
     );
-    if (!notice || !notice.notification_emails || notice.kind === "discussion" || notice.expired) {
+    if (
+      !notice ||
+      !notice.notification_emails ||
+      !notice.invitation_valid ||
+      notice.kind === "discussion" ||
+      notice.expired
+    ) {
       await db.execute(
         sql`UPDATE notification_deliveries SET status='skipped',lease=NULL WHERE notification_id=${job.notification_id} AND lease=${lease}`,
       );
@@ -51,8 +63,11 @@ export async function processNextNotification(db: Database) {
     await sendEmail(
       notice.user_id,
       {
-        subject: "UrbanKind update",
-        text: `${notice.title}\n\nView the update: ${destination.href}\n\nManage email updates: ${new URL("/settings?section=Notifications", origin).href}\n`,
+        subject:
+          notice.kind === "organisation_invitation"
+            ? "Invitation to join an UrbanKind team"
+            : "UrbanKind update",
+        text: `${notice.title}\n\n${notice.kind === "organisation_invitation" ? `Sign in or create an UrbanKind account with ${notice.user_id} to respond. Joining is optional.\n\n` : ""}View the update: ${destination.href}\n\nManage email updates: ${new URL("/settings?section=Notifications", origin).href}\n`,
       },
       settings,
       {

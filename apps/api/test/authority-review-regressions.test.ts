@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { sql, type SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { civicFixture } from "./helpers/fixture.ts";
+import { inviteMember } from "./helpers/membership.ts";
 
 test(
   "authority scope reads remain coherent during resubmission and independent NGO closure permits staff reassignment",
@@ -114,17 +115,7 @@ test(
       ).status,
       200,
     );
-    assert.equal(
-      (
-        await f.call(
-          "POST",
-          `/organisations/${authority}/members`,
-          { email: "profile-admin@example.test", role: "member" },
-          owner,
-        )
-      ).status,
-      200,
-    );
+    await inviteMember(f.call, authority, "profile-admin@example.test", "member", owner, admin);
     const staffRef = (await f.call("GET", "/me", undefined, admin)).body.data.user.profile.publicId;
     const reassignment = await f.call(
       "POST",

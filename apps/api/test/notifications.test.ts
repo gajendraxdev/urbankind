@@ -17,12 +17,14 @@ test(
     await f.db.execute(
       sql`INSERT INTO notifications(user_id,title,href) VALUES('historical@example.test','An old update','/city')`,
     );
-    const migration = await readFile(
-      new URL("../../../packages/db/drizzle/0017_notification_delivery.sql", import.meta.url),
-      "utf8",
-    );
-    for (const statement of migration.split("--> statement-breakpoint"))
-      if (statement.trim()) await f.db.execute(sql.raw(statement));
+    for (const file of ["0017_notification_delivery", "0018_organisation_membership"]) {
+      const migration = await readFile(
+        new URL(`../../../packages/db/drizzle/${file}.sql`, import.meta.url),
+        "utf8",
+      );
+      for (const statement of migration.split("--> statement-breakpoint"))
+        if (statement.trim()) await f.db.execute(sql.raw(statement));
+    }
     const { query } = await import("../src/domain.ts");
     const { notifyUsers } = await import("../src/services/notifications.ts");
     const { processNextNotification } = await import("../src/services/notification-delivery.ts");

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { externalLinkSchema, type PersonalDetails } from "@urbankind/shared";
 import { civicFixture } from "./helpers/fixture.ts";
+import { inviteMember } from "./helpers/membership.ts";
 
 const publishedLink = {
   id: randomUUID(),
@@ -201,17 +202,7 @@ test(
         );
         assert.equal(created.status, 201, created.response.body);
         orgSlug = created.body.data.slug;
-        assert.equal(
-          (
-            await call(
-              "POST",
-              `/organisations/${orgSlug}/members`,
-              { email: "profile-member@example.test", role: "member" },
-              owner,
-            )
-          ).status,
-          200,
-        );
+        await inviteMember(call, orgSlug, "profile-member@example.test", "member", owner, member);
         assert.equal((await call("GET", `/workspace/${orgSlug}/profile`)).status, 401);
         for (const cookie of [outsider, member]) {
           assert.equal(

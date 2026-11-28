@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { sql } from "drizzle-orm";
 import { civicFixture } from "./helpers/fixture.ts";
+import { inviteMember } from "./helpers/membership.ts";
 const application = {
   subtype: "department",
   officialWebsite: "https://authority.example.test/registry",
@@ -354,12 +355,7 @@ test(
         owner,
       )
     ).body.data.slug;
-    await f.call(
-      "POST",
-      `/organisations/${org}/members`,
-      { email: "staff-member@example.test", role: "member" },
-      owner,
-    );
+    await inviteMember(f.call, org, "staff-member@example.test", "member", owner, staff);
     await f.call(
       "POST",
       `/organisations/${org}/authority`,

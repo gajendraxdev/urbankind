@@ -62,29 +62,43 @@ export async function civicFixture(
   app = built.app;
   await built.ready;
   const service = app;
+  // Model separate browser clients, while keeping raw call() rate-limit tests on one IP.
+  const clientAddresses = new Map<string, string>();
+  let nextClient = 1;
   async function call(
     method: "GET" | "POST" | "PATCH" | "DELETE",
     url: string,
     body?: unknown,
     cookie?: string,
+    clientAddress?: string,
   ) {
     const response = await service.inject({
       method,
       url,
+      remoteAddress: clientAddress ?? clientAddresses.get(cookie ?? "") ?? "127.0.0.1",
       headers: { "x-city": "pune", ...(cookie ? { cookie } : {}) },
       ...(body !== undefined ? { payload: body as Record<string, unknown> } : {}),
     });
     return { response, status: response.statusCode, body: response.json() };
   }
   async function login(email: string) {
-    const requested = await call("POST", "/auth/request", { email });
+    const clientAddress = `192.0.2.${nextClient++}`;
+    const requested = await call("POST", "/auth/request", { email }, undefined, clientAddress);
     assert.equal(requested.status, 200, requested.response.body);
-    const verified = await call("POST", "/auth/verify", {
-      email,
-      code: requested.body.data.devCode,
-    });
+    const verified = await call(
+      "POST",
+      "/auth/verify",
+      {
+        email,
+        code: requested.body.data.devCode,
+      },
+      undefined,
+      clientAddress,
+    );
     assert.equal(verified.status, 200, verified.response.body);
-    return `uk_session=${verified.response.cookies.find((cookie) => cookie.name === "uk_session")!.value}`;
+    const cookie = `uk_session=${verified.response.cookies.find((cookie) => cookie.name === "uk_session")!.value}`;
+    clientAddresses.set(cookie, clientAddress);
+    return cookie;
   }
   async function uploadImage(cookie: string) {
     const image = await sharp({

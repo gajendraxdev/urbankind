@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { sql } from "drizzle-orm";
 import { civicFixture } from "./helpers/fixture.ts";
+import { inviteMember } from "./helpers/membership.ts";
 
 type Fixture = Awaited<ReturnType<typeof civicFixture>>;
 async function organisation(f: Fixture, cookie: string) {
@@ -181,10 +182,7 @@ test("team access can be revoked, members can leave, ownership transfer is seria
     ["team-manager@example.test", "admin"],
     ["team-member@example.test", "member"],
   ])
-    assert.equal(
-      (await f.call("POST", `/organisations/${org}/members`, { email, role }, owner)).status,
-      200,
-    );
+    await inviteMember(f.call, org, email, role, owner, role === "admin" ? manager : member);
   const page = () => f.call("GET", `/workspace/${org}/team`, undefined, owner);
   const first = (await page()).body.data;
   const managerId = first.members.find((m: { role: string }) => m.role === "admin").id;
@@ -237,7 +235,11 @@ test("team access can be revoked, members can leave, ownership transfer is seria
       await f.call(
         "POST",
         `/organisations/${org}/members`,
-        { email: "team-member@example.test", role: "admin" },
+        {
+          member: first.members.find((m: { role: string }) => m.role === "member").id,
+          role: "admin",
+          expectedRevision: first.revision,
+        },
         owner,
       )
     ).status,

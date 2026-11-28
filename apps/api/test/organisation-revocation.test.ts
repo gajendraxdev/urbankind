@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { sql } from "drizzle-orm";
 import { civicFixture } from "./helpers/fixture.ts";
+import { inviteMember } from "./helpers/membership.ts";
 
 test("in-flight organisation mutations recheck access after completed manager revocation", async (t) => {
   const f = await civicFixture(t);
@@ -97,17 +98,7 @@ test("in-flight organisation mutations recheck access after completed manager re
   ];
   for (const scenario of cases)
     await t.test(`${scenario.method} ${scenario.path}`, { timeout: 15000 }, async () => {
-      assert.equal(
-        (
-          await f.call(
-            "POST",
-            `/organisations/${org}/members`,
-            { email: "revocation-manager@example.test", role: "admin" },
-            owner,
-          )
-        ).status,
-        200,
-      );
+      await inviteMember(f.call, org, "revocation-manager@example.test", "admin", owner, manager);
       const team = (await f.call("GET", `/workspace/${org}/team`, undefined, owner)).body.data;
       const member = team.members.find((m: { role: string }) => m.role === "admin");
       const original = f.db.transaction;
@@ -157,7 +148,7 @@ test("in-flight organisation mutations recheck access after completed manager re
 test("profile edits and team edits have independent revisions while stale writes still conflict", async (t) => {
   const f = await civicFixture(t);
   const owner = await f.login("revision-owner@example.test");
-  await f.login("revision-member@example.test");
+  const recipient = await f.login("revision-member@example.test");
   const created = await f.call(
     "POST",
     "/organisations",
@@ -176,17 +167,7 @@ test("profile edits and team edits have independent revisions while stale writes
   );
   const org = created.body.data.slug;
   const profile = (await f.call("GET", `/workspace/${org}/profile`, undefined, owner)).body.data;
-  assert.equal(
-    (
-      await f.call(
-        "POST",
-        `/organisations/${org}/members`,
-        { email: "revision-member@example.test", role: "member" },
-        owner,
-      )
-    ).status,
-    200,
-  );
+  await inviteMember(f.call, org, "revision-member@example.test", "member", owner, recipient);
   const team = (await f.call("GET", `/workspace/${org}/team`, undefined, owner)).body.data;
   const edit = {
     expectedRevision: profile.revision,
