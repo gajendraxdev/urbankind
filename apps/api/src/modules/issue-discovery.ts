@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { clean, knownCategory, listIssues, query } from "../domain.ts";
+import { clean, knownCategory, listIssueRows, issueFromRow, query } from "../domain.ts";
+import { activeIssueOrder, issueCursor, issueCursorWhere } from "../services/issue-pagination.ts";
 import { badRequest } from "../errors.ts";
 import { everywhere, selectedCity } from "./access.ts";
 
@@ -13,11 +14,7 @@ export async function issueDiscoveryRoutes(app: FastifyInstance) {
         category: z.string().max(40).optional(),
         state: z.enum(["open", "resolved", "all"]).optional(),
         q: z.string().trim().max(200).optional(),
-        before: z
-          .string()
-          .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-          .max(100)
-          .optional(),
+        before: z.string().max(350).optional(),
       })
       .parse(request.query);
     const city = everywhere(request) ? null : await selectedCity(app, request);
@@ -43,18 +40,16 @@ export async function issueDiscoveryRoutes(app: FastifyInstance) {
       app.db,
       sql`SELECT count(*)::int AS total FROM issues i WHERE ${where}`,
     );
-    const cursor = input.before
-      ? sql`AND (i.created_at,i.id)<(SELECT created_at,id FROM issues WHERE slug=${input.before} AND publication_status='published')`
-      : sql``;
-    const rows = await listIssues(
+    const cursor = issueCursorWhere(input.before);
+    const rows = await listIssueRows(
       app.db,
-      sql`WHERE ${where} ${cursor} ORDER BY i.created_at DESC,i.id DESC LIMIT ${pageSize + 1}`,
+      sql`WHERE ${where} ${cursor} ORDER BY (${activeIssueOrder}) DESC,i.created_at DESC,i.id DESC LIMIT ${pageSize + 1}`,
     );
     const issues = rows.slice(0, pageSize);
     return reply.data({
-      issues,
+      issues: issues.map(issueFromRow),
       total: Number(count.total),
-      nextCursor: rows.length > pageSize ? issues.at(-1)!.slug : null,
+      nextCursor: rows.length > pageSize ? issueCursor(issues.at(-1)!) : null,
     });
   });
 }

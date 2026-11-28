@@ -222,7 +222,7 @@ export async function query<T extends Record<string, unknown>>(
 }
 
 const issueFrom = sql`
-SELECT i.slug, i.title, i.summary, i.category, i.severity, i.status,
+SELECT i.id, to_char(i.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at, i.slug, i.title, i.summary, i.category, i.severity, i.status,
        i.neighbourhood, i.address, i.lat, i.lng,
        i.photo_url, i.after_photo_url, i.reporter_name, i.risk_note, i.created_at, i.city_slug, i.demo, i.analysis_status, i.analysis, i.completion_note,
        i.publication_status, i.base_confirms + COALESCE(c.confirms, 0) AS confirms,
@@ -369,12 +369,14 @@ function organisationRecord(row: IssueRow, includeMemberLinks: boolean) {
 }
 
 export async function listIssues(db: Database, where: SQL = sql``, includePrivate = false) {
+  return (await listIssueRows(db, where, includePrivate)).map(issueFromRow);
+}
+export async function listIssueRows(db: Database, where: SQL = sql``, includePrivate = false) {
   // Filter before ordering/limits; private callers must enforce ownership/admin access.
   const source = includePrivate
     ? issueFrom
     : sql`${issueFrom} INNER JOIN issues publication ON publication.id=i.id AND publication.publication_status='published'`;
-  const found = await query<IssueRow>(db, sql`${source} ${where}`);
-  return found.map(issueFromRow);
+  return query<IssueRow>(db, sql`${source} ${where}`);
 }
 
 export async function listMissions(db: Database, where: SQL = sql``) {
