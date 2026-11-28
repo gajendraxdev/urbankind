@@ -37,6 +37,7 @@ Local signup works with explicitly labelled development codes when `DEV_AUTH=tru
 - Admin integration controls for approved models, AI enablement, email transport and signed-URL expiry.
 - Durable AI image jobs, retry/recovery worker and validated OpenAI suggestions.
 - Organisation registration, complete profile editing, logos/covers, public contacts, service areas, ownership, teams and manual identity review.
+- Recipient-accepted team invitations, owner-reviewed join requests, membership notifications and owner-only role management. See [membership flows](docs/ORGANISATION_MEMBERSHIP.md).
 - Individually published HTTPS social/community links, with server-enforced profile privacy and destination validation.
 - Issue adoption, mission creation, capacity-limited volunteering, completion evidence and independent community verification.
 - Public organisation updates, unread notification badges, queued workflow emails with account preferences, personal activity, material/skill pledges and budgeted simulated fundraising. See [notifications](docs/NOTIFICATIONS.md).

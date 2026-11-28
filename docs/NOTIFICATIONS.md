@@ -10,6 +10,8 @@ Migration `0017_notification_delivery.sql` adds an email preference, notificatio
 
 Settings > Notifications includes Email updates, enabled by default. Opt-out prevents new email jobs and skips pending jobs when claimed. Sign-in codes are independent. Preferences are owner-only and server enforced.
 
+Organisation invitations and join-request decisions also produce transactional notifications. An invitation can explicitly queue email before the recipient has an account, without granting access. The outbox links that job to its invitation and skips cancelled, answered or expired invitations at delivery time. Existing accounts retain their email preference. See [membership flows](ORGANISATION_MEMBERSHIP.md).
+
 The existing worker sends at most one queued email per loop through server-configured SMTP or Resend. Image processing and cleanup remain active. Missing/disabled email configuration pauses delivery without failing actions. An in-flight message cannot be recalled. No new environment variables or browser keys are required. See [integration setup](INTEGRATIONS.md).
 
 ## Reliability and operations

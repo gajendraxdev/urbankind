@@ -1,5 +1,15 @@
 # Verification
 
+## Organisation membership, 28 November 2026
+
+[Membership flows](ORGANISATION_MEMBERSHIP.md) have dedicated isolated API coverage for invitation consent before/after signup, matching recipient identity, pending access denial, owner-only review, manager/member/platform-admin denial, expiry, revocation, withdrawal, duplicate decisions, concurrent approval, cross-path role safety, ownership transfer and stale role revisions. Creation-limit checks assert that rejected operations produce no notifications. The loopback SMTP regression delivers to an unregistered recipient and checks cancellation plus existing and later email opt-outs. Other organisation suites now establish team membership through invitation and acceptance instead of immediate access grants.
+
+Disposable browser checks covered owner Team navigation from a notification-style link, invitation form validation, mobile owner approval, recipient acceptance and workspace access, public-profile applications, request submission and withdrawal. The 390px views had no horizontal overflow. These checks used synthetic accounts and an isolated schema, with email providers disabled; no production records or real recipients were changed.
+
+The additive `0018_organisation_membership.sql` migration is registered in the production journal, included in readiness and exercised by the real isolated migrator and deployment contract tests. Existing seed content and memberships remain untouched.
+
+Membership follow-up regressions cover URL-driven Team/Overview navigation, government/member section restrictions, visible-only refresh and cleanup, and cursor paging through 101 invitations and 105 requests with microsecond timestamp ties. The API checks reject malformed or cross-list cursors, preserve account isolation and return members, revision and owner-only pending proposals together. Browser verification confirmed that the Team shortcut returns correctly, remote acceptance updates the owner's screen without a page reload, and a later-page invitation can be accepted on a 390px viewport. Previous/Next controls operate independently of the other list, and page changes move keyboard focus to the loaded content.
+
 ## Input feedback, issue order and navigation
 
 Shared form controls expose length limits and custom inline validation, error summaries, invalid-state highlights and focus/scroll recovery. Coverage includes restored/trimmed values, required checkboxes, numeric bounds, code/email formats, nested API errors and upload validity. The real profile API regression checks `details.bio` paths while retaining legacy flattened errors and excluding submitted values.
