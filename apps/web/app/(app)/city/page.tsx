@@ -1,4 +1,4 @@
-import { CityMap } from "@/components/map";
+import { ReportMap } from "@/features/discovery/report-map";
 
 import { IssueCard, MissionCard, OrgCard, PageHeading } from "@/components/ui";
 import { DiscoveryEmpty } from "@/components/discovery-empty";
@@ -9,7 +9,7 @@ import { api, publicViewer } from "@/lib/server-api";
 
 import type { HomePayload } from "@/lib/types";
 import { GuestHome } from "@/features/discovery/guest-home";
-import { discoveryQuery } from "@/lib/discovery";
+import { discoveryMapQuery, discoveryQuery } from "@/lib/discovery";
 import { DiscoveryScope } from "@/components/discovery-scope";
 import { DiscoveryWelcome } from "@/components/discovery-welcome";
 
@@ -23,6 +23,7 @@ export default async function CityPage({
   const signedIn = !!(await publicViewer());
   if (!signedIn) return <GuestHome scope={(await searchParams).scope} />;
   const scope = await discoveryQuery((await searchParams).scope);
+  const mapQuery = await discoveryMapQuery(scope);
   const home = await api<HomePayload>(`/home${scope}`);
   const places = [home.featured, ...home.issues].filter((i) => i != null);
   const hasActivity = places.length || home.missions.length || home.organisations.length;
@@ -58,11 +59,11 @@ export default async function CityPage({
               <IssueCard key={i.slug} issue={i} />
             ))}
           </div>
-          <CityMap issues={places} />
+          <ReportMap query={mapQuery} />
         </div>
       ) : (
         <>
-          <CityMap issues={places} />
+          <ReportMap query={mapQuery} />
           {!hasActivity ? (
             <DiscoveryEmpty kind="community" everywhereHref="/explore?scope=everywhere" />
           ) : null}

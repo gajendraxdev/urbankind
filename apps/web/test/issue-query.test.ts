@@ -1,6 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { issueFilters, setIssueFilters } from "../lib/issue-query.ts";
+import { issueFilters, issueMapQuery, setIssueFilters } from "../lib/issue-query.ts";
+
+test("map scope retains custom city identities without depending on loaded city metadata", () => {
+  assert.equal(issueMapQuery("", "new-community"), "city=new-community");
+  assert.equal(
+    issueMapQuery("state=resolved&before=old", "new-community"),
+    "state=resolved&city=new-community",
+  );
+  assert.equal(issueMapQuery("scope=everywhere", "new-community"), "scope=everywhere");
+  assert.equal(
+    issueMapQuery("city=selected-community", "fallback-city"),
+    "city=selected-community",
+  );
+  assert.equal(issueMapQuery(""), "");
+});
 
 test("issue URL filters preserve discovery scope and reset pagination", () => {
   const params = new URLSearchParams("scope=everywhere&before=old-report");

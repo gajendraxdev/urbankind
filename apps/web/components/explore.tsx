@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CityMap } from "@/components/map";
+import { ReportMap } from "@/features/discovery/report-map";
 import { IssueCard, PageHeading } from "@/components/ui";
 import type { IssuePage } from "@/lib/types";
 import { categories, categoryLabels } from "@urbankind/shared";
@@ -195,8 +195,8 @@ export function ExploreBoard({
         </section>
         <aside className="issue-browser-map" id="issue-results-map" aria-label="Issue locations">
           {wide || mobileView === "map" ? (
-            <CityMap
-              issues={issues}
+            <ReportMap
+              query={queryString}
               emptyMessage={
                 filtered
                   ? "No issues match these filters. Clear filters to see report pins."
@@ -213,7 +213,7 @@ export function ExploreBoard({
       <div className="issue-browser-pagination" aria-busy={busy}>
         {total > 0 ? (
           <p className="fine">
-            Showing {issues.length} of {total} matching reports in the list and map.
+            Showing {issues.length} of {total} matching reports in the list.
           </p>
         ) : null}
         {error ? (

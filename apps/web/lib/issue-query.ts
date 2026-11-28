@@ -1,6 +1,15 @@
 import { categories } from "@urbankind/shared";
 
 export type IssueFilters = { category: string; state: string; q: string };
+
+/** Use the selected server city; display metadata may still be loading or unavailable. */
+export function issueMapQuery(query: string, selectedCity?: string) {
+  const params = new URLSearchParams(query);
+  params.delete("before");
+  if (params.get("scope") !== "everywhere" && !params.has("city") && selectedCity)
+    params.set("city", selectedCity);
+  return params.toString();
+}
 export function issueFilters(input: {
   category?: string | string[];
   state?: string | string[];

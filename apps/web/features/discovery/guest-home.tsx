@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { api } from "@/lib/server-api";
-import { discoveryQuery } from "@/lib/discovery";
+import { discoveryMapQuery, discoveryQuery } from "@/lib/discovery";
 import type { Issue, Mission, Org } from "@/lib/types";
 import { IssueCard, MissionCard, OrgCard, PageHeading } from "@/components/ui";
-import { CityMap } from "@/components/map";
+import { ReportMap } from "./report-map";
 import { DiscoveryScope } from "@/components/discovery-scope";
 import { DiscoveryEmpty } from "@/components/discovery-empty";
 import { DiscoveryWelcome } from "@/components/discovery-welcome";
@@ -11,6 +11,7 @@ import { isUpcomingMission } from "@/lib/discovery-content";
 
 export async function GuestHome({ scope }: { scope?: string }) {
   const query = await discoveryQuery(scope);
+  const mapQuery = await discoveryMapQuery(query);
   const [{ issues }, missionData, { organisations }] = await Promise.all([
     api<{ issues: Issue[] }>(`/issues${query}`),
     api<{ missions: Mission[] }>(`/missions${query}`),
@@ -34,7 +35,7 @@ export async function GuestHome({ scope }: { scope?: string }) {
         }
       />
       <DiscoveryWelcome />
-      {!issues.length ? <CityMap issues={issues} /> : null}
+      {!issues.length ? <ReportMap query={mapQuery} /> : null}
       {!hasActivity ? <DiscoveryEmpty kind="community" /> : null}
       {issues.length ? (
         <>
@@ -50,7 +51,7 @@ export async function GuestHome({ scope }: { scope?: string }) {
                 <IssueCard key={issue.slug} issue={issue} />
               ))}
             </div>
-            <CityMap issues={issues} />
+            <ReportMap query={mapQuery} />
           </div>
         </>
       ) : null}
