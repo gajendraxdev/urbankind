@@ -1,0 +1,56 @@
+/* Membership controls stay compact and wrap before they can overflow mobile. */
+.membership-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--line, #dfe7e1);
+}
+.membership-row:last-child {
+  border-bottom: 0;
+}
+.membership-row > div {
+  min-width: 0;
+}
+.membership-row strong,
+.membership-message {
+  overflow-wrap: anywhere;
+}
+.membership-message {
+  white-space: pre-wrap;
+  margin-block: 0.5rem;
+  max-width: 48ch;
+}
+.membership-decision .actions {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.membership-account-link {
+  margin-block: 1rem;
+}
+.membership-join {
+  width: min(100%, 25rem);
+}
+.membership-join[open] > summary {
+  margin-bottom: 0.75rem;
+}
+.membership-join > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.membership-join > summary::-webkit-details-marker {
+  display: none;
+}
+@media (max-width: 640px) {
+  .membership-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .membership-decision {
+    width: 100%;
+  }
+  .membership-decision .actions > button {
+    flex: 1;
+  }
+}

@@ -3,6 +3,7 @@ import { api } from "@/lib/server-api";
 import type { Issue, Mission, Org } from "@/lib/types";
 import Link from "next/link";
 import { ExternalLinks } from "@/features/profiles/external-links";
+import { JoinOrganisation } from "@/features/organisations/join-organisation";
 
 export default async function OrganisationPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -45,9 +46,7 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
             <span className="pill">{o.focus}</span>
           </div>
         </div>
-        <Link href="/missions" className="btn">
-          Find a way to help
-        </Link>
+        <JoinOrganisation slug={slug} key={slug} />
       </div>
       <div className="panel">
         <h2>Our story.</h2>

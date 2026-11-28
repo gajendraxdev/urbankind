@@ -1,40 +1,44 @@
 "use client";
 import { InputControl } from "@/components/form-validation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { usePlatform } from "@/components/provider";
-import { api } from "@/lib/api";
 import { ActionForm } from "@/components/forms";
-type Team = {
-  revision: number;
-  members: { id: string; display_name: string; role: string }[];
-  volunteers: { display_name: string; title: string }[];
-};
-export function TeamManagement({ slug }: { slug: string }) {
+import { Select } from "@/components/select";
+import { membershipRoleLabel, type MembershipTeam } from "@urbankind/shared";
+import { TeamRequests } from "./team-requests";
+import { useMembershipResource } from "./membership-controls";
+export function TeamManagement({ slug, active = true }: { slug: string; active?: boolean }) {
   const { user, refresh } = usePlatform();
-  const [data, setData] = useState<Team | null>(null),
-    [error, setError] = useState(""),
-    [version, setVersion] = useState(0);
+  const {
+    data,
+    error,
+    loading,
+    reload: reloadData,
+  } = useMembershipResource<MembershipTeam>(`/workspace/${slug}/team`, { active });
   const [conflicted, setConflicted] = useState(false);
-  const owner = user?.organisations.find((o) => o.slug === slug)?.role === "owner";
-  useEffect(() => {
-    const c = new AbortController();
-    setError("");
-    api<Team>(`/workspace/${slug}/team`, { signal: c.signal })
-      .then((d) => {
-        if (!c.signal.aborted) setData(d);
-      })
-      .catch((e) => {
-        if (!c.signal.aborted) setError(e.message);
-      });
-    return () => c.abort();
-  }, [slug, version]);
+  const owner = data?.role === "owner";
   async function reload() {
     await refresh();
     setConflicted(false);
-    setVersion((v) => v + 1);
+    reloadData();
   }
   return (
     <div className="form-stack">
+      {owner && data?.membership ? (
+        <TeamRequests
+          slug={slug}
+          data={data.membership}
+          loading={loading || !!error}
+          onChanged={() => void reload()}
+        />
+      ) : data ? (
+        <p className="fine">Only the owner can invite people and approve join requests.</p>
+      ) : null}
+      {loading && data ? (
+        <p className="fine" role="status">
+          Refreshing team…
+        </p>
+      ) : null}
       {conflicted ? (
         <div className="banner bad" role="alert">
           <p>The team changed. Load its current members and roles before trying again.</p>
@@ -46,7 +50,7 @@ export function TeamManagement({ slug }: { slug: string }) {
       {error ? (
         <p role="alert" className="banner bad">
           {error}{" "}
-          <button className="text-link" onClick={() => setVersion((v) => v + 1)}>
+          <button className="text-link" onClick={() => void reload()}>
             Reload team
           </button>
         </p>
@@ -59,14 +63,43 @@ export function TeamManagement({ slug }: { slug: string }) {
               <div className="team-member" key={m.id}>
                 <div className="settings-row">
                   <strong>{m.display_name}</strong>
-                  <span className="pill">{m.role}</span>
+                  <span className="pill">{membershipRoleLabel(m.role)}</span>
                 </div>
                 {m.role !== "owner" && (owner || m.id === user?.profile.publicId) ? (
                   <details>
                     <summary>{owner ? "Manage access" : "Leave this team"}</summary>
+                    {owner ? (
+                      <ActionForm
+                        key={`${m.id}:${m.role}:${data.revision}`}
+                        ariaLabel={`Change role for ${m.display_name}`}
+                        path={`/organisations/${slug}/members`}
+                        button="Update role"
+                        onSaved={() => void reload()}
+                        onConflict={() => setConflicted(true)}
+                        disabled={conflicted || loading || !!error}
+                        encode={(f) => ({
+                          member: m.id,
+                          role: f.get("role"),
+                          expectedRevision: data.revision,
+                        })}
+                      >
+                        <label className="field">
+                          Team role
+                          <Select
+                            aria-label={`Role for ${m.display_name}`}
+                            name="role"
+                            defaultValue={m.role}
+                          >
+                            <option value="member">Member</option>
+                            <option value="admin">Manager</option>
+                          </Select>
+                        </label>
+                      </ActionForm>
+                    ) : null}
                     <ActionForm
                       path={`/organisations/${slug}/team`}
                       button={owner ? "Remove from team" : "Leave team"}
+                      disabled={conflicted || loading || !!error}
                       onSaved={() => void reload()}
                       onConflict={() => setConflicted(true)}
                       encode={() => ({
@@ -84,6 +117,7 @@ export function TeamManagement({ slug }: { slug: string }) {
                       <ActionForm
                         path={`/organisations/${slug}/team`}
                         button="Transfer ownership"
+                        disabled={conflicted || loading || !!error}
                         onSaved={() => void reload()}
                         onConflict={() => setConflicted(true)}
                         encode={() => ({

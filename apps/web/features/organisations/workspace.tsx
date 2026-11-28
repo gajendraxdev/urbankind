@@ -12,6 +12,8 @@ import { RetainedSections } from "@/components/retained-sections";
 import { useEffect, useRef, useState } from "react";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { workspaceHref, workspaceSelection } from "@/lib/workspace-navigation";
 
 import { api } from "@/lib/api";
 
@@ -27,17 +29,6 @@ import { LocationPicker } from "@/components/location-picker";
 import type { Issue, Mission, Org } from "@/lib/types";
 
 type Data = { organisation: Org; issues: Issue[]; missions: Mission[] };
-
-const tabs = [
-  "Overview",
-  "Missions",
-  "Campaigns",
-  "Resources",
-  "Updates",
-  "Team",
-  "Verification",
-  "Profile",
-];
 
 function BudgetFields() {
   const [items, setItems] = useState([{ label: "", estimate: 100 }]);
@@ -120,33 +111,23 @@ function MissionLocation({ citySlug }: { citySlug: string }) {
 }
 
 export function OrganisationWorkspace() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const { user, loading } = usePlatform(),
-    [selected, setSelected] = useState(""),
-    [tab, setTab] = useState("Overview"),
     [data, setData] = useState<Data | null>(null),
     [error, setError] = useState(""),
     [version, setVersion] = useState(0),
     [workspaceNotice, setWorkspaceNotice] = useState("");
+  const { selected, tab, options } = workspaceSelection(
+    user?.organisations ?? [],
+    searchParams.toString(),
+  );
+  function selectTab(section: string) {
+    router.replace(workspaceHref(selected, section), { scroll: false });
+  }
   const [resetKeys, setResetKeys] = useState<Record<string, number>>({});
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
-
-  useEffect(() => {
-    if (user?.organisations.length && !user.organisations.some((o) => o.slug === selected)) {
-      const requested = new URLSearchParams(window.location.search).get("organisation");
-      setSelected(
-        user.organisations.find((o) => o.slug === requested)?.slug ?? user.organisations[0].slug,
-      );
-    }
-  }, [user, selected]);
-
-  useEffect(() => {
-    setTab(
-      user?.organisations.find((o) => o.slug === selected)?.kind === "government"
-        ? "Authority"
-        : "Overview",
-    );
-  }, [selected]);
 
   useEffect(() => {
     if (!selected) return;
@@ -210,8 +191,11 @@ export function OrganisationWorkspace() {
             aria-label="Managing organisation"
             value={selected}
             onValueChange={(value) => {
-              setSelected(value);
-              setTab("Overview");
+              const next = user.organisations.find((o) => o.slug === value);
+              router.replace(
+                workspaceHref(value, next?.kind === "government" ? "Authority" : "Overview"),
+                { scroll: false },
+              );
               setWorkspaceNotice("");
             }}
           >
@@ -234,6 +218,11 @@ export function OrganisationWorkspace() {
             <Link className="text-link" href={`/organisations/${org.slug}`}>
               View public profile
             </Link>
+            {tab !== "Team" ? (
+              <Link className="btn-quiet btn-small" href={workspaceHref(org.slug, "Team")}>
+                Team
+              </Link>
+            ) : null}
           </>
         ) : null}
       </div>
@@ -241,16 +230,8 @@ export function OrganisationWorkspace() {
         label="Workspace section"
         panelId="workspace-content"
         value={tab}
-        onChange={setTab}
-        options={
-          user.organisations.find((o) => o.slug === selected)?.role === "member"
-            ? org?.kind === "government"
-              ? ["Authority", "Team"]
-              : ["Overview", "Team"]
-            : org?.kind === "government"
-              ? ["Authority", ...tabs.filter((t) => !["Overview", "Verification"].includes(t))]
-              : tabs
-        }
+        onChange={selectTab}
+        options={options}
       />
       {error ? (
         <div className="banner bad" role="alert">
@@ -334,7 +315,7 @@ export function OrganisationWorkspace() {
                           ["Updates", "Publish an update", "community"],
                           ["Profile", "Edit public profile", "building"],
                         ].map(([section, label, icon]) => (
-                          <button type="button" key={section} onClick={() => setTab(section)}>
+                          <button type="button" key={section} onClick={() => selectTab(section)}>
                             <Icon name={icon as "mission" | "community" | "building"} />
                             <span>{label}</span>
                             <Icon name="chevron" />
@@ -565,33 +546,7 @@ export function OrganisationWorkspace() {
                 ) : null}
 
                 {section === "Team" ? (
-                  <>
-                    {membership?.role === "owner" ? (
-                      <ActionForm
-                        title="Good work is a team effort."
-                        description="Add an existing UrbanKind account to your team. Only the organisation owner can change membership."
-                        path={`/organisations/${selected}/members`}
-                        button="Add team member"
-                        onSaved={reloadSection}
-                      >
-                        <TextField name="email" label="Team member’s email" type="email" />
-                        <label className="field">
-                          Role
-                          <Select aria-label="Team member role" name="role">
-                            <option value="member">Member</option>
-                            <option value="admin">
-                              Manager: manage missions and organisation content
-                            </option>
-                          </Select>
-                        </label>
-                      </ActionForm>
-                    ) : (
-                      <p className="fine">
-                        Only the organisation owner can add or change team members.
-                      </p>
-                    )}
-                    <TeamManagement slug={selected} />
-                  </>
+                  <TeamManagement slug={selected} key={selected} active={tab === "Team"} />
                 ) : null}
 
                 {section === "Verification" ? (

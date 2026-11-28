@@ -64,6 +64,11 @@ export function Account() {
           </p>
         </div>
       </div>
+      <div className="actions membership-account-link">
+        <Link className="btn-quiet" href="/you/memberships">
+          Invitations &amp; requests
+        </Link>
+      </div>
       {error ? (
         <div className="banner bad" role="alert">
           <p>{error}</p>
