@@ -177,11 +177,31 @@ try {
     assert.ok(examples.every((issue) => issue.city === city));
     const home = await (await fetch(`http://127.0.0.1:4000/home?city=${city}`)).json();
     assert.equal(home.data.featured.city, city);
+    assert.equal(home.data.stats.issues, local.data.total);
   }
+  await complete(
+    start(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
+    const {reportImage}=await import('./dist/services/report-image.js');
+    const image=await reportImage({key:null,mime:null,provider:null,photo_url:'/media/park.jpg'});
+    if(image.mime!=='image/jpeg'||!image.bytes.length)throw new Error('Bundled worker image is unavailable.');
+  `,
+      ],
+      api,
+    ),
+  );
   await complete(start(process.execPath, [...demoArgs, "--action=hide"], api));
   assert.equal(
     (await (await fetch("http://127.0.0.1:4000/demo/status")).json()).data.enabled,
     false,
+  );
+  assert.equal(
+    (await (await fetch("http://127.0.0.1:4000/issues?city=pune")).json()).data.total,
+    2,
   );
   assert.equal(worker.exitCode, null, "Demo seeding must not disturb the worker.");
   console.log(

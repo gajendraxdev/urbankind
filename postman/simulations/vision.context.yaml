@@ -44,6 +44,13 @@ assumptions:
     verification: On 2026-11-27 the full local check recorded 34 provider requests and all application tests passed, including matching, irrelevant, personal-data and 503 scenarios. The context scenario rejects missing report fields. Live model classification accuracy and factual photo location are not established.
     source: apps/api/test/report-publication.test.ts; apps/api/src/services/image-queue.ts; postman/mocks/openai/default.js
     updated_at: "2026-11-27"
+  - id: existing-bundled-report-photos
+    status: supported
+    claim: Existing bundled report images can use the normal worker without a media-row or report rewrite.
+    reason: The worker reads bundled image bytes from a constrained filesystem root and sends the same report context, image data and strict response schema as uploaded images.
+    verification: On 2026-11-28 the full local check passed 100 API tests and 42 web tests with 35 provider requests (20 R2 and 15 OpenAI). The bundled-image worker completed through the require-context mock while preserving the report summary, image reference and provenance. Traversal, external URLs and non-image paths were rejected. This does not establish live model access or factual classification accuracy.
+    source: apps/api/test/seeded-records.test.ts; apps/api/src/services/report-image.ts; apps/api/src/services/image-queue.ts; postman/mocks/openai/default.js
+    updated_at: "2026-11-28"
 fingerprints:
   - id: local-implementation
     date: "2026-11-26"
