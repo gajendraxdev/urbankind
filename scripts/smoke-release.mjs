@@ -224,6 +224,12 @@ try {
     await (await fetch("http://127.0.0.1:4000/organisations?scope=everywhere")).json()
   ).data.organisations;
   assert.equal(showcases.length, 16);
+  for (const org of showcases.filter((org) => org.slug.startsWith("uk-demo-v3-"))) {
+    assert.match(org.logo, /^\/media\/demo-v3\/logo-\d{3}\.svg$/);
+    const logo = await fetch("http://127.0.0.1:3000" + org.logo);
+    assert.equal(logo.status, 200, "The organisation logo URL must load from the web runtime.");
+    assert.match(logo.headers.get("content-type"), /image\/svg\+xml/);
+  }
   await complete(
     start(
       process.execPath,

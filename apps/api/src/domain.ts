@@ -354,7 +354,7 @@ function organisationRecord(row: IssueRow, includeMemberLinks: boolean) {
     verified: row.verified === true,
     cover: photoPath(row.cover_url),
     website: row.website ? String(row.website) : null,
-    logo: row.logo_url ? `/media/${String(row.logo_url)}` : null,
+    logo: photoPath(row.logo_url),
     serviceAreas: Array.isArray(row.service_areas) ? row.service_areas : [],
     languages: Array.isArray(row.languages) ? row.languages : [],
     foundingYear: row.founding_year ? Number(row.founding_year) : null,

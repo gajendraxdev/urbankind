@@ -101,6 +101,14 @@ test(
     assert.equal(new Set(photos.map((r) => r.after_photo_url).filter(Boolean)).size, 55);
     const all = (await f.call("GET", "/home?scope=everywhere")).body.data;
     assert.deepEqual(all.stats, { issues: 216, resolved: 30, volunteers: 192, organisations: 16 });
+    const directory = (await f.call("GET", "/organisations?scope=everywhere")).body.data
+      .organisations;
+    const newLogos = directory
+      .filter((org: { slug: string }) => org.slug.startsWith(showcaseNamespace))
+      .map((org: { logo: string }) => org.logo);
+    assert.equal(newLogos.length, 10);
+    assert.equal(new Set(newLogos).size, 10);
+    assert.ok(newLogos.every((logo: string) => /^\/media\/demo-v3\/logo-\d{3}\.svg$/.test(logo)));
     assert.equal(
       (await f.call("GET", "/issues?scope=everywhere&state=resolved")).body.data.total,
       30,
