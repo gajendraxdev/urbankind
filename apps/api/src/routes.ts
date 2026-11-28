@@ -109,7 +109,7 @@ export async function registerRoutes(app: FastifyInstance) {
         (SELECT COUNT(*)::int FROM issues WHERE ${local} AND publication_status='published') AS issues,
         (SELECT COUNT(*)::int FROM issues WHERE ${local} AND publication_status='published' AND status = 'verified_resolved') AS resolved,
         (SELECT COUNT(*)::int FROM mission_signups s JOIN missions m ON m.id=s.mission_id WHERE ${city ? sql`m.city_slug=${city.slug}` : sql`true`}) AS volunteers,
-        (SELECT COUNT(*)::int FROM organisations WHERE ${local} AND verified) AS organisations
+        (SELECT COUNT(*)::int FROM organisations WHERE ${local}) AS organisations
     `,
     );
     const row = statsRows[0] ?? {};

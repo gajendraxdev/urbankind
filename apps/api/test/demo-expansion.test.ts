@@ -94,7 +94,7 @@ test(
       issues: 36,
       resolved: 0,
       volunteers: 12,
-      organisations: 0,
+      organisations: 6,
     });
     assert.equal((await f.call("GET", "/hotspots")).body.data.hotspots.length, 0);
     const ref = "uk-demo-v2-pune-roads",

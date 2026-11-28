@@ -29,7 +29,7 @@ test(
     assert.equal(list.total, 7);
     assert.equal(home.stats.issues, 7);
     assert.equal(home.stats.volunteers, 2);
-    assert.equal(home.stats.organisations, 0);
+    assert.equal(home.stats.organisations, 1);
     assert.equal((await f.call("GET", "/home?scope=everywhere")).body.data.stats.issues, 37);
     const insights = (await f.call("GET", "/insights?city=mumbai")).body.data;
     assert.equal(

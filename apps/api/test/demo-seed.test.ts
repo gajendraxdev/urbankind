@@ -136,7 +136,7 @@ test(
       issues: 3,
       resolved: 0,
       volunteers: 1,
-      organisations: 0,
+      organisations: 2,
     });
     assert.equal((await f.call("GET", "/hotspots")).body.data.hotspots.length, 0);
     const comments = await f.call("GET", "/demo/discussions/issue/uk-demo-v1-pune-report-1");

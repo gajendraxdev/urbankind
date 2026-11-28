@@ -59,7 +59,7 @@ export default async function Intelligence() {
             <strong>{home.stats.volunteers}</strong>
           </div>
           <div>
-            <span className="stat-top">Verified organisations</span>
+            <span className="stat-top">Organisations</span>
             <strong>{home.stats.organisations}</strong>
           </div>
         </div>

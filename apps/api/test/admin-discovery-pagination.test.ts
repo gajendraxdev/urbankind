@@ -91,7 +91,7 @@ test("pending organisation reviews remain reachable beyond newer reviewed organi
       };
       const all = await read("?scope=everywhere");
       assert.equal(all.organisations.length, 6);
-      assert.equal(all.stats.organisations, 114);
+      assert.equal(all.stats.organisations, 160);
       assert.deepEqual(
         all.organisations.map((row: { slug: string }) => row.slug),
         (await read("?scope=everywhere")).organisations.map((row: { slug: string }) => row.slug),

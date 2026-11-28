@@ -133,7 +133,7 @@ test("seeded reports use normal ownership, evidence and independent resolution w
   assert.equal(data.stats.issues, 1);
   assert.equal(data.stats.resolved, 1);
   assert.equal(data.stats.volunteers, 1);
-  assert.equal(data.stats.organisations, 0);
+  assert.equal(data.stats.organisations, 1);
   const record = (
     await f.db.execute(sql`SELECT demo,summary FROM issues WHERE slug='uk-demo-v1-workflow'`)
   )[0];

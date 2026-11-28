@@ -76,7 +76,7 @@ export default async function CityPage({
               ["/explore", "Issues reported", home.stats.issues, "report"],
               ["/explore", "Verified resolutions", home.stats.resolved, "impact"],
               ["/missions", "Volunteer registrations", home.stats.volunteers, "volunteer"],
-              ["/organisations", "Verified organisations", home.stats.organisations, "building"],
+              ["/organisations", "Organisations", home.stats.organisations, "building"],
             ] as const
           ).map(([href, label, n, icon]) => (
             <Link key={String(label)} href={`${href}${scope}`}>
