@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
   output: process.env.NEXT_STANDALONE === "true" ? "standalone" : undefined,
   outputFileTracingRoot: path.resolve(process.cwd(), "../.."),
   distDir: process.env.NEXT_BUILD_DIR ?? ".next",
-  transpilePackages: ["@urbankind/shared", "@urbankind/db"],
+  transpilePackages: ["@urbankind/shared"],
   async headers() {
     // Only content-versioned bundled files are public-cacheable. Uploaded media keeps API policy.
     return [

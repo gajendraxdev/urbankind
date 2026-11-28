@@ -72,9 +72,6 @@ importers:
 
   apps/web:
     dependencies:
-      '@urbankind/db':
-        specifier: workspace:*
-        version: link:../../packages/db
       '@urbankind/shared':
         specifier: workspace:*
         version: link:../../packages/shared

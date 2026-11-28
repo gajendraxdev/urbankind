@@ -10,7 +10,6 @@
     "test": "node --test test/*.test.ts"
   },
   "dependencies": {
-    "@urbankind/db": "workspace:*",
     "@urbankind/shared": "workspace:*",
     "leaflet": "^1.9.4",
     "lucide-react": "1.82.0",
