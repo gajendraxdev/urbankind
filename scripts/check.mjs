@@ -217,6 +217,9 @@ try {
       "package.json",
     ]),
   );
+  await gate("Prepared image variants", () =>
+    runNode([path.join(root, "scripts/verify-image-variants.mjs")]),
+  );
   for (const project of ["packages/shared", "packages/db", "apps/api", "apps/web"]) {
     await gate(`Types: ${project}`, () =>
       runNode([

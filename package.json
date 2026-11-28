@@ -3,6 +3,8 @@
   "private": true,
   "packageManager": "pnpm@10.32.1",
   "scripts": {
+    "assets:prepare": "node scripts/prepare-image-variants.mjs",
+    "assets:verify": "node scripts/verify-image-variants.mjs",
     "dev": "turbo dev",
     "build": "turbo build",
     "typecheck": "turbo typecheck",

@@ -14,6 +14,16 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: path.resolve(process.cwd(), "../.."),
   distDir: process.env.NEXT_BUILD_DIR ?? ".next",
   transpilePackages: ["@urbankind/shared", "@urbankind/db"],
+  async headers() {
+    // Only content-versioned bundled files are public-cacheable. Uploaded media keeps API policy.
+    return [
+      "/media/:name([a-z-]+).:size(thumb|card|detail)-:revision([a-f0-9]{12}).webp",
+      "/media/:collection(demo-v2|demo-v3)/:name([a-z0-9-]+).:size(thumb|card|detail)-:revision([a-f0-9]{12}).webp",
+    ].map((source) => ({
+      source,
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    }));
+  },
   async rewrites() {
     const api = process.env.API_URL ?? "http://127.0.0.1:4000";
     return [
