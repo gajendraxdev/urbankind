@@ -17,6 +17,8 @@ The API listens on port 4000 locally. Browser calls go through the Next.js `/bac
 
 ## Context and access
 
+`GET /issues/map` returns `{issues, total, limit, truncated}` independently of the Issues list cursor and Home preview. It shares the list's public publication, `city`/`scope=everywhere`, `category`, `state=all|open|resolved` and literal `q` filters. Only valid world coordinates are counted or returned. At most 1,000 reports are returned; above that cap, the latest reports are sampled round-robin across statuses so a large open backlog does not hide older resolutions. `total` covers all matching geocoded reports and `truncated` explicitly identifies partial coverage. Narrow the location or filters for a more complete map. Existing `/issues` pagination and open-first ordering are unchanged.
+
 `GET /admin/organisation-reviews` requires an administrator session. It returns only pending,
 non-demo, non-government applications, ordered by organisation ID ascending. Optional `after`
 is a positive ID cursor; `limit` defaults to 20 and accepts 1–50. The response data is
