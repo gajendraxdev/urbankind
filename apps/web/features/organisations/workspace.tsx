@@ -437,7 +437,7 @@ export function OrganisationWorkspace() {
                       .map((m) => (
                         <div className="panel" key={m.slug}>
                           <h3>{m.campaign!.title}</h3>
-                          <p className="fine">Demonstration campaign · No payments collected</p>
+                          <p className="fine">No payments collected</p>
                           <Link className="text-link" href={`/give/${m.campaign!.slug}`}>
                             View campaign
                           </Link>
@@ -453,7 +453,7 @@ export function OrganisationWorkspace() {
                       <ActionForm
                         title="Support a specific change."
                         path="/campaigns"
-                        button="Publish demonstration campaign"
+                        button="Publish campaign"
                         onSaved={reloadSection}
                         encode={(f) => ({
                           ...Object.fromEntries(f),
@@ -484,8 +484,7 @@ export function OrganisationWorkspace() {
                         </label>
                         <BudgetFields />
                         <p className="banner">
-                          This publishes a demonstration fundraising campaign. No real payments are
-                          collected.
+                          Contributions are simulated. No payments are collected.
                         </p>
                       </ActionForm>
                     )}

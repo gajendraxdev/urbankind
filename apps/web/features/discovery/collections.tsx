@@ -122,7 +122,7 @@ export function FeedList({ initial, path }: { initial: CollectionPage<FeedPost>;
             />
           ) : null}
           <Link className="text-link" href={`/updates/${p.id}#discussion`}>
-            {p.demo ? "View example comments" : "Join the discussion"}
+            Join the discussion
           </Link>
         </article>
       )}

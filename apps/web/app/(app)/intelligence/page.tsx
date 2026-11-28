@@ -35,7 +35,7 @@ export default async function Intelligence() {
       <PageHeading
         module="pulse"
         title="City insights"
-        description="Patterns in what your community has shared. Demo activity is excluded from every chart and total."
+        description="Patterns in what your community has shared."
       />
       <div className="impact-section-label" id="verified-impact">
         <ModuleIcon module="impact" />

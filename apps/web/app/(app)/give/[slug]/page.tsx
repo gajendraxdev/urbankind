@@ -28,15 +28,14 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
       <div className="detail-columns">
         <div className="detail">
           <div className="panel">
-            <p className="kicker">DEMONSTRATION FUNDRAISING</p>
+            <p className="kicker">CAMPAIGN PROGRESS</p>
             <p className="amount">{rupee(c.raised)}</p>
             <p className="muted">of {rupee(c.target)} · Simulated contributions</p>
             <div className="meter">
               <span style={{ width: `${Math.min(100, (c.raised / c.target) * 100)}%` }} />
             </div>
             <p className="banner">
-              No real money is collected. These figures are a demonstration of transparent community
-              support.
+              Contributions are simulated. No money is collected or transferred.
             </p>
           </div>
           <section className="panel">
@@ -90,16 +89,14 @@ export default async function CampaignPage({ params }: { params: Promise<{ slug:
         <aside className="panel">
           {c.demo ? (
             <>
-              <h2>Demo contribution ledger</h2>
-              <p className="muted">
-                These gifts are fictional examples. No real money is collected or transferred.
-              </p>
+              <h2>Community support</h2>
+              <p className="muted">Contributions are closed for this campaign.</p>
             </>
           ) : viewer.contributed ? (
             <>
               <h2>Thank you for your support.</h2>
               <p className="section-subtitle">
-                Your demonstration contribution is already recorded for this campaign.
+                Your contribution is already recorded for this campaign.
               </p>
             </>
           ) : (

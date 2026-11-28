@@ -8,13 +8,13 @@ export function PlaceMap({
   lng,
   address,
   title = "Location",
-  illustrative = false,
+  showDirections = true,
 }: {
   lat: number;
   lng: number;
   address: string;
   title?: string;
-  illustrative?: boolean;
+  showDirections?: boolean;
 }) {
   if (!validCoordinates(lat, lng)) return null;
   return (
@@ -24,7 +24,7 @@ export function PlaceMap({
           <h2>{title}</h2>
           <p className="muted">{address}</p>
         </div>
-        {!illustrative ? (
+        {showDirections ? (
           <a
             className="text-link"
             href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}
@@ -37,11 +37,6 @@ export function PlaceMap({
         ) : null}
       </div>
       <MapSurface lat={lat} lng={lng} zoom={15} pointLabel={address || title} />
-      <p className="fine">
-        {illustrative
-          ? "Illustrative map point only. This is not a real incident or event meeting point."
-          : "Location provided by the contributor. Check the address before travelling."}
-      </p>
     </section>
   );
 }

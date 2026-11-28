@@ -27,15 +27,12 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
         <h1>{m.title}</h1>
         <div className="pills">
           <span className="pill">{open ? "Open for volunteers" : availability.label}</span>
-          {m.demo ? <span className="demo-label">Demo mission</span> : null}
         </div>
         <p className="lede">{m.summary}</p>
       </div>
       <div className="detail-columns">
         <div className="detail">
-          {m.photo ? (
-            <EvidencePhoto src={m.photo} alt={m.demo ? "Illustrative mission scene" : m.title} />
-          ) : null}
+          {m.photo ? <EvidencePhoto src={m.photo} alt={m.title} /> : null}
           {m.outcomeNote ? (
             <section className="panel form-stack">
               <h2>
@@ -73,7 +70,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
             </Link>
           ) : null}
           <PlaceMap
-            illustrative={m.demo}
+            showDirections={!m.demo}
             lat={m.lat}
             lng={m.lng}
             address={`${m.address}, ${m.neighbourhood}`}
@@ -85,27 +82,24 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
             <Icon name="community" />
           </span>
           <h2>{open ? "Join this mission" : "Registration"}</h2>
-          {m.demoInteractive ? (
-            <small className="muted">Practice signup only. No real event or travel.</small>
-          ) : null}
           <p className="muted">
-            {m.volunteers} people have registered.{open ? ` ${availability.label}.` : ""}
+            {m.volunteers} {m.volunteers === 1 ? "person has" : "people have"} registered.
+            {open ? ` ${availability.label}.` : ""}
           </p>
           <div className="meter">
             <span style={{ width: `${Math.min(100, (m.volunteers / m.goal) * 100)}%` }} />
           </div>
-          {m.demo && !m.demoInteractive ? (
-            <p className="banner">
-              Demo event · This fictional mission does not accept registrations.
-            </p>
-          ) : viewer.joined ? (
+          {viewer.joined ? (
             <>
               <p className="banner">
                 {m.status === "cancelled"
                   ? "This mission was cancelled."
                   : "You’re on the list. Thank you for showing up."}
               </p>
-              {m.status === "open" && !!m.startsAt && Date.parse(m.startsAt) > Date.now() ? (
+              {m.status === "open" &&
+              (!m.demo || m.demoInteractive) &&
+              !!m.startsAt &&
+              Date.parse(m.startsAt) > Date.now() ? (
                 <MutationButton className="btn-quiet" path={`/missions/${m.slug}/withdraw`}>
                   Withdraw my registration
                 </MutationButton>
@@ -113,7 +107,7 @@ export default async function MissionPage({ params }: { params: Promise<{ slug: 
             </>
           ) : open ? (
             <MutationButton path="/missions/join" body={{ slug: m.slug }}>
-              {m.demoInteractive ? "Try demo signup" : "Count me in"}
+              Count me in
             </MutationButton>
           ) : (
             <p className="banner">Registration is closed for this mission.</p>

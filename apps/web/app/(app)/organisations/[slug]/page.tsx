@@ -26,13 +26,7 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
       <Link className="text-link" href="/organisations">
         Meet more organisations
       </Link>
-      {o.cover ? (
-        <img
-          className="detail-photo"
-          src={o.cover}
-          alt={o.demo ? "Illustrative organisation cover" : o.name}
-        />
-      ) : null}
+      {o.cover ? <img className="detail-photo" src={o.cover} alt={o.name} /> : null}
       <div className="page-heading" style={{ marginTop: 28 }}>
         <div>
           <p className="kicker">
@@ -43,9 +37,7 @@ export default async function OrganisationPage({ params }: { params: Promise<{ s
             <img className="organisation-logo" src={o.logo} alt={`${o.name} logo`} />
           ) : null}
           <div className="pills">
-            {o.demo ? (
-              <span className="demo-label">Demo organisation</span>
-            ) : o.verified ? (
+            {o.verified ? (
               <span className="pill">Identity reviewed by UrbanKind</span>
             ) : (
               <span className="pill">Not yet verified</span>

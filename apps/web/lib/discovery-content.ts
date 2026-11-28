@@ -19,7 +19,8 @@ export function missionAvailability(
   },
   now = Date.now(),
 ) {
-  if (mission.demo && !mission.demoInteractive) return { open: false, label: "Demo event" };
+  if (mission.demo && !mission.demoInteractive)
+    return { open: false, label: "Registration closed" };
   if (mission.status === "completed") return { open: false, label: "Completed" };
   if (mission.status === "cancelled") return { open: false, label: "Cancelled" };
   if (mission.status !== "open") return { open: false, label: "Registration closed" };

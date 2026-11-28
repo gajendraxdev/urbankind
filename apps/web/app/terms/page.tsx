@@ -98,7 +98,7 @@ const sections: LegalSection[] = [
     content: (
       <>
         <p>
-          The current platform supports material and skill pledges and demonstration fundraising.
+          The current platform supports material and skill pledges and simulated fundraising.
           Financial contribution features are simulations: UrbanKind does not collect or settle real
           payments through them. Displayed simulated amounts are not receipts, tax documents or
           proof of a real donation.

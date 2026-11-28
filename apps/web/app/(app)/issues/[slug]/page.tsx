@@ -46,7 +46,6 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
           <span className="pill" data-severity={i.severity}>
             {i.severity} priority
           </span>
-          {i.demo ? <span className="demo-label">Demo report · Illustrative evidence</span> : null}
           <span className="fine">
             {i.publicationStatus === "published"
               ? `${i.confirms} community confirmations`
@@ -72,14 +71,13 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
             {i.photo ? <EvidencePhoto src={i.photo} alt={`Report evidence: ${i.title}`} /> : null}
           </div>
           <p className="fine">
-            {i.demo
-              ? "Sample scene, not original evidence from this location."
-              : `${i.publicationStatus === "published" ? "Shared" : "Submitted"} by ${i.reporter} · ${when(i.createdAt)}`}
+            {i.publicationStatus === "published" ? "Shared" : "Submitted"} by {i.reporter} ·{" "}
+            {when(i.createdAt)}
           </p>
           {i.riskNote ? <p className="note">{i.riskNote}</p> : null}
           <div id="report-location">
             <PlaceMap
-              illustrative={i.demo}
+              showDirections={!i.demo}
               lat={i.lat}
               lng={i.lng}
               address={`${i.address}, ${i.neighbourhood}`}
@@ -89,9 +87,7 @@ export default async function IssuePage({ params }: { params: Promise<{ slug: st
           {i.afterPhoto && i.photo ? (
             <section className="panel">
               <h2>The difference, side by side.</h2>
-              <p className="section-subtitle">
-                {i.demo ? "Illustrative demo comparison." : i.completionNote}
-              </p>
+              {i.completionNote ? <p className="section-subtitle">{i.completionNote}</p> : null}
               <Compare before={i.photo} after={i.afterPhoto} label={i.title} />
             </section>
           ) : null}

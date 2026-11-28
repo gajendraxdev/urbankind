@@ -7,7 +7,7 @@ export function PhotoCredit({ src }: { src: string | null }) {
   return (
     <small className="fine">
       <Link className="text-link" href={`/photo-credits#${encodeURIComponent(file)}`}>
-        Illustrative photo · Credits
+        Photo credits
       </Link>
     </small>
   );

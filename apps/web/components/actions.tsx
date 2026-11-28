@@ -32,7 +32,7 @@ export function GiftForm({ slug }: { slug: string }) {
         method: "POST",
         body: JSON.stringify({ slug, amount }),
       });
-      setMessage("Your demonstration contribution is recorded. No payment was taken.");
+      setMessage("Your contribution is recorded. No payment was taken.");
       router.refresh();
     } catch (e) {
       if (e instanceof ApiError && e.status === 401)
@@ -45,7 +45,7 @@ export function GiftForm({ slug }: { slug: string }) {
   return (
     <form className="form-stack" onSubmit={give}>
       <h2>A little support goes a long way.</h2>
-      <p className="fine">Demonstration only. No payment details or actual money are collected.</p>
+      <p className="fine">No payment details or money are collected.</p>
       <div className="chips">
         {[250, 500, 1000].map((v) => (
           <button
@@ -72,7 +72,7 @@ export function GiftForm({ slug }: { slug: string }) {
         />
       </label>
       <button className="btn full" disabled={busy}>
-        {busy ? "Recording…" : "Record demonstration contribution"}
+        {busy ? "Recording…" : "Record contribution"}
       </button>
       {message ? (
         <p className="banner" role="status">

@@ -36,7 +36,6 @@ export function IssueCard({ issue }: { issue: Issue }) {
         </p>
         <h3>{issue.title}</h3>
         <span className="pills">
-          {issue.demo ? <span className="demo-label">Demo report</span> : null}
           <Pill status={issue.status}>
             {issue.publicationStatus === "published"
               ? issue.statusLabel
@@ -62,10 +61,7 @@ export function MissionCard({ mission }: { mission: Mission }) {
     <Link className="tile" href={`/missions/${mission.slug}`}>
       {mission.photo ? <img src={mission.photo} alt="" /> : null}
       <span className="pad">
-        <p className="kicker">
-          {mission.neighbourhood}
-          {mission.demo ? " · Demo mission" : ""}
-        </p>
+        <p className="kicker">{mission.neighbourhood}</p>
         <h3>{mission.title}</h3>
         <p className="muted">{mission.org.name}</p>
         <div className="tile-meta">
@@ -96,7 +92,6 @@ export function OrgCard({ org }: { org: Org }) {
         <p className="kicker">
           {org.kindLabel}
           {org.verified ? " · Verified organisation" : ""}
-          {org.demo ? " · Demo profile" : ""}
         </p>
         <h3>{org.name}</h3>
         <p className="muted">{org.summary}</p>

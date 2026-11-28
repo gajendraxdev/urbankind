@@ -29,7 +29,7 @@ test("mission availability never advertises places for closed, past, full or dem
     [{ startsAt: "2026-11-26T10:00:00Z" }, "Registration closed"],
     [{ startsAt: null }, "Date to be confirmed"],
     [{ volunteers: 8 }, "Fully booked"],
-    [{ demo: true }, "Demo event"],
+    [{ demo: true }, "Registration closed"],
   ] as const)
     assert.deepEqual(missionAvailability({ ...base, ...change }, now), { open: false, label });
 });

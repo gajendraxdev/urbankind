@@ -61,16 +61,14 @@ export function TakeAction({
               </Link>
               {upcoming.map((mission) => (
                 <Link key={mission.slug} className="btn-quiet" href={`/missions/${mission.slug}`}>
-                  Try activity signup
+                  Join this mission
                 </Link>
               ))}
-              <small className="muted">Demo practice only. No real incident or event.</small>
             </>
           ) : (
             <>
-              <p className="muted">This example is read-only.</p>
-              <Link className="btn" href="/report">
-                Report a real issue
+              <Link className="btn" href="#report-history">
+                View progress
               </Link>
             </>
           )}

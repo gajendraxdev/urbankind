@@ -717,16 +717,6 @@ svg.icon.inline-arrow {
   border-radius: 12px;
   margin: 18px 0;
 }
-.demo-label {
-  display: inline-flex;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  background: #fff1df;
-  color: #875522;
-  padding: 3px 8px;
-  border-radius: 5px;
-}
 .skeleton {
   height: 240px;
   border-radius: 20px;

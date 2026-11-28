@@ -14,9 +14,8 @@ export default function PhotoCreditsPage() {
         </Link>
         <h1>Photo credits</h1>
         <p>
-          Demo photographs illustrate a type of issue or activity. They do not document the example
-          location, identify its organisers, or imply endorsement. Photos have been resized and JPEG
-          encoded.
+          Photograph sources, creators and licences are listed below. Photos have been resized and
+          JPEG encoded.
         </p>
         {sources.map((source) => (
           <section className="panel form-stack" id={source.file} key={source.file}>
