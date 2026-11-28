@@ -1,3 +1,9 @@
+/** Keep the complete local destination when a client mutation needs a new session. */
+export function signInHref(pathname: string, query = "") {
+  const search = query.startsWith("?") ? query.slice(1) : query;
+  return `/login?next=${encodeURIComponent(`${pathname}${search ? `?${search}` : ""}`)}`;
+}
+
 /** Build from the public authority so an internal server port cannot survive a proxy redirect. */
 export function signInRedirectUrl(
   requestUrl: string,

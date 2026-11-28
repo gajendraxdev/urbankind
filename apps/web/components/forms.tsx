@@ -1,6 +1,7 @@
 "use client";
 import { uploadImage } from "@/lib/upload";
 import { api, ApiError } from "@/lib/api";
+import { signInHref } from "@/lib/sign-in-redirect";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./icons";
@@ -25,6 +26,7 @@ export function ActionForm({
   button = "Save changes",
   onSaved,
   onConflict,
+  onAccessDenied,
   redirect,
   disabled = false,
   stickyActions = false,
@@ -39,6 +41,7 @@ export function ActionForm({
   button?: string;
   onSaved?: (r: Record<string, unknown>) => void;
   onConflict?: () => void;
+  onAccessDenied?: (error: ApiError) => void;
   redirect?: string;
   disabled?: boolean;
   stickyActions?: boolean;
@@ -76,6 +79,7 @@ export function ActionForm({
     setFieldMessages([]);
     setHasFieldErrors(false);
     const formElement = e.currentTarget;
+    const signIn = signInHref(pathname, window.location.search);
     try {
       const f = new FormData(e.currentTarget),
         result = await api<Record<string, unknown>>(path, {
@@ -91,8 +95,8 @@ export function ActionForm({
       const mapped = validation.showServerErrors(e);
       setHasFieldErrors(mapped);
       if (e instanceof ApiError && e.status === 409) onConflict?.();
-      if (e instanceof ApiError && e.status === 401)
-        router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      if (e instanceof ApiError && [401, 403, 404].includes(e.status)) onAccessDenied?.(e);
+      if (e instanceof ApiError && e.status === 401) router.push(signIn);
       setError(true);
       const fields =
         e instanceof ApiError

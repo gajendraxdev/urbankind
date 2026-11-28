@@ -1,6 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { signInRedirectUrl } from "../lib/sign-in-redirect.ts";
+import { signInHref, signInRedirectUrl } from "../lib/sign-in-redirect.ts";
+
+test("expired form submissions return to the selected organisation, section and filters", () => {
+  for (const query of [
+    "?organisation=second-org&section=Support",
+    "organisation=second-org&section=Verification&return=%2Fyou%3Ffilter%3Dopen",
+    "",
+  ]) {
+    const next = new URL(signInHref("/workspace", query), "https://test.invalid").searchParams.get(
+      "next",
+    );
+    const expected = `/workspace${query ? `?${query.replace(/^\?/, "")}` : ""}`;
+    assert.equal(next, expected);
+  }
+});
 
 test("proxy sign-in redirects discard the internal port and preserve the requested action", () => {
   const requestedPath = "/organisations/new?source=directory";
